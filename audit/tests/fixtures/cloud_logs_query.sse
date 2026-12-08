@@ -1,0 +1,9 @@
+: success
+data: {"query_id":{"query_id":"00000000-0000-0000-0000-000000000000"}}
+
+: success
+data: {"warning":{"compile_warning":{"warning_message":"keypath does not exist"}}}
+
+: success
+data: {"result":{"results":[{"metadata":[{"key":"severity","value":"Info"}],"labels":[{"key":"applicationname","value":"ibm-audit-event"}],"user_data":"{\"action\":\"is.subnet.subnet.create\",\"eventTime\":\"2026-10-05T07:31:37.67+0000\",\"iid\":\"IBMid-1\",\"initiator\":\"ann@example.com\",\"ituri\":\"service/security/account/user\",\"outcome\":\"success\",\"target\":\"crn:v1:bluemix:public:is:us-south-1:a/acct0000000000000000000000000001::subnet:0717-sn1\"}"},{"metadata":[],"labels":[],"user_data":"{\"action\":\"is.volume.volume.create\",\"eventTime\":\"2026-10-06T07:31:37.67+0000\",\"iid\":\"ServiceId-1\",\"initiator\":\"ServiceId-1\",\"ituri\":\"service/security/account/serviceid\",\"outcome\":\"success\",\"target\":\"crn:v1:bluemix:public:is:us-south-1:a/acct0000000000000000000000000001::volume:r006-v1\"}"}]}}
+

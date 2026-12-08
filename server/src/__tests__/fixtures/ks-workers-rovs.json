@@ -1,0 +1,95 @@
+[
+  {
+    "id": "kube-abcdefghij0123456789-exampledreu-try5-0000105a",
+    "lifecycle": {
+      "desiredState": "deployed",
+      "actualState": "deployed",
+      "message": "Soft reboot request successful",
+      "messageDate": "2026-09-25T12:22:24+0000",
+      "pendingOperation": "",
+      "reasonForDelete": "",
+      "messageDetails": "",
+      "messageDetailsDate": "",
+      "desiredOperatingSystem": "RHCOS",
+      "actualOperatingSystem": "RHCOS"
+    },
+    "health": {
+      "state": "normal",
+      "message": "Ready"
+    },
+    "flavor": "bx2d.metal.96x384",
+    "location": "eu-de-2",
+    "poolName": "try5",
+    "provider": "vpc-gen2",
+    "networkInterfaces": [
+      {
+        "subnetID": "02c7-f300aa62-2148-4cec-a2c4-06f2fe8cd388",
+        "ipAddress": "10.251.0.32",
+        "cidr": "10.251.0.0/24",
+        "primary": true
+      }
+    ]
+  },
+  {
+    "id": "kube-abcdefghij0123456789-exampledreu-try5-000011c7",
+    "lifecycle": {
+      "desiredState": "deployed",
+      "actualState": "deployed",
+      "message": "",
+      "messageDate": "",
+      "pendingOperation": "",
+      "reasonForDelete": "",
+      "messageDetails": "",
+      "messageDetailsDate": "",
+      "desiredOperatingSystem": "RHCOS",
+      "actualOperatingSystem": "RHCOS"
+    },
+    "health": {
+      "state": "normal",
+      "message": "Ready"
+    },
+    "flavor": "bx2d.metal.96x384",
+    "location": "eu-de-2",
+    "poolName": "try5",
+    "provider": "vpc-gen2",
+    "networkInterfaces": [
+      {
+        "subnetID": "02c7-f300aa62-2148-4cec-a2c4-06f2fe8cd388",
+        "ipAddress": "10.251.0.31",
+        "cidr": "10.251.0.0/24",
+        "primary": true
+      }
+    ]
+  },
+  {
+    "id": "kube-abcdefghij0123456789-exampledreu-try5-00001280",
+    "lifecycle": {
+      "desiredState": "deployed",
+      "actualState": "deployed",
+      "message": "",
+      "messageDate": "",
+      "pendingOperation": "",
+      "reasonForDelete": "",
+      "messageDetails": "",
+      "messageDetailsDate": "",
+      "desiredOperatingSystem": "RHCOS",
+      "actualOperatingSystem": "RHCOS"
+    },
+    "health": {
+      "state": "normal",
+      "message": "Ready"
+    },
+    "flavor": "bx2d.metal.96x384",
+    "location": "eu-de-2",
+    "poolName": "try5",
+    "provider": "vpc-gen2",
+    "networkInterfaces": [
+      {
+        "subnetID": "02c7-f300aa62-2148-4cec-a2c4-06f2fe8cd388",
+        "ipAddress": "10.251.0.33",
+        "cidr": "10.251.0.0/24",
+        "primary": true
+      }
+    ]
+  }
+]

@@ -1,0 +1,52 @@
+[
+  {
+    "match": { "id_prefix": "catalog:", "title_includes": "Landing zone for applications with virtual servers" },
+    "caveat": "IBM's \"VPC landing zone\" is now sold as \"Cloud foundation for VPC\" and \"Landing zone for applications with virtual servers\", and appears on three documentation URL trees. Check which offering a link points to.",
+    "source": "owner's VPC notes, current-vs-retired list"
+  },
+  {
+    "match": { "id_prefix": "catalog:", "title_includes": "Landing zone for containerized applications with OpenShift" },
+    "caveat": "IBM's \"VPC landing zone\" is now sold as \"Cloud foundation for VPC\" and \"Landing zone for applications with virtual servers\", and appears on three documentation URL trees. Check which offering a link points to.",
+    "source": "owner's VPC notes, current-vs-retired list"
+  },
+  {
+    "match": { "id_prefix": "catalog:", "title_includes": "Cloud foundation for VPC" },
+    "caveat": "IBM's \"VPC landing zone\" is now sold as \"Cloud foundation for VPC\" and \"Landing zone for applications with virtual servers\", and appears on three documentation URL trees. Check which offering a link points to.",
+    "source": "owner's VPC notes, current-vs-retired list"
+  },
+  {
+    "match": { "id_prefix": "catalog:", "title_includes": "(BYOL)" },
+    "caveat": "FortiGate bring-your-own-licence tiles are still listed, but the pay-as-you-go tile is the current choice: its licence is in the hourly price and IBM labels it recommended.",
+    "source": "owner's VPC notes, FortiGate firewall list"
+  },
+  {
+    "match": { "id_prefix": "practice:atracker" },
+    "caveat": "Activity Tracker instances and IBM Log Analysis are retired (deprecated 28 March 2024, end of service 30 March 2025). Use Activity Tracker Event Routing with Cloud Logs, Object Storage, App Configuration or Event Streams.",
+    "source": "owner's VPC notes, current-vs-retired list"
+  },
+  {
+    "match": { "id_prefix": "practice:cloud-logs" },
+    "caveat": "Cloud Logs replaces IBM Log Analysis, which is retired. VPC flow logs are separate and write only to Object Storage.",
+    "source": "owner's VPC notes, current-vs-retired list"
+  },
+  {
+    "match": { "id_prefix": "practice:secrets-manager" },
+    "caveat": "Secrets Manager replaces Certificate Manager (cloudcerts), whose support ended on 31 Dec 2022. One IBM API example still shows Certificate Manager.",
+    "source": "owner's VPC notes, current-vs-retired list"
+  },
+  {
+    "match": { "id_prefix": "practice:key-protect" },
+    "caveat": "Key Protect Standard or Dedicated is the current choice. Hyper Protect Crypto Services and Unified Key Orchestrator reached end of marketing on 28 March 2026; existing instances run to March 2027 (IBM gives 20 and 28 March 2027 on different pages).",
+    "source": "owner's VPC notes, current-vs-retired list"
+  },
+  {
+    "match": { "id_prefix": "practice:cloud-monitoring" },
+    "caveat": "Monitoring, Sysdig and Workload Protection are three names for one agent. Do not install two.",
+    "source": "owner's VPC notes, current-vs-retired list"
+  },
+  {
+    "match": { "id_prefix": "practice:workload-protection" },
+    "caveat": "Monitoring, Sysdig and Workload Protection are three names for one agent. Do not install two.",
+    "source": "owner's VPC notes, current-vs-retired list"
+  }
+]

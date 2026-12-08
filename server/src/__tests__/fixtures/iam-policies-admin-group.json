@@ -1,0 +1,155 @@
+{
+ "policies": [
+  {
+   "id": "8c8895d2-5989-4b5a-a809-33113f3518fe",
+   "type": "access",
+   "roles": [
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:Viewer"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:Operator"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:Editor"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:Administrator"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:ConfigReader"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:resource-controller::::role:KeyManager"
+    }
+   ],
+   "resources": [
+    {
+     "attributes": [
+      {
+       "name": "accountId",
+       "value": "0123456789abcdef0123456789abcdef",
+       "operator": "stringEquals"
+      },
+      {
+       "name": "serviceName",
+       "value": "iam-groups",
+       "operator": "stringEquals"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "96838f1c-3a69-433e-b72b-e71b8267cd47",
+   "type": "access",
+   "roles": [
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::serviceRole:Writer"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:Viewer"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:Operator"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:Editor"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:Administrator"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:ConfigReader"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:resource-controller::::role:KeyManager"
+    }
+   ],
+   "resources": [
+    {
+     "attributes": [
+      {
+       "name": "accountId",
+       "value": "0123456789abcdef0123456789abcdef",
+       "operator": "stringEquals"
+      },
+      {
+       "name": "serviceType",
+       "value": "service",
+       "operator": "stringEquals"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "b4aa1735-f805-4826-b031-7abc47f2331f",
+   "type": "access",
+   "roles": [
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::serviceRole:Writer"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:resource-controller::::role:KeyManager"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:ConfigReader"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:Administrator"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:Editor"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:Operator"
+    },
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:Viewer"
+    }
+   ],
+   "resources": [
+    {
+     "attributes": [
+      {
+       "name": "accountId",
+       "value": "0123456789abcdef0123456789abcdef",
+       "operator": "stringEquals"
+      },
+      {
+       "name": "serviceName",
+       "value": "is",
+       "operator": "stringEquals"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "b73819b5-3636-44de-8897-6ef85810af17",
+   "type": "access",
+   "roles": [
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:Administrator"
+    }
+   ],
+   "resources": [
+    {
+     "attributes": [
+      {
+       "name": "accountId",
+       "value": "0123456789abcdef0123456789abcdef",
+       "operator": "stringEquals"
+      },
+      {
+       "name": "serviceName",
+       "value": "cloudshell",
+       "operator": "stringEquals"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

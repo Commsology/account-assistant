@@ -1,0 +1,131 @@
+[
+ {
+  "total": 13,
+  "count": 10,
+  "topics": [
+   {
+    "href": "/docs/deployable-reference-architectures?topic=deployable-reference-architectures-deployable-architecture-mas-components",
+    "title": "Deployable architecture for Maximo Application Suite",
+    "description": "The IBM Maximo Application Suite deployable architecture provides a simple automated way to get started with Maximo Application Suite on IBM Cloud. Maximo Application Suite is a set of applications for asset monitoring, management, predicti",
+    "subcollection": "deployable-reference-architectures",
+    "last_update": "2024-10-11",
+    "content_type": "reference-architecture",
+    "summary": []
+   },
+   {
+    "href": "/docs/deployable-reference-architectures?topic=deployable-reference-architectures-landing-zone-for-containerized-applications-with-openshift-standard-integrated-setup-with-configurable-services",
+    "title": "Landing zone for containerized applications with OpenShift - Standard (Integrated setup with configurable services)",
+    "description": "{{ shortdesc }}",
+    "subcollection": "deployable-reference-architectures",
+    "last_update": "2025-09-03",
+    "content_type": "reference-architecture",
+    "summary": []
+   },
+   {
+    "href": "/docs/deployable-reference-architectures?topic=deployable-reference-architectures-lz-vsi-fully-configurable-ra",
+    "title": "Landing zone for applications with virtual servers - Standard - Integrated setup with configurable services variation",
+    "description": "The Standard - Integrated setup with configurable services variation of the Landing zone for applications with virtual servers deployable architecture provides a flexible and comprehensive solution for deploying virtual servers with extensi",
+    "subcollection": "deployable-reference-architectures",
+    "last_update": "2025-09-26",
+    "content_type": "reference-architecture",
+    "summary": []
+   },
+   {
+    "href": "/docs/deployable-reference-architectures?topic=deployable-reference-architectures-lz-vsi-ra-qs",
+    "title": "Landing zone for applications with virtual servers - Quickstart - Basic and simple variation",
+    "description": "The Quickstart - Basic and simple variation of the Landing zone for applications with virtual servers deployable architecture provides a simplified and fast deployment path for getting started with virtual servers on IBM Cloud VPC. This var",
+    "subcollection": "deployable-reference-architectures",
+    "last_update": "2025-09-26",
+    "content_type": "reference-architecture",
+    "summary": []
+   },
+   {
+    "href": "/docs/deployable-reference-architectures?topic=deployable-reference-architectures-ocp-ra",
+    "title": "Landing zone for containerized applications with OpenShift - Standard (Financial Services edition)",
+    "description": "The Landing zone for containerized applications with OpenShift is a deployable architecture solution that is based on the IBM Cloud for Financial Services reference architecture. It creates secure and compliant Red Hat OpenShift Container P",
+    "subcollection": "deployable-reference-architectures",
+    "last_update": "2024-09-26",
+    "content_type": "reference-architecture",
+    "summary": []
+   },
+   {
+    "href": "/docs/deployable-reference-architectures?topic=deployable-reference-architectures-ocp-ra-qs",
+    "title": "Landing zone for containerized applications with OpenShift - QuickStart (Basic and simple)",
+    "description": "The QuickStart variation of the Landing zone for containerized applications with OpenShift deployable architecture creates a fully customizable Virtual Private Cloud (VPC) environment in a single region. The solution provides a single Red H",
+    "subcollection": "deployable-reference-architectures",
+    "last_update": "2025-09-03",
+    "content_type": "reference-architecture",
+    "summary": []
+   },
+   {
+    "href": "/docs/deployable-reference-architectures?topic=deployable-reference-architectures-power-virtual-server-workspace",
+    "title": "Power Virtual Server workspace",
+    "description": "{{ shortdesc }}",
+    "subcollection": "deployable-reference-architectures",
+    "last_update": "2026-06-22",
+    "content_type": "reference-architecture",
+    "summary": []
+   },
+   {
+    "href": "/docs/deployable-reference-architectures?topic=deployable-reference-architectures-ra-vpc-quickstart-features",
+    "title": "Cloud foundation for VPC – QuickStart (Basic and simple)",
+    "description": "The QuickStart variation of the Cloud foundation for VPC provides a basic and simple Virtual Private Cloud (VPC) deployment that requires minimal configuration. It enables users to quickly create a functional network environment on IBM Clou",
+    "subcollection": "deployable-reference-architectures",
+    "last_update": "2026-01-20",
+    "content_type": "reference-architecture",
+    "summary": []
+   },
+   {
+    "href": "/docs/deployable-reference-architectures?topic=deployable-reference-architectures-roks-ra-qs",
+    "title": "Landing zone for containerized applications with OpenShift - QuickStart (Financial Services edition)",
+    "description": "The QuickStart (Financial Services edition) variation of the Landing zone for containerized applications with OpenShift deployable architecture creates a fully customizable Virtual Private Cloud (VPC) environment in a single region. The sol",
+    "subcollection": "deployable-reference-architectures",
+    "last_update": "2024-09-26",
+    "content_type": "reference-architecture",
+    "summary": []
+   },
+   {
+    "href": "/docs/deployable-reference-architectures?topic=deployable-reference-architectures-sap-ready-to-go",
+    "title": "SAP Ready on IBM Cloud VPC",
+    "description": "The SAP Ready on IBM Cloud Virtual Private Cloud (VPC) deployable architecture creates a secure VPC landing zone with SAP HANA DB and SAP NetWeaver (Application) Virtual Server Instances (VSIs) that are fully configured and tuned for SAP wo",
+    "subcollection": "deployable-reference-architectures",
+    "last_update": "2026-09-07",
+    "content_type": "reference-architecture",
+    "summary": []
+   }
+  ]
+ },
+ {
+  "total": 13,
+  "count": 3,
+  "topics": [
+   {
+    "href": "/docs/deployable-reference-architectures?topic=deployable-reference-architectures-cloudability-enablement",
+    "title": "IBM Cloudability Enablement",
+    "description": "The Cloudability Enablement deployable architecture(DA) is designed to automate the deployment and configuration of adding your IBM Cloud account or enterprise to an existing IBM Cloudability account. Once enabled, IBM Cloud billing data is",
+    "subcollection": "deployable-reference-architectures",
+    "last_update": "2024-11-18",
+    "content_type": "reference-architecture",
+    "summary": []
+   },
+   {
+    "href": "/docs/powervs-vpc?topic=powervs-vpc-deploy-arch-ibm-pvs-inf-standard",
+    "title": "Power Virtual Server with VPC landing zone - 'Standard Landscape Variation'",
+    "description": "The Standard deployment of the Power Virtual Server with VPC landing zone creates VPC services and a Power Virtual Server workspace and interconnects them.",
+    "subcollection": "deployable-reference-architectures",
+    "last_update": "2026-08-26",
+    "content_type": "reference-architecture",
+    "summary": []
+   },
+   {
+    "href": "/docs/deployable-reference-architectures?topic=deployable-reference-architectures-deployable-architecture-mas-components",
+    "title": "Deployable architecture for Maximo Application Suite",
+    "description": "The IBM Maximo Application Suite deployable architecture provides a simple automated way to get started with Maximo Application Suite on IBM Cloud. Maximo Application Suite is a set of applications for asset monitoring, management, predicti",
+    "subcollection": "deployable-reference-architectures",
+    "last_update": "2024-10-11",
+    "content_type": "reference-architecture",
+    "summary": []
+   }
+  ]
+ }
+]

@@ -1,0 +1,59 @@
+{
+  "terraform": {
+    "required_providers": {
+      "ibm": {
+        "source": "IBM-Cloud/ibm",
+        "version": "1.84.0"
+      }
+    }
+  },
+  "provider": {
+    "ibm": {
+      "region": "eu-de",
+      "iam_token": "${var.iam_token}"
+    }
+  },
+  "variable": {
+    "name": {
+      "type": "string"
+    },
+    "vpc_crns": {
+      "type": "list(string)"
+    },
+    "global": {
+      "type": "bool"
+    },
+    "resource_group_id": {
+      "type": "string"
+    },
+    "deployment_tag": {
+      "type": "string"
+    },
+    "iam_token": {
+      "type": "string",
+      "sensitive": true
+    }
+  },
+  "resource": {
+    "ibm_tg_gateway": {
+      "this": {
+        "name": "${var.name}",
+        "location": "eu-de",
+        "global": "${var.global}",
+        "resource_group": "${var.resource_group_id}",
+        "tags": [
+          "${var.deployment_tag}"
+        ]
+      }
+    },
+    "ibm_tg_connection": {
+      "vpc": {
+        "for_each": "${toset(var.vpc_crns)}",
+        "gateway": "${ibm_tg_gateway.this.id}",
+        "network_type": "vpc",
+        "name": "${var.name}-${index(var.vpc_crns, each.key)}",
+        "network_id": "${each.key}"
+      }
+    }
+  }
+}

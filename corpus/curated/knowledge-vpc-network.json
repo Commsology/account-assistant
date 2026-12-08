@@ -1,0 +1,1399 @@
+[
+  {
+    "id": "kb:vpc-network:vpc-design-basics",
+    "title": "Lay out a VPC: address prefixes, subnets and zones",
+    "summary": "Rules of thumb for laying out a VPC so that it can later join a transit gateway, a VPN or Direct Link without renumbering.",
+    "when_to_use": "Questions on how to lay out address prefixes and subnets in a VPC, how many prefixes to create, or why two VPCs cannot be joined later.",
+    "type": "practice",
+    "tags": [
+      "vpc",
+      "design",
+      "subnet",
+      "address-prefix"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "This entry covers the mechanics of prefixes and subnets. For how many VPCs to build and how to segment them, see \"Network design rules for an IBM Cloud VPC solution\".\n\nPlan the address space before you create anything, and give every VPC a range that no other VPC, data centre or Classic network you may join uses.\n\nWhat to do:\n- Delete the default address prefixes straight after you create the VPC, and create only the prefixes you need, one or more per zone. The defaults come from shared ranges, so two VPCs that keep them overlap by design.\n- Size each zone's prefix for growth. A subnet must sit inside an address prefix of its zone.\n- Put workloads in per-zone subnets. Subnets and the routes and next hops that serve them are zone-scoped, so a multi-zone design needs the same pieces in every zone.\n- Use IDs, not names, in scripts. Subnet names are unique per region, not per VPC, so a typo can resolve to a subnet in another VPC.\n- Decide early how traffic leaves: a public gateway per zone for outbound only, a floating IP for one server, or a public address range for inbound to a firewall.\n\nCatches:\n- A VPC joins one global transit gateway only. Count that slot before you design a hub.\n- Deleting a prefix fails while a subnet uses it.\n- Quotas (routing tables, routes, prefixes, security groups) differ by account. Check the live quota page and the account before you promise a number.\n\n```\nibmcloud is vpc-address-prefixes <vpc-id> --output json\nibmcloud is vpc-address-prefix-create <name> <vpc-id> <zone> <cidr> --is-default true\n```",
+    "references": [
+      {
+        "title": "Designing an addressing plan for a VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpc-addressing-plan-design"
+      },
+      {
+        "title": "About subnets",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-subnets-vpc"
+      },
+      {
+        "title": "Bring your own subnet",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-configuring-address-prefixes"
+      },
+      {
+        "title": "Quotas and service limits",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-quotas"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:default-prefix-overlap",
+    "title": "Overlapping default address prefixes break transit gateway routing",
+    "summary": "Two VPCs that keep their auto-generated default prefixes overlap, so a transit gateway shows both as attached but passes no traffic.",
+    "when_to_use": "Questions on why two VPCs on one transit gateway cannot reach each other, or how to check for CIDR overlap.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "transit-gateway",
+      "troubleshooting",
+      "address-prefix"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Symptom: both VPC connections show attached on the transit gateway, but packets between them are dropped and no error appears.\n\nCause: IBM Cloud creates default address prefixes, one per zone, from shared ranges. If two VPCs on the same gateway both keep them, the ranges overlap and the gateway cannot route to either.\n\nCheck:\n```\nibmcloud is vpc-address-prefixes <vpc-1-id> --output json | jq -r '.[] | \"\\(.name) \\(.cidr) \\(.is_default)\"'\nibmcloud is vpc-address-prefixes <vpc-2-id> --output json | jq -r '.[] | \"\\(.name) \\(.cidr) \\(.is_default)\"'\n```\nCompare every pair of prefixes and subnets across all networks on the gateway, including Classic subnets. Python's ipaddress module (`ip_network(a).overlaps(b)`) does the comparison in a few lines.\n\nFix: delete the default prefixes you do not use, and create only the prefix each VPC needs. If a VPC has subnets in the range, you must move them first. Make the deletion a standard step in any VPC build script.\n\nRelated catches:\n- Two connections can advertise the same prefix without a warning from the API. One side loses the tie-break. Check the route report before you attach a new connection.\n- With a deliberate overlap, such as a disaster recovery copy of a network, filter the standby side's prefix out with a transit gateway prefix filter and withdraw the old side's routes before you advertise the new ones. A leftover route after a test keeps sending traffic to the wrong side.",
+    "references": [
+      {
+        "title": "Bring your own subnet",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-configuring-address-prefixes"
+      },
+      {
+        "title": "Planning for IBM Cloud Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-helpful-tips"
+      },
+      {
+        "title": "Generating a route report",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-route-reports"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:routing-precedence",
+    "title": "How VPC chooses a route",
+    "summary": "The order in which VPC checks routes: custom routing table first, then the system routes, with priority and ECMP rules inside the custom table.",
+    "when_to_use": "Questions on which route wins, why a custom route overrides a local subnet, or what delegate does.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "routing",
+      "custom-routes"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "VPC checks the custom routing table of the subnet first. It uses the system routes only if no custom route matches, or if the match has the action `delegate` or `delegate_vpc`.\n\nInside the custom table:\n1. The longest prefix wins.\n2. For equal prefix length, the lowest priority number wins. Priority 0 beats priority 5.\n3. For equal prefix and equal priority, traffic is shared across all those next hops (ECMP), up to two routes per zone.\n\nActions: `deliver` sends to the next hop, `drop` discards silently, `delegate` and `delegate_vpc` fall through to the system routes. `delegate_vpc` assumes the destination is inside your private network; `delegate` may use a floating IP or public gateway.\n\nSystem route order: subnets of the same VPC first, then routes learned from a transit gateway (a local gateway before a global one), then Direct Link routes seen through the gateway, then the public gateway default route last.\n\nCatches:\n- A broad custom route, such as a drop for a whole private range, overrides a more specific local subnet route. Unlike normal IP routing, custom beats system whatever the prefix length. Add a more specific `delegate` route to bring a prefix back.\n- A route can be limited to one zone. A route with no zone applies to all zones.\n- Each custom table supports 14 unique prefix lengths.\n- VPCs that use non-private (public IANA) ranges and have public connectivity need `delegate_vpc` routes for destinations that are in your network, or the traffic goes to the internet.\n\nCheck a subnet's table and routes:\n```\nibmcloud is subnet <subnet-id> --output json | jq '{routing_table, zone}'\nibmcloud is vpc-routing-table-routes <vpc-id> <table-id> --output json | jq '.[] | {destination, action, next_hop, priority, zone}'\n```",
+    "references": [
+      {
+        "title": "About routing tables and routes",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-custom-routes"
+      },
+      {
+        "title": "About VPC networking",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-networking-for-vpc"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:route-next-hop-checks",
+    "title": "Custom routes that look correct and send traffic nowhere",
+    "summary": "A custom route can be stable and advertised and still black-hole traffic, because the API does not check the next hop or where the table advertises.",
+    "when_to_use": "Questions on why a new route does nothing, why a route is missing from a transit gateway route report, or how to verify a route.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "routing",
+      "custom-routes",
+      "transit-gateway"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Do not trust the route's own status. Check the thing it points at and the place it should be advertised to.\n\nTwo traps:\n- **A stable route can point at nothing.** The API accepts a route whose next hop has no reserved IP or virtual network interface behind it, and reports it as stable. Packets are dropped. After a VNI is detached, the route stays and keeps dropping.\n- **`--advertise true` can advertise to nothing.** The flag means \"advertise to the places this routing table advertises to\". A table whose `advertise_routes_to` list is empty sends the route nowhere, with no error.\n\nChecks before you rely on a route:\n```\nibmcloud is vpc-routing-tables <vpc-id> --output json | jq '.[] | {name, advertise_routes_to}'\nibmcloud is vpc-routing-table-routes <vpc-id> <table-id> --output json\nibmcloud tg route-report-create <gateway-id>\nibmcloud tg route-reports <gateway-id>\n```\nThen look for the prefix in the route report with `is_used` true. A route whose next hop is not real did not appear in the report in the runs where this was seen.\n\nMore catches:\n- A VNI cannot move to a server in another zone, and routes and ingress next hops are zone-scoped. Plan one next hop per zone.\n- Prefix filters on a transit gateway connection drop a route without showing the dropped route in the report.\n- Route priority is not health checking (see the separate entry on route priority).\n\nThis is reported from lab runs on a throwaway VPC and a live transit gateway, not a documented guarantee. Re-run the check on your own account.",
+    "references": [
+      {
+        "title": "About routing tables and routes",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-custom-routes"
+      },
+      {
+        "title": "Generating a route report",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-route-reports"
+      },
+      {
+        "title": "About virtual network interfaces",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vni-about"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Reported from lab runs; the API behaviour may change."
+    ]
+  },
+  {
+    "id": "kb:vpc-network:route-priority-not-standby",
+    "title": "Route priority is not a failover mechanism",
+    "summary": "A lower priority number always wins, even when its next hop is dead, so two routes with different priority give you no automatic standby.",
+    "when_to_use": "Questions on how to fail over between two firewalls or routers with custom routes.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "routing",
+      "high-availability",
+      "firewall"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Short answer: VPC does not check next-hop health. Priority 1 to firewall A and priority 2 to firewall B means B is never used while A's route exists, even if A is down.\n\nEqual priority gives ECMP across both next hops, at most two per zone. That shares load but does not remove a dead hop either, and it breaks stateful firewalls when the return packet takes the other path.\n\nWhat works for failover:\n- A route-mode network load balancer as the single next hop. It health-checks the appliances and the route never changes. See the entry on firewall pairs behind a network load balancer.\n- A vendor connector or a watchdog that rewrites the route when the active node fails. FortiGate does this with its SDN connector. Your own controller can do the same through the VPC API.\n- DNS failover, when each zone has its own appliance and public entry address.\n\nWhere priority does help: for routes advertised to a transit gateway or Direct Link, lower priority is preferred and a higher number acts as backup.\n\nCatches:\n- A watchdog that polls both nodes in one loop stalls on the dead node's timeout. Poll each node on its own thread.\n- Run more than one copy of your own controller, on different hosts. A single copy on the active node's host stops with it.\n- A route's zone cannot be patched. A connector that moves a route deletes and recreates it.",
+    "references": [
+      {
+        "title": "About routing tables and routes",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-custom-routes"
+      },
+      {
+        "title": "About HA VNF deployments",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-vnf-ha"
+      },
+      {
+        "title": "Creating a network load balancer with routing mode",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-deploy-nlb"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:ingress-routing-tables",
+    "title": "Ingress routing: steer traffic that arrives from a transit gateway, Direct Link or the internet",
+    "summary": "How to build an ingress routing table so that inbound traffic passes through a firewall or router, and the limits and loops to avoid.",
+    "when_to_use": "Questions on routing inbound traffic through a firewall, hub-and-spoke inspection, or why ingress traffic loops.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "routing",
+      "ingress",
+      "transit-gateway",
+      "firewall"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "An ingress routing table is a custom routing table that VPC applies to traffic arriving from a transit gateway, Direct Link, the internet (with a public address range), or another zone of the same VPC. Use one to send that traffic to a firewall next hop.\n\nRules:\n- The default table cannot be an ingress table. A custom table is egress or ingress, not both.\n- One table per ingress source per VPC. The CLI flags are `--transit-gateway-ingress`, `--direct-link-ingress`, `--internet-ingress` and `--vpc-zone-ingress`.\n- The next hop of an ingress route must be in the same zone as the route. A cross-zone hop gives asymmetric routing, because return traffic uses the route local to its own zone.\n- A VPN connection can be an ingress next hop (since June 2026).\n- Limits: 50 tables per VPC, 200 routes per table, 70 advertised routes per VPC, 14 unique prefix lengths per table. Advertised routes and address prefixes together cannot exceed 120 per VPC.\n\nLoop to avoid: if an ingress route uses `delegate` and the system route for that destination points back to the transit gateway, traffic loops. Add an explicit `deliver` route to the firewall instead.\n\nPer-zone design: create one route per zone, each with the firewall in that zone as next hop.\n\nSymmetry: a stateful firewall needs both directions. Attach the steering table to the subnets on both sides, or the reply takes the direct path and is dropped.\n\n```\nibmcloud is vpc-routing-table-create <vpc-id> --name ingress-tgw --transit-gateway-ingress true\nibmcloud is vpc-routing-table-route-create <vpc-id> <table-id> --destination <cidr> --action deliver --next-hop <firewall-ip> --zone <zone>\n```\n\nIBM's routing page is out of date on several points (see the entry on routing page errors).",
+    "references": [
+      {
+        "title": "About routing tables and routes",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-custom-routes"
+      },
+      {
+        "title": "Planning for IBM Cloud Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-helpful-tips"
+      },
+      {
+        "title": "Quotas and service limits",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-quotas"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:ibm-routing-page-errors",
+    "title": "Where IBM's custom routes page is wrong or stale",
+    "summary": "Points on the IBM routing page that the CLI, Terraform provider and release notes contradict.",
+    "when_to_use": "Questions on whether public ingress routing has a CLI, whether higher or lower priority wins, or whether a VPN can be an ingress next hop.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "routing",
+      "documentation"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Trust the CLI help and the release notes over the routing page, and say where IBM differs. Read in October 2026.\n\n| The page says | What is true |\n|---|---|\n| Public ingress routing is console only, CLI and API forthcoming | The CLI has `--internet-ingress` on routing table create, and Terraform has `route_internet_ingress` |\n| The highest priority value is used | The lowest number wins. The same page says so elsewhere |\n| A table with a VPN-connection next hop cannot be an ingress table | A VPN connection can be an ingress next hop since June 2026 |\n| Only the `delegate` action is named | `delegate_vpc` also exists in the CLI |\n\nOther stale items to know:\n- The IBM tutorial pages for a transit VPC still tell you to clone a transit sample repository that its owner has archived. Do not build on its Terraform.\n- The page for public address ranges says bring-your-own IP is unsupported, while another page calls it beta.\n- The floating IP page says a floating IP is \"assigned to a subnet\" where it means a public gateway, and the gateway page says to \"assign to a virtual server instance\" where it attaches to a subnet.\n\nMethod: when IBM pages disagree with each other or the CLI, run `ibmcloud is <command> -h` for your plug-in version, test on a scratch VPC, and cite both pages.",
+    "references": [
+      {
+        "title": "About routing tables and routes",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-custom-routes"
+      },
+      {
+        "title": "Planning considerations for public address ranges",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-par-planning"
+      },
+      {
+        "title": "About floating IPs",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-fip-about"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Pages change. Re-read the IBM page before you repeat any point here."
+    ]
+  },
+  {
+    "id": "kb:vpc-network:internet-access-options",
+    "title": "Public gateway, floating IP or public address range?",
+    "summary": "How to choose between the three ways a VPC server reaches or is reached from the internet.",
+    "when_to_use": "Questions on giving a server internet access, why a server has no inbound access, or what a public address range is.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "public-gateway",
+      "floating-ip",
+      "par"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Pick by direction and by what sits behind the address.\n\n| Option | Direction | Scope | Use it for |\n|---|---|---|---|\n| Public gateway | Outbound only | One per zone per VPC, attached to subnets | Patching and package downloads from private servers |\n| Floating IP | Inbound and outbound | One network interface or VNI | A bastion, or one server that must be reachable |\n| Public address range (PAR) | Inbound through routing | A block of 1 to 16 public IPs bound to one VPC and one zone | A firewall or load-balanced service that needs several public addresses |\n\nCatches:\n- A public gateway never allows inbound traffic. A server that expects inbound gets none.\n- A floating IP on a server replaces the public gateway address for that server, so its outbound address silently changes.\n- You cannot assign a PAR address to a server. You route to it with a public-ingress routing table whose next hop is your appliance.\n- A PAR is zone-scoped. For two zones, use one range per zone and fail over with DNS, or accept that ingress is lost if the zone fails.\n- Default quota is one public gateway per zone. There is no empty value to detach a gateway from a subnet in the CLI.\n- With infrastructure NAT on a virtual network interface, one floating IP per interface. Turning it off is for bare metal only.\n- A public gateway's floating IP is named after the gateway.\n- A new subnet without a public gateway has no internet route. Check `public_gateway` on the subnet when a server cannot reach a package repository.",
+    "references": [
+      {
+        "title": "About public gateways",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-public-gateways"
+      },
+      {
+        "title": "About floating IPs",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-fip-about"
+      },
+      {
+        "title": "Getting started with public address ranges",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-par"
+      },
+      {
+        "title": "Planning considerations for public address ranges",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-par-planning"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:firewall-behind-public-gateway",
+    "title": "A public gateway cannot front a firewall",
+    "summary": "Why a firewall needs a floating IP or public address range for internet traffic, and how to handle two zones.",
+    "when_to_use": "Questions on putting a firewall appliance between the internet and a VPC, or whether NAT through a public gateway works for it.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "firewall",
+      "public-gateway",
+      "par",
+      "vnf"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "A firewall in a VPC cannot sit behind a public gateway. IBM does the translation on a public gateway, so the appliance cannot do its own NAT, and inbound traffic is not possible at all because a public gateway is outbound only.\n\nUse one of these on the firewall's outside interface:\n- A floating IP, for one appliance in one zone.\n- A public address range, with a public-ingress routing table that sends the range to the appliance. This is the pattern for several public services and for appliance pairs.\n\nTwo zones: a public address range is zone-scoped and a floating IP cannot cross zones. Build one range per zone and fail over with DNS, or accept the loss of ingress in the failed zone. The FortiGate cross-zone offering is the one IBM tile that provides a range for this reason.\n\nOutbound from servers behind the firewall can still go through the appliance (send the default route to it) so the appliance does the source NAT. Then give the appliance's outside interface a floating IP or a range address.\n\nThe reasoning here follows IBM's description that a public gateway \"provides only outbound connectivity\". It was not run as a test.",
+    "references": [
+      {
+        "title": "About public gateways",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-public-gateways"
+      },
+      {
+        "title": "Getting started with public address ranges",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-par"
+      },
+      {
+        "title": "IBM Cloud VPC firewall options",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-vpc-firewall-options"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Reasoned from IBM's text and vendor design notes; not run end to end."
+    ]
+  },
+  {
+    "id": "kb:vpc-network:vpc-fabric-not-layer-2",
+    "title": "The VPC network is not a Layer 2 network",
+    "summary": "What crosses the VPC fabric and what does not, so you do not design VRRP, bridging or gratuitous ARP inside a VPC.",
+    "when_to_use": "Questions on VRRP, bridging, broadcast, multicast, gratuitous ARP or moving an IP between servers inside a VPC. For letting a firewall or router pass traffic for other addresses, see the IP spoofing entry.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "network",
+      "layer-2",
+      "high-availability"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Do not design anything inside a VPC that relies on Layer 2 behaviour. Only IP and ARP frames cross the fabric.\n\nWhat was seen in an April 2026 two-server test on one subnet:\n- No broadcast and no multicast.\n- Other ethertypes are dropped.\n- Gratuitous ARP never leaves the sender, and the fabric answers ARP itself.\n- Only IPs registered through the VPC API answer. A server that simply configures an extra address is not reachable at it.\n- A frame whose source MAC is not the interface's own MAC is dropped. The setting for this is in \"IP spoofing, MAC checks and VLANs for firewalls and routers on VPC\".\n\nWhat this rules out: VRRP or other virtual-MAC failover, bridges that learn MACs on a VPC interface, and clustering protocols that use multicast heartbeats.\n\nWhat to do instead:\n- Move an IP with the VPC API: bind or unbind a reserved IP on a virtual network interface, or move a floating IP between interfaces. A move took on the order of 12 to 17 seconds in a lab test.\n- Use a route-mode network load balancer or a route change as the failover point.\n- For clusters, use unicast heartbeats and a controller that calls the API.\n\nThe same limits apply inside nested virtualisation on VPC bare metal: a virtual machine can only send frames from the MAC and IP that the VPC knows.",
+    "references": [
+      {
+        "title": "About virtual network interfaces",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vni-about"
+      },
+      {
+        "title": "About IP spoofing checks",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-ip-spoofing-about"
+      },
+      {
+        "title": "About reserved IPs",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-reserved-ips"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Tested in April 2026 with two servers on one subnet; not re-tested."
+    ]
+  },
+  {
+    "id": "kb:vpc-network:transit-gateway-limits-and-slots",
+    "title": "Transit Gateway limits: one global gateway per VPC, regional scope and connection types",
+    "summary": "The limits and rules of Transit Gateway that shape a design: one global gateway per VPC, regional scope, connection types, prefix-filter limits and confirmation prompts.",
+    "when_to_use": "Questions on how many transit gateways a VPC can join, whether a VPC can attach to two global gateways, which connection types exist, or how many prefix filters a connection takes.",
+    "type": "doc",
+    "tags": [
+      "transit-gateway",
+      "vpc",
+      "design"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "A transit gateway links VPCs, Classic, Power Virtual Server workspaces, Direct Link and VPN connections over private routes. Design around these rules.\n\n- **A VPC can join many local gateways but only one global gateway.** A second global attach is rejected with `invalid_state: The requested network is already connected to an existing transit gateway`. The CLI may then fail inside a `jq` step because it prints failure text instead of JSON. Count the global slot before you design a hub. A dedicated gateway for a prototype keeps its filters away from shared connections.\n- A gateway lives in one region even when it is global. Its configuration is not replicated, so keep it as code (Terraform) so you can rebuild it.\n- Connection types: `vpc`, `classic`, `directlink`, `power_virtual_server`, `vpn_gateway`, and GRE tunnel types. Classic connects as a routed Layer 3 connection, never bridged.\n- `ibmcloud tg connection-create` asks for confirmation. In scripts, pipe `y` into it and allow time: a new connection takes about 30 seconds to move from pending to attached.\n- Local gateways are preferred over a global gateway when both learn the same prefix.\n- Check limits on the quotas page. For example, only two connections per gateway can carry prefix filters, and each connection takes 10 filters.\n\nCheck what is connected:\n```\nibmcloud tg gateways --output json | jq -r '.[] | \"\\(.name) \\(.status)\"'\nibmcloud tg connections <gateway-id> --output json | jq -r '.[] | \"\\(.name) \\(.network_type) \\(.status)\"'\n```\nA connection must be attached (not pending or failed) and both sides must be on the same gateway. A VPC deleted during teardown elsewhere can leave a gateway without the connection you assume.",
+    "references": [
+      {
+        "title": "About IBM Cloud Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-about"
+      },
+      {
+        "title": "Planning for IBM Cloud Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-helpful-tips"
+      },
+      {
+        "title": "Quotas and service limits",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-service-limits"
+      },
+      {
+        "title": "Understanding high availability and disaster recovery for IBM Cloud Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-ha-dr-transit-gateway"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:transit-gateway-routes-and-filters",
+    "title": "Transit Gateway routes, route reports and prefix filters",
+    "summary": "How to see what a transit gateway really advertises and how prefix filter order and defaults change it.",
+    "when_to_use": "Questions on why a prefix is missing from the gateway, how prefix filters work, or what the route report shows.",
+    "type": "doc",
+    "tags": [
+      "transit-gateway",
+      "routing",
+      "prefix-filter",
+      "troubleshooting"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Treat the route report as the truth. A connection can be attached and still carry no traffic for a prefix.\n\nCreate and read a report:\n```\nibmcloud tg route-report-create <gateway-id>\nibmcloud tg route-reports <gateway-id>\nibmcloud tg route-report <gateway-id> <report-id> --output json\n```\nRoutes with `is_used` true are the active ones. The longest prefix wins among them, and a local gateway beats a global one for the same prefix.\n\nPrefix filters:\n- Each connection has a default (`permit` or `deny`) and a list of rules. A rule overrides the default.\n- Order matters. A permit for one host placed below a deny for its whole network permits nothing. Put permits above denies.\n- A filter drops a route without showing the dropped route in the report. When a prefix is missing, read the filters on the connection before you suspect anything else.\n- Filters only apply on two connections per gateway, and ten filters per connection.\n- The CLI command is `prefix-filter-create`. The older `connection-prefix-filter-create` is not registered in current `tg` plug-ins.\n\nDuplicate advertisement: two connections can advertise the same prefix without a warning, and one side loses the tie-break. Read the report before you attach a new connection.\n\nIf traffic fails although routing looks right: check the VPC side (an ingress routing table can send it to a wrong next hop or loop it) and then security groups and ACLs.\n\nFix for a blocked prefix:\n```\nibmcloud tg prefix-filter-create <gateway-id> <connection-id> --action permit --prefix <cidr>\nibmcloud tg connection-update <gateway-id> <connection-id> --default-prefix-filter permit\n```",
+    "references": [
+      {
+        "title": "Generating a route report",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-route-reports"
+      },
+      {
+        "title": "Planning for IBM Cloud Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-helpful-tips"
+      },
+      {
+        "title": "Quotas and service limits",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-service-limits"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:transit-gateway-gre-and-classic",
+    "title": "Transit Gateway GRE tunnels and Classic access",
+    "summary": "Which GRE tunnel type to use, the CLI names that changed, and the state of Classic access for VPCs.",
+    "when_to_use": "Questions on GRE tunnels over Transit Gateway, bound or unbound GRE, or connecting Classic to a VPC.",
+    "type": "doc",
+    "tags": [
+      "transit-gateway",
+      "gre",
+      "classic"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Use unbound GRE for new work.\n\n- **Bound GRE** (`gre_tunnel`, over a Classic connection) is deprecated.\n- **Unbound GRE** (`unbound_gre_tunnel`) needs a zone and does not need Classic.\n- **Redundant GRE** has its own command, `connection-rgre-create`.\n- IBM's CLI examples use `connection-create-gre`. Current plug-ins mark it deprecated in favour of `connection-gre-create`. Check `ibmcloud tg -h` for your version.\n\nClassic:\n- A Classic infrastructure connection is routed (Layer 3). Never describe it as bridged. Classic subnets appear as BGP routes in the route report.\n- `ibmcloud is vpc-create --classic-access` is deprecated. There has been no console option since 31 October 2024. Accounts that had no VPC with classic access could not create one after 31 December 2024, while accounts that already have one can still use the CLI and API. The flag therefore works on some accounts and fails on others.\n- Prefer a Transit Gateway Classic connection to link Classic and VPC.\n\nTerraform and CLI both rely on the connection type name, so check it in the output of `ibmcloud tg connections`.\n\nNote: a \"Transit Gateway Connect\" product name appears in some training material. It was not found in the IBM documentation, CLI or connection types. It may refer to Direct Link Connect or a Classic connection, but that is unconfirmed.",
+    "references": [
+      {
+        "title": "Creating a GRE tunnel connection",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-gre-connection"
+      },
+      {
+        "title": "Creating an unbound GRE tunnel",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-unbound-gre-connection"
+      },
+      {
+        "title": "Adding a connection",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-adding-connections"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Dates for Classic access are as published by IBM; re-check for your account."
+    ]
+  },
+  {
+    "id": "kb:vpc-network:hub-and-spoke-transit-vpc",
+    "title": "Hub-and-spoke with a transit VPC and a firewall",
+    "summary": "The building blocks of a hub VPC that inspects traffic between spokes, on-premises and the internet.",
+    "when_to_use": "Questions on a hub-and-spoke or transit VPC design, inspecting east-west traffic, or where to put the VPN or firewall.",
+    "type": "practice",
+    "tags": [
+      "vpc",
+      "transit-gateway",
+      "hub-and-spoke",
+      "firewall",
+      "design"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "A hub-and-spoke design joins spoke VPCs and on-premises networks through one transit gateway, and forces the traffic through a firewall in a hub VPC.\n\nParts you build:\n1. A transit gateway with a connection for the hub, each spoke, Direct Link and any Classic or Power Virtual Server network. Use non-overlapping address prefixes.\n2. In the hub, an ingress routing table for traffic that arrives from the transit gateway, with routes that deliver spoke and on-premises prefixes to the firewall in each zone.\n3. In each spoke, routes that make traffic for the other networks leave through the transit gateway. Spokes learn routes from the gateway, so a custom route is needed only where you override that.\n4. The firewall: a pair of appliances behind a route-mode network load balancer, or an appliance with a vendor failover connector. Allow IP spoofing on its interfaces.\n5. Security groups and ACLs that allow the spoke ranges on the firewall's inside interface.\n\nCatches:\n- The offering for a firewall (for example the FortiGate tile) builds the appliance, not your hub ingress table or the spoke routes.\n- A VPN gateway placed in a hub VPC takes precedence over routes learned by BGP. IBM advises putting it in a separate VPC joined by the transit gateway.\n- The firewall's next hop must be in the same zone as the ingress route. Build one set per zone.\n- Symmetric routing: attach the steering table so both directions pass the firewall.\n- Public traffic: use a public address range or floating IP on the firewall's outside interface, not a public gateway.\n\nKeep the whole design as code, because a transit gateway is regional and its settings are not replicated.",
+    "references": [
+      {
+        "title": "About IBM Cloud Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-about"
+      },
+      {
+        "title": "About routing tables and routes",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-custom-routes"
+      },
+      {
+        "title": "About virtual network functions over VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-vnf"
+      },
+      {
+        "title": "About HA VNF deployments",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-vnf-ha"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:direct-link-basics",
+    "title": "Direct Link: generations, BGP states and route filters",
+    "summary": "How to tell the current Direct Link products from the old one, and how to read BGP and route filter state.",
+    "when_to_use": "Questions on Direct Link Dedicated or Connect, BGP not established, or which route filters apply.",
+    "type": "doc",
+    "tags": [
+      "direct-link",
+      "bgp",
+      "transit-gateway"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Direct Link has two generations on one documentation site. Use the current one.\n\n- **Current:** Direct Link Dedicated and Direct Link Connect. Commands: `ibmcloud dl dedicated-gateway-create`, `ibmcloud dl connect-gateway-create`. Direct Link connects to a transit gateway, not directly to VPCs.\n- **Old:** Direct Link on Classic (1.0) is end of market with no migration path. A date of 15 September 2025 circulates from a search summary only. Treat it as a lead and confirm with IBM.\n\nRead the state of a gateway:\n```\nibmcloud dl gw <gateway-id> --output json | jq '{name, bgp_status, operational_status, bgp_asn, bgp_ibm_asn, bgp_ibm_cidr, bgp_cer_cidr}'\n```\n- `bgp_status` established and `operational_status` provisioned: working.\n- `bgp_status` idle or active: no session. Check the customer router, ASNs and peering addresses.\n- `operational_status` create_pending: the circuit is still being provisioned. Dedicated circuits can take days.\n- The customer ASN must differ from IBM's. The customer must advertise their on-premises prefixes, and IBM advertises VPC prefixes back.\n\nRoute filters: `default_export_route_filter` controls what IBM advertises to the customer and `default_import_route_filter` controls what IBM accepts. Both default to permit or deny, and per-prefix filters override the default.\n\nCheck the Direct Link route report for the on-premises prefix before you look at the VPC. Then check the transit gateway connection, any ingress routing table in the VPC, and ACLs.\n\nThe customer side of BGP is outside IBM's control: give the customer the IBM peering address and ASN, and the list of prefixes expected.",
+    "references": [
+      {
+        "title": "About IBM Cloud Direct Link",
+        "url": "https://cloud.ibm.com/docs/dl?topic=dl-dl-about"
+      },
+      {
+        "title": "Planning for deployment",
+        "url": "https://cloud.ibm.com/docs/dl?topic=dl-dl-planning-considerations"
+      },
+      {
+        "title": "Configuring route filters",
+        "url": "https://cloud.ibm.com/docs/dl?topic=dl-configure-route-filters"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:site-to-site-vpn",
+    "title": "Site-to-site VPN for VPC: modes, regional gateways and limits",
+    "summary": "How to choose between policy and route mode, when to use a regional gateway, and the limits that matter.",
+    "when_to_use": "Questions on building a site-to-site VPN, BGP over VPN, or high availability for VPN on VPC.",
+    "type": "doc",
+    "tags": [
+      "vpn",
+      "vpc",
+      "site-to-site",
+      "high-availability"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Choose route mode unless the peer can only do policy-based VPN.\n\n- **Policy mode:** matches traffic by local and peer CIDR lists. Static. No BGP, no custom routes, no regional option.\n- **Route mode:** uses routes to steer traffic, with static or dynamic (BGP) routing. Dynamic route mode needs a transit gateway.\n- **Zonal or regional gateway.** IBM's high-availability page says a gateway is confined to one zone, then documents the regional gateway further down. Regional gateways are route mode only, use two subnets (which can be in different zones), cannot be converted from zonal, and migrate by API only. Create one with `--mode route --availability-mode regional --members-private-ip-subnet <subnet-1>,<subnet-2>`.\n- Quotas: one route-mode VPN gateway per zone per VPC, and three regional gateways per region per VPC.\n- IBM's high-availability page says a zonal gateway reaches servers only in its own zone, while the main VPN page says it carries traffic from any zone. Read the main page.\n\nDesign points:\n- A VPN gateway in a hub VPC beats BGP-learned routes. Put it in a separate VPC joined by a transit gateway.\n- The peer's Phase 2 settings must match. VPN for VPC disables Perfect Forward Secrecy by default, while a Juniper peer needs it, so set a custom IPsec policy on the IBM side to enable it.\n- Allow ESP explicitly in security groups and ACLs when the tunnel uses plain ESP (see the entry on security group rules).\n- Check for MTU clamping on large packets.\n\nTunnel troubleshooting: see the separate entry on a VPN tunnel that is down.",
+    "references": [
+      {
+        "title": "About site-to-site VPN gateways",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-using-vpn"
+      },
+      {
+        "title": "Understanding high availability for VPN for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpn-ha"
+      },
+      {
+        "title": "VPNs for VPC overview",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpn-overview"
+      },
+      {
+        "title": "Connecting a Juniper vSRX peer",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-juniper-vsrx-config"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Regional VPN gateways are recent; confirm the feature and quotas in your region."
+    ]
+  },
+  {
+    "id": "kb:vpc-network:vpn-tunnel-troubleshooting",
+    "title": "A site-to-site VPN tunnel is down or not passing traffic",
+    "summary": "A short checklist for a VPN connection that is down, flapping or up with no reachability.",
+    "when_to_use": "Questions on VPN tunnels that will not come up, or a tunnel that is up but the peer is unreachable.",
+    "type": "doc",
+    "tags": [
+      "vpn",
+      "troubleshooting",
+      "vpc"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Check in this order.\n\n1. Status and reasons:\n```\nibmcloud is vpn-gateway-connection <gateway-id> <connection-id> --output json | jq '{status, peer_address, establish_mode, dead_peer_detection, status_reasons, tunnels}'\n```\n2. Common causes of a tunnel that is down: a pre-shared key that differs on the two sides, an IKE or IPsec policy mismatch (encryption, integrity, Diffie-Hellman group, lifetime), a changed peer address, or dead peer detection timing out because the peer stopped answering.\n3. Update the peer address or key if they changed:\n```\nibmcloud is vpn-gateway-connection-update <gateway-id> <connection-id> --peer-address <address>\n```\n4. Tunnel up, no traffic: check the local and peer CIDRs (policy mode) or the routes (route mode), then security groups, ACLs and the guest firewall. ESP is not covered by the word `all` in a rule, so IPsec that is not NAT-T needs explicit ESP rules at both the security group and the ACL.\n5. Large packets fail but small ones pass: look at MTU. The VPN clamps MTU, and an extra encapsulation such as GRE lowers it further.\n\nFor routing questions, IBM has a page on routing and reachability issues for site-to-site VPN.\n\nDo not trust a status line alone. Test with a real packet from each side and read the counters.",
+    "references": [
+      {
+        "title": "Why do routing and reachability issues exist with my site-to-site VPN?",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-troubleshoot-vpn-routing-reachability"
+      },
+      {
+        "title": "About site-to-site VPN gateways",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-using-vpn"
+      },
+      {
+        "title": "About security groups",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-using-security-groups"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:client-to-site-vpn",
+    "title": "Client-to-site VPN server for VPC",
+    "summary": "What to plan before you build a client VPN server, and the address and security group traps.",
+    "when_to_use": "Questions on a VPN for remote users, client address pools, or why remote users reach some servers but not others.",
+    "type": "doc",
+    "tags": [
+      "vpn",
+      "client-to-site",
+      "vpc",
+      "security-group"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "A client-to-site VPN server lets remote users connect to a VPC with an OpenVPN-style client. Plan three things first: the client address pool, the routes pushed to clients, and the security group rules.\n\n- The client address pool must not overlap any VPC, on-premises or other VPN range.\n- Routes are managed on the server. Add a route for every private network the users must reach, with the action `translate` (the server NATs client traffic) or `deliver`.\n- With `translate`, the target sees the VPC's post-NAT address, not the client pool. Write security group rules for that address.\n- Source addresses can vary by session or user. A rule written for one narrow CIDR works for some users and not for others. Use a wider private range, or the VPN server's security group as the remote source.\n- The server needs a certificate. Keep certificates in Secrets Manager, not in the retired Certificate Manager.\n\nTroubleshooting order: confirm the client has a route to the VPC range, then the server route, then the target's security group and ACL, then the guest firewall. Windows servers drop ping by default, so test the real port with a TCP check before you say the network is broken.\n\nThis entry combines IBM's planning guidance with notes from a prototype that were not re-tested.",
+    "references": [
+      {
+        "title": "About client-to-site VPN servers",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpn-client-to-site-overview"
+      },
+      {
+        "title": "Planning considerations for VPN servers",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-client-to-site-vpn-planning"
+      },
+      {
+        "title": "Managing VPN routes",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpn-client-to-site-routes"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Part of this is from a prototype and was not re-tested."
+    ]
+  },
+  {
+    "id": "kb:vpc-network:vni-network-interface-style",
+    "title": "Virtual network interfaces: the interface style is fixed at create time",
+    "summary": "Why a server cannot mix legacy network interfaces and virtual network interface attachments, and what to know when you use VNIs.",
+    "when_to_use": "Questions on VNIs, network attachments, hot-adding an interface, or detaching a VNI from one server to attach to another.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "vni",
+      "network-interface"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "For new builds use virtual network interfaces (VNIs) with network attachments. IBM says new networking features arrive only for VNIs.\n\nRules:\n- A server uses one style only, chosen at create time. It cannot mix legacy interfaces and attachments, and the style cannot change later. An instance template with attachments cannot create a legacy server.\n- IBM's FAQ sentence \"you cannot add virtual network interfaces to existing instances\" is about that choice. A lab spike in August 2026 reported that adding a network attachment to a running VNI-style server worked.\n- In Terraform, use `primary_network_attachment`, not `primary_network_interface`. Mixing the inline `network_interfaces` block with the standalone resource overwrites it.\n- In the CLI help, the option `--primary-network-interface` does not say it is the old style. Use the `--pnac-*` options and `--network-attachments`.\n- Infrastructure NAT cannot be turned off on a virtual server (that is for bare metal). With it on, one floating IP per VNI.\n\nMoving a VNI between servers:\n- **Detach is asynchronous.** The delete returns 202, not 204. An attach sent straight away fails with 400 `bad_field` because the VNI is still bound. A script that rolls back on a 4xx is refused the same way and leaves the interface attached to nothing.\n- Poll until the attachment is gone from the first server, then attach to the second. Wait until the VNI is `stable` before use. The IP and MAC are kept.\n- A VNI cannot cross zones.\n\nIn the guest (Ubuntu image, tested October 2026): the second attachment appears as `ens9` and configures itself by DHCP, and the default route stays on `ens3`. Do not write `eth0` and `eth1`. A secondary reserved IP bound to the VNI is not configured in the guest.\n\nThe `virtual-network-interface` CLI output does not show the floating IP. Read it with `ibmcloud is floating-ip <name>`.",
+    "references": [
+      {
+        "title": "About virtual network interfaces",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vni-about"
+      },
+      {
+        "title": "FAQ for virtual network interfaces",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vni-faq"
+      },
+      {
+        "title": "Known issues for virtual network interfaces",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vni-known-issues"
+      },
+      {
+        "title": "About reserved IPs",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-reserved-ips"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:ip-spoofing-and-mac-checks",
+    "title": "IP spoofing, MAC checks and VLANs for firewalls and routers on VPC",
+    "summary": "What to turn on so a firewall, router or nested virtual machine can pass traffic for other addresses, and what cannot be turned off.",
+    "when_to_use": "Questions on why a firewall or VNF drops transit traffic, the IP Spoofing Operator role, MAC checks, or bare metal VLANs. For what crosses the VPC fabric at all (broadcast, VRRP, gratuitous ARP), see the Layer 2 entry.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "ip-spoofing",
+      "vni",
+      "firewall",
+      "vnf"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "A server that is the next hop of a custom route forwards packets with source addresses that are not its own. VPC drops those unless IP spoofing is allowed on the interface.\n\nSteps:\n1. Grant the **IP Spoofing Operator** role before the build. Only a holder of that role can change the setting, even an account administrator. It is off by default.\n2. Allow IP spoofing on every data-plane interface of the appliance. On a VNI the setting is on the VNI, not the interface.\n3. Do the same for any interface that is the next hop of a custom or ingress route.\n\nLimits:\n- **MAC checks cannot be turned off.** A frame whose source MAC is not the interface's own MAC is dropped. IP spoofing relaxes only the source IP check. Anything that moves a virtual MAC (VRRP, a virtual router MAC) fails.\n- On a bare metal VNI, a VLAN ID missing from `allow_vlans` gets no frames and no error. Add the ID on every host before use.\n- The legacy `instance-network-interface-update` command did not work with VNIs in one report. Check `ibmcloud is -h` for a VNI update command in your plug-in version, or use the REST API.\n- Appliance tiles from vendors often build every interface with spoofing off. The FortiGate tile does. Turn it on after the build, and check whether a later Terraform or Schematics apply resets it.\n\nSymptom of a missing setting: the appliance boots, sees traffic arriving, and forwarded traffic never reaches the destination. Look at the spoofing flag before the firewall rules.",
+    "references": [
+      {
+        "title": "About IP spoofing checks",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-ip-spoofing-about"
+      },
+      {
+        "title": "About virtual network interfaces",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vni-about"
+      },
+      {
+        "title": "About virtual network functions over VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-vnf"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:security-group-rules",
+    "title": "Security groups on VPC: rules, defaults and traps",
+    "summary": "How security groups behave, the default rule set, the protocol `all` and ESP, naming rules, and deleting groups that refer to each other.",
+    "when_to_use": "Questions on writing security group rules, why a new group blocks everything, or why IPsec ESP is blocked.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "security-group",
+      "esp"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Security groups are stateful and attach to interfaces. A packet must be allowed by the security group and the subnet ACL, so a security group allow plus an ACL deny blocks it.\n\nDefaults and traps (lab runs, October 2026; the ESP detail is from earlier reported tests):\n- **A new security group has no rules, outbound too.** Only the VPC's default group starts with an outbound allow rule and an inbound rule from itself. Add the outbound rule in the same step as you create the group: `ibmcloud is security-group-rule-add <group> outbound icmp_tcp_udp`.\n- **`all` does not mean every protocol.** The CLI stores it as `icmp_tcp_udp` for allow and `any` for deny, and prints a deprecation notice. ESP (IP protocol 50) is not in `icmp_tcp_udp`. Write explicit `esp` rules at both the security group and the ACL, using a recent API version, for IPsec that is not NAT-T. Integer or string `50` was rejected in one test. Use `any` only when you mean any protocol.\n- **Name every rule.** Without `--name` a rule gets four random words, and rules take no tags.\n- **Two groups that name each other cannot be deleted.** Delete the rule that names the other group first. `security-group-rule-delete` takes the rule ID, and a name gives `not_found`.\n- Inbound rules must match the source address of the traffic. VPN client source addresses vary, so use a wide private range or the VPN server's group.\n- Quota for groups per VPC varies. Check it on the quota page and in your account.\n\nCheck the rules on a group:\n```\nibmcloud is security-group <group> --output json | jq '.rules[] | {direction, protocol, remote, port_min, port_max}'\n```\n\nIBM's pages on the default security group and ACL rules contradicted each other and the lab output. Print the defaults from a fresh VPC before you document them.\n\nThe 2025-12-09 API version changed how rules are expressed. See IBM's migration page when you move scripts.",
+    "references": [
+      {
+        "title": "About security groups",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-using-security-groups"
+      },
+      {
+        "title": "Security in your VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-security-in-your-vpc"
+      },
+      {
+        "title": "Updating to the 2025-12-09 version (security group and network ACL rules)",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-2025-12-09-migration-security-group-network-acl-rules"
+      },
+      {
+        "title": "Quotas and service limits",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-quotas"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:network-acl-rules",
+    "title": "Network ACLs on VPC: stateless rules and DNS",
+    "summary": "How to write network ACL rules that work in both directions, in the right order, including the DNS rule people forget.",
+    "when_to_use": "Questions on ACLs, why a locked-down subnet cannot resolve names, or how many rules a flow needs.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "acl",
+      "dns",
+      "security"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Network ACLs are stateless and apply to a subnet. Rules are checked in order and the first match wins. A new ACL starts with allow-all rules, and a custom ACL usually ends with a deny.\n\nA TCP flow needs four allows:\n1. Source subnet ACL, outbound, to the destination port.\n2. Destination subnet ACL, inbound, to the destination port.\n3. Destination subnet ACL, outbound, for the reply (source port is the service port).\n4. Source subnet ACL, inbound, for the reply.\n\n**DNS is the usual miss.** A locked-down ACL that allows TCP 80 and 443 out still stops name lookups. In a lab test, a fetch by IP worked and a fetch by name timed out until two UDP rules were added: outbound UDP 53 to the VPC resolvers and inbound UDP with source port 53. DNS over TCP was not tested.\n\nOther points:\n- Put new rules ahead of the final deny with `--before-rule`. The older `--before-rule-id` still works and prints a deprecation notice. One deprecated option, `--source-acl-id` on `network-acl-create`, prints the notice and then fails with a not-found error.\n- With the protocol word `all`, the CLI stores `icmp_tcp_udp` for allow and `any` for deny.\n- ESP needs its own rule (see the security group entry).\n- `network-acl-rule-delete` accepts a rule name. `security-group-rule-delete` does not.\n- Unnamed ACL rules get random names. Name them.\n\nList the rules in order:\n```\nibmcloud is network-acl-rules <acl-id> --output json | jq '[.[] | {name, direction, action, source, destination, protocol, before: .before.name}]'\n```\nIf a path still fails, test the four ACL points before you change a security group.",
+    "references": [
+      {
+        "title": "About network ACLs",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-using-acls"
+      },
+      {
+        "title": "Security in your VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-security-in-your-vpc"
+      },
+      {
+        "title": "Updating to the 2025-12-09 version (security group and network ACL rules)",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-2025-12-09-migration-security-group-network-acl-rules"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:load-balancer-choices",
+    "title": "Choosing a load balancer on VPC: application or network, public or private, route mode",
+    "summary": "How to choose among the VPC load balancers, and the limits that differ between them.",
+    "when_to_use": "Questions on which load balancer to use, what route mode does, or whether a network load balancer can have reserved-IP members.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "load-balancer",
+      "nlb",
+      "alb"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Pick by layer and by what sits behind it.\n\n- **Application load balancer (ALB):** layer 7. Listeners with policies and pools. Use it for web applications.\n- **Network load balancer (NLB):** layer 4. High throughput for TCP and UDP services.\n- **Route-mode NLB:** an NLB that is the next hop of a route. It carries any IP traffic to firewall or router members that are VNFs. It is private-only, about 10 Gbps, and takes only VNF back ends. This is the usual way to make a pair of firewalls highly available. See the entry on firewall pairs.\n- Multi-zone: IBM's older comparison page says route mode has no multi-zone support, while the newer network load balancer page documents multi-zone route-mode NLBs (generally available August 2026). Read the newer page, and confirm in your region. A single NLB, and a route-mode NLB in some cases, is one zone.\n\nCLI catches (lab, October 2026):\n- Health arguments are positional in the order delay, retries, timeout, type. There is no `--health-delay` option.\n- `--default-pool` needs the pool ID, though the help shows a name; a name gives `pool_not_found`.\n- Back-to-back changes fail with `load_balancer_update_conflict` until the balancer is `active`.\n- An NLB rejects reserved-IP members with `member_invalid_nlb_target`, although the CLI offers `--target-type reserved_ip`. IBM's comparison chart is right.\n\nCertificates: keep them in Secrets Manager. The API example on the ALB page uses a Certificate Manager CRN, which is retired, while the console steps use Secrets Manager. Create an authorization between VPC infrastructure and Secrets Manager first.\n\nA bypass-mode route-mode NLB in front of a private endpoint makes its return traffic honour the egress route.",
+    "references": [
+      {
+        "title": "Load balancers for VPC overview",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-nlb-vs-elb"
+      },
+      {
+        "title": "Creating an application load balancer",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-load-balancers"
+      },
+      {
+        "title": "About network load balancers",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-network-load-balancers"
+      },
+      {
+        "title": "Creating a network load balancer with routing mode",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-deploy-nlb"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:dns-sharing-hub-spoke",
+    "title": "DNS sharing for private endpoints across VPCs",
+    "summary": "How to set up a DNS hub and spokes so every VPC resolves private endpoint names, and the CLI mistakes in IBM's examples.",
+    "when_to_use": "Questions on DNS sharing, delegated resolver type, a DNS hub VPC, or resolving virtual private endpoints from many VPCs.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "dns",
+      "vpe",
+      "hub-and-spoke"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Use DNS sharing when many VPCs need to resolve virtual private endpoint names. One hub VPC owns the endpoints and a custom resolver. Spokes delegate to it.\n\nOrder:\n1. Turn the hub on: `ibmcloud is vpc-update <hub> --dns-enable-hub true`.\n2. Create a DNS resolution binding from each spoke to the hub. In Terraform, `ibm_is_vpc_dns_resolution_binding`.\n3. Create a custom resolver in the hub.\n4. Set each spoke's resolver type to `delegated` with `--delegate-to-vpc <hub>`.\n\nRules: same region only, one hub per spoke, and a spoke cannot also be a hub.\n\n**IBM's CLI examples are wrong.** The resolver-type page shows `vpc-create ... --dns-resolver-type delegate`. The real command is `vpc-update`, the value is `delegated`, and `--delegate-to-vpc` is needed. The hub page also uses `vpc-create` where `vpc-update` is meant. Check `ibmcloud is vpc-update -h`.\n\nCatches:\n- A new custom resolver reads `CRITICAL` for about two minutes and cannot be enabled until it is healthy.\n- A missing resolver can show up an hour later as a silent registration failure on bare metal that needs name resolution.\n- DHCP gives the VPC resolvers but no search domain. Unqualified names return SERVFAIL until you set one.\n- When a name resolves in one VPC and not another, compare the resolver type and bindings of the two VPCs.",
+    "references": [
+      {
+        "title": "About DNS sharing for VPE gateways",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpe-dns-sharing"
+      },
+      {
+        "title": "Enabling a VPC as a DNS hub",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpe-dns-sharing-configure-hub"
+      },
+      {
+        "title": "Setting the DNS resolver type",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-configure-dns-resolver"
+      },
+      {
+        "title": "Using DNS Services with VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-dns-srvcs"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:dns-services-private-zones",
+    "title": "DNS Services private zones and custom resolvers with VPC",
+    "summary": "Practical points when you create DNS Services zones, records and custom resolvers for VPC.",
+    "when_to_use": "Questions on private DNS zones for VPC, record flags in the CLI, or why a zone resolves for nobody.",
+    "type": "doc",
+    "tags": [
+      "dns",
+      "vpc",
+      "dns-services"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "DNS Services gives private zones that VPCs resolve once the VPC is a permitted network, and custom resolvers for forwarding to other DNS servers.\n\nCatches (lab run, October 2026):\n- **A zone with no permitted network resolves for nobody.** Add the VPC as a permitted network.\n- The record content flag depends on the record type: `--ipv4` for an A record, not `--rdata`.\n- A PTR record goes in the forward zone, with the whole IP address as the name and `--ptrdname` for the target. Using reverse-zone labels gives a schema error that reads like a restriction.\n- `--ttl` takes only fixed values, from 60 up to 43200 seconds.\n- VPC DHCP supplies resolvers but no search domain. Unqualified names return SERVFAIL until you set the domain on the client.\n- A new custom resolver is `CRITICAL` for about 1.5 to 2 minutes and cannot be enabled until healthy.\n- If the subnet ACL is locked down, allow UDP 53 outbound to the VPC resolvers and the replies in. Without it, a lookup by name times out.\n\nForwarding: a custom resolver forwards queries for a zone to your on-premises DNS servers over VPN, Direct Link or a transit gateway. Create the forwarding rule, then make sure the route to the DNS server exists in both directions and that the server answers requests from the resolver's addresses.\n\nFor private endpoint names across VPCs, see the DNS sharing entry.",
+    "references": [
+      {
+        "title": "About DNS Services",
+        "url": "https://cloud.ibm.com/docs/dns-svcs?topic=dns-svcs-about-dns-services"
+      },
+      {
+        "title": "Working with custom resolvers",
+        "url": "https://cloud.ibm.com/docs/dns-svcs?topic=dns-svcs-custom-resolver"
+      },
+      {
+        "title": "Using DNS Services with VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-dns-srvcs"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:virtual-private-endpoints",
+    "title": "Virtual private endpoint gateways: IP, security group and DNS",
+    "summary": "How to reach IBM Cloud services privately from a VPC, and the traps when an endpoint exists but the service cannot be reached.",
+    "when_to_use": "Questions on virtual private endpoints, endpoint security groups, or a service that resolves but does not connect.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "vpe",
+      "security-group",
+      "dns"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "A virtual private endpoint (VPE) gateway gives a service a reserved IP address in your subnet, so traffic stays on the private network.\n\nChecks when a VPE does not work:\n1. **Does it have an IP?** A VPE created with `--subnet` was seen with an empty `ips` list and state `stable`. Reserve an IP and bind it.\n2. **Its own security group.** A VPE has a security group. A connector reported \"registered successfully\" while the endpoint's group blocked 443 and the connector port. Allow the ports the service needs, and check this first when a service is reachable by name but not by port.\n3. **DNS.** The service name must resolve to the endpoint address from where you run the client. In a hub design, use DNS sharing.\n4. **Return traffic.** A route-mode NLB in bypass mode in front of a VPE makes return traffic honour the egress route.\n5. **ACLs.** A stateless ACL needs the reply rules too.\n\nFrom a server with no public address, the public and direct service endpoints answered in a lab test, and the private endpoint name resolved but timed out until the path was fixed. Test the exact endpoint you intend to use.\n\nDo not read a \"created\" or \"registered\" message as proof. Check with a request from the client to the endpoint address and port.",
+    "references": [
+      {
+        "title": "About virtual private endpoint gateways",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-vpe"
+      },
+      {
+        "title": "About DNS sharing for VPE gateways",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpe-dns-sharing"
+      },
+      {
+        "title": "About security groups",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-using-security-groups"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Some points are from single lab observations."
+    ]
+  },
+  {
+    "id": "kb:vpc-network:firewall-pair-behind-nlb",
+    "title": "A pair of firewalls behind a route-mode network load balancer",
+    "summary": "The standard pattern for highly available virtual firewalls on VPC: custom routes point at a route-mode NLB that health-checks two appliances.",
+    "when_to_use": "Questions on firewall high availability on VPC, VNF design, health checks, or symmetric routing through a firewall.",
+    "type": "practice",
+    "tags": [
+      "vpc",
+      "vnf",
+      "firewall",
+      "nlb",
+      "high-availability"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "A virtual network function (VNF) is a vendor appliance, such as a firewall, running as an ordinary virtual server in your VPC. VPC has no chassis clustering for it. IBM's pattern for high availability is a route-mode network load balancer.\n\nDesign:\n1. Two appliances in the same zone, registered as members of the NLB pool.\n2. Custom routes (egress, or ingress for transit gateway traffic) use the NLB's address as the next hop. The address does not change on failover, so no route or API call is needed when a node fails.\n3. IP spoofing on for every data-plane interface of both appliances (needs the IP Spoofing Operator role).\n4. For more than one zone, build a separate NLB and pair in each zone, and a route per zone.\n\nCatches:\n- **Health checks test liveness only.** A broken policy or a down VPN tunnel on a live appliance is not detected. Probe a port served on the data plane (a small responder reachable only through forwarding), not SSH on the management interface, which answers on a firewall that has stopped forwarding.\n- The NLB has two internal addresses and either may send probes. Allow health check traffic from both in the appliance policy, or both members are marked unhealthy and traffic stops.\n- **Session state is not shared.** After a failover the surviving appliance has no record of open connections, so they drop and clients reconnect. New connections work.\n- **Symmetric routing.** A stateful firewall drops replies that skip it. Attach the steering route table to the subnets on both sides of the flow.\n- Equal-priority routes to two appliances give ECMP, not high availability. Use the NLB.\n- A route-mode NLB takes only VNF members, and is private traffic only.\n- The management interface needs outbound internet (public gateway or floating IP) for licence call-home, unless the vendor says otherwise.\n- Security groups still apply to the appliance interfaces and must allow the flows you forward.\n\nAppliance health detail: Junos and FortiOS state are invisible to the NLB. If you need failover on logical failure, build your own watchdog that calls the VPC API.",
+    "references": [
+      {
+        "title": "About virtual network functions over VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-vnf"
+      },
+      {
+        "title": "About HA VNF deployments",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-vnf-ha"
+      },
+      {
+        "title": "Creating a network load balancer with routing mode",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-deploy-nlb"
+      },
+      {
+        "title": "Deploying a VNF",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-deploy-vnf"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:fortigate-on-vpc",
+    "title": "FortiGate on IBM Cloud VPC: pick the tile and know what it leaves for you",
+    "summary": "Which FortiGate offering to order for high availability across zones, and what the tile does not build.",
+    "when_to_use": "Questions on deploying a FortiGate firewall on VPC, cross-zone high availability, or what is missing after the tile finishes.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "fortigate",
+      "firewall",
+      "vnf",
+      "high-availability"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "For high availability across two zones, order the **Cross Zone A/P HA (IBM reseller)** tile. Its catalogue name is `ibm-fortigate-AP-HA-CZ-terraform-payg` and the licence is in the hourly price. It is the only tile with a public address range, which lets the public entry address move between zones.\n\nHow its HA works: FortiGate's own active/passive cluster (FGCP) with a unicast heartbeat, plus the FortiOS IBM Cloud SDN connector, which calls the VPC API to move addresses and routes. It is not a load balancer. A route-mode NLB with FGSP is IBM's active/active alternative built from the single-zone tile (private traffic only, about 10 Gbps).\n\nEasy mistakes:\n- The names are near-identical: single-zone \"A/P HA (IBM reseller)\", cross-zone \"Cross Zone A/P HA (IBM reseller)\", and BYOL versions without the reseller words. IBM's firewall options page links the single-zone row to the cross-zone entry in at least one place. Check the offering name and tile title, not the link.\n- \"vFSA\" means two things: the VPC PayGo FortiGate in some blogs, and the Classic gateway appliance in IBM's docs. The Classic FortiGate 10 Gbps stops taking orders and loses support at the end of 2026.\n\nWhat the tile does not build:\n- **The hub transit gateway ingress table and the spoke routes.** You build them.\n- **Subnets.** Eight for cross-zone (four per zone, one per port).\n- **IP spoofing.** Off on every interface. Transit traffic is dropped until you turn it on (needs the IP Spoofing Operator role). Whether a later apply resets it is likely but untested.\n- **Security group rules for spoke traffic.** The private group allows only itself. The management port has a floating IP that the group blocks until you add rules for your address.\n- Licence activation needs outbound UDP 53, TCP 443 and TCP 8890. After 30 days with no contact the VM stops forwarding.\n- Tile input names differ: HA tiles use `RESOURCE_GRP`, the single tile `RESOURCE_GROUP`. The cluster name must be lower case.\n- The connector uses one API key written into the FortiGate config. Rotating it means changing it in FortiOS, or failover stops.\n- VPC volume snapshots are unsupported for these VMs.\n\nResearch was against the catalogue, IBM pages and Fortinet's guide. No failover was run.",
+    "references": [
+      {
+        "title": "IBM Cloud VPC firewall options",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-vpc-firewall-options"
+      },
+      {
+        "title": "About FortiGate for IBM Cloud (FortiGate Public Cloud 7.6.0)",
+        "url": "https://docs.fortinet.com/document/fortigate-public-cloud/7.6.0/ibm-cloud-administration-guide"
+      },
+      {
+        "title": "About virtual network functions over VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-vnf"
+      },
+      {
+        "title": "Creating a network load balancer with routing mode",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-deploy-nlb"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Documentation review only; no failover test was run.",
+      "Fortinet's guide predates the pay-as-you-go tiles; IBM's text is newer."
+    ]
+  },
+  {
+    "id": "kb:vpc-network:fortigate-failover-open-points",
+    "title": "FortiGate cross-zone failover: what is proven and what is not",
+    "summary": "The open questions about how the FortiGate connector updates routes, and how to test them before you promise a recovery time.",
+    "when_to_use": "Questions on how long FortiGate failover takes, which route tables the connector updates, or failback behaviour.",
+    "type": "doc",
+    "tags": [
+      "fortigate",
+      "firewall",
+      "high-availability",
+      "vpc"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Do not state a FortiGate failover result for a custom transit gateway ingress table until you have run it.\n\nThe conflict:\n- IBM's transit page, firewall options page and a vendor blog (October 2026) say the connector rewrites next hops in the hub's transit gateway ingress table.\n- Fortinet's HA guide (BYOL, 7.6.0 text, February 2026) says route failover works only for the VPC default route table.\n- IBM's text is newer, but which tables the connector scans is not documented.\n\nWhat is known: on failover the connector deletes and recreates each route with the new node's next hop and zone, because a route's zone cannot be patched. The update interval is 60 seconds. One blog saw 15 to 70 seconds of downtime.\n\nFailback: the tile's bootstrap sets `override disable` with priorities 50 against 25, so the original active node resumes when it returns. That causes a second short outage in a failover demo.\n\nHow to test (30 minutes):\n1. Record the ingress table before:\n```\nibmcloud is vpc-routing-table-routes <vpc-id> <ingress-table-id> --output json\n```\n2. Force a failover on the active node: `execute ha failover set 1`.\n3. Record the table again and time a continuous ping from a spoke.\n4. Repeat for failback.\n\nAlso check the licence and the connector's API key permissions. The tile takes one key; a narrower service ID with Editor on VPC infrastructure plus public address range rights has been proposed but not tested.\n\nSource status: IBM and vendor text, with no run behind it.",
+    "references": [
+      {
+        "title": "IBM Cloud VPC firewall options",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-vpc-firewall-options"
+      },
+      {
+        "title": "About FortiGate for IBM Cloud (FortiGate Public Cloud 7.6.0)",
+        "url": "https://docs.fortinet.com/document/fortigate-public-cloud/7.6.0/ibm-cloud-administration-guide"
+      },
+      {
+        "title": "About routing tables and routes",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-custom-routes"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Unresolved: no failover has been demonstrated against a custom ingress table."
+    ]
+  },
+  {
+    "id": "kb:vpc-network:vsrx-first-configuration",
+    "title": "Give a Juniper vSRX its first configuration on KVM or KubeVirt",
+    "summary": "The one method that reliably loaded a first configuration into a vSRX VM: a juniper.conf file on a CD-ROM mounted from a Secret.",
+    "when_to_use": "Questions on a vSRX that boots as Amnesiac, cloud-init or config drive for Junos, or mapping VM interfaces to ge ports.",
+    "type": "doc",
+    "tags": [
+      "juniper",
+      "vsrx",
+      "kubevirt",
+      "firewall",
+      "vnf"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Put the full Junos configuration in a file named `juniper.conf` (curly-brace syntax, no `#junos-config` line), store it in a Secret, mount it as a CD-ROM, and boot a disk that has never booted.\n\n```\noc create secret generic vsrx-bootstrap --from-file=juniper.conf=juniper.conf\n```\nIn the VM spec, add a second disk of type `cdrom` on the `sata` bus (named `config`), and a volume with the same name that is backed by the Secret `vsrx-bootstrap`. The root disk is a `virtio` disk with boot order 1.\n\nNo volume label is needed. The file must sit in the root of the CD-ROM, named `juniper.conf`, or the same name compressed with a `.gz` ending.\n\nWhat did not work (Junos 25.2, UEFI image, October 2026):\n- A config drive with `#junos-config` user data was ignored. A drive with an `openstack/` folder sends the vSRX down a different parser.\n- A `juniper.conf` ISO on a VM that had already booted once was ignored. The first boot creates a compressed copy of the configuration under `/config`, and the ISO branch runs only if that file does not exist.\n\nIf the config did not load, delete the VM and its root disk and start again on a new disk. A restart never helps.\n\nChecks: the console prompt hostname is not `Amnesiac`, and `show system commit` lists a commit by root via other.\n\nInterface order: VM interface 1 is `fxp0` (management), 2 is `ge-0/0/0`, 3 is `ge-0/0/1`, and so on. Keep the pod network first for management. Inline cloud-init user data is capped at 2048 bytes by KubeVirt, and a vSRX config passes that quickly.\n\nA 60-day evaluation licence installs itself at first boot. What stops at expiry was not found.\n\nSSH tip: when your agent holds many keys, add `-o IdentitiesOnly=yes`, or the VM closes the connection after six attempts.",
+    "references": [
+      {
+        "title": "About virtual network functions over VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-vnf"
+      },
+      {
+        "title": "Connecting a Juniper vSRX peer",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-juniper-vsrx-config"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Measured on one Junos release and KubeVirt version only; check others."
+    ]
+  },
+  {
+    "id": "kb:vpc-network:vsrx-high-availability-on-vpc",
+    "title": "Juniper vSRX high availability when it runs as a VM on VPC bare metal",
+    "summary": "Which vSRX high availability designs work when the VM's MAC and multicast are restricted by the network, and what failover time to expect.",
+    "when_to_use": "Questions on VRRP, chassis cluster or MNHA for a vSRX on OpenShift Virtualization or VPC, or on encrypting the HA link.",
+    "type": "doc",
+    "tags": [
+      "juniper",
+      "vsrx",
+      "high-availability",
+      "vpc",
+      "kubevirt"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "On a VPC-hosted OpenShift Virtualization cluster, the network lets each VM port send only from its own MAC, and the VPC accepts only each VNI's MAC. Any design that moves a virtual MAC fails.\n\nResults (OpenShift 4.21, October 2026):\n| Design | Result |\n|---|---|\n| One vSRX | A restart cost 228 seconds of outage |\n| VRRP between two vSRX | Blocked: virtual-MAC answers never reach clients |\n| Chassis cluster | Blocked: multicast heartbeats are dropped and fabric and redundant interfaces use Juniper MACs |\n| **Multinode High Availability (MNHA), hybrid** | **Works:** about 7 seconds on a forced stop, lossless failback; open connections are lost |\n\nMNHA recipe: inside the virtual IP without `use-virtual-mac`; outside, each VM keeps its own VNI address. Hybrid mode needs signal routes. Allow BFD in the HA link zone or the connection state stays down. Restart both VMs after the first HA commit.\n\nEncrypting the HA link: install `junos-ike` first, then restart. Plain ESP between workers was lost in about four of five SPI and destination pairs, because the VPC data path on bare metal drops ESP inside Geneve. Carry the link over a GRE tunnel instead; ESP inside GRE crosses. In tests with the link on GRE, forced re-keys came up each time, failover took about 6 to 7 seconds, and failback lost nothing. Set IKE to v2-only.\n\nKeeping internet sessions through a failover: give each vSRX an outside VNI with infrastructure NAT off, NAT both to one floating IP, and run a controller that moves the floating IP to the VNI of the active node. Run two copies of the controller on different hosts, or a worker reboot cut internet traffic for almost four minutes.\n\nWorker reboot costs more than a forced stop: with the VM disks on distributed storage they froze until the storage marked the dead worker's OSDs down. VPC File shares for the disks cut that to about 6 to 7 seconds.",
+    "references": [
+      {
+        "title": "Multinode High Availability (Junos OS)",
+        "url": "https://www.juniper.net/documentation/us/en/software/junos/high-availability/topics/concept/mnha-overview.html"
+      },
+      {
+        "title": "About virtual network functions over VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-vnf"
+      },
+      {
+        "title": "About IP spoofing checks",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-ip-spoofing-about"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Tested on one Junos release and one OpenShift release (October 2026).",
+      "Applies to vSRX as a VM on bare metal workers, not to the VPC virtual server VNF."
+    ]
+  },
+  {
+    "id": "kb:vpc-network:vpc-block-storage-generations",
+    "title": "VPC block storage: two generations that do not mix",
+    "summary": "How to choose between first-generation tiered volumes and second-generation sdp volumes, given that sdp needs an allowlisted account, and how resize and snapshots behave.",
+    "when_to_use": "Questions on block volume profiles, whether sdp is available to an account, snapshots, consistency groups, or resizing an attached volume.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "block-storage",
+      "snapshot",
+      "sdp"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Pick one generation per workload. Do not assume the newer one is right everywhere.\n\n- **First generation:** profiles `general-purpose`, `5iops-tier`, `10iops-tier` and `custom`. Available in every region for every customer.\n- **Second generation:** profile `sdp`. **IBM restricts it to allowlisted accounts.** Without the allowlist you cannot see or provision `sdp` in the console, the CLI, the API or Terraform. Existing `sdp` volumes are not affected. Run `ibmcloud is volume-profiles` in your own region: `sdp` appears only if your account is allowlisted.\n- **Boot volumes:** the CLI and API create them with `general-purpose` unless you say otherwise. The console defaults to `sdp` only for allowlisted accounts. Secure boot is not supported on `sdp` boot volumes.\n- The generations do not cross. You cannot create a volume from the other generation's snapshot, and a snapshot consistency group cannot include snapshots from mixed generations. IBM does not say that `sdp` volumes cannot be in consistency groups.\n- Snapshot limits on IBM's snapshot page: 750 per first-generation volume and 512 per `sdp` volume.\n- IBM's pages differ in places on `sdp` details such as IOPS ranges and boot size. Run `ibmcloud is volume-profile sdp` and test before you quote numbers.\n\nPerformance: a tier caps the disk, not the product on top. Tested in October 2026: a 1 TB `general-purpose` volume capped near 3,000 IOPS and 49 MB/s, and `volume-update --profile 10iops-tier` while attached raised writes to 204 MB/s within about a minute. Resizing or changing IOPS on first generation works only on an attached, running instance. `sdp` works attached or not.\n\nOther results (us-east, October 2026, first-generation volumes):\n- On the Ubuntu 26.04 image the new data disk was `/dev/vdd`. `vdb` and `vdc` are small configuration disks. Do not format them.\n- Growing an attached volume works, and `resize2fs` grows the mounted file system online.\n- A consistency group of a boot and a data volume became `stable` in about 51 seconds. A cross-region copy needs the target region set and the source snapshot's CRN. Deleting a group deletes its member snapshots.\n- Key Protect (`ibmcloud kp`) uses the region in its own plug-in config, not the CLI target. Run `ibmcloud kp region-set <region>` or key creation fails with `Unauthorized`.",
+    "references": [
+      {
+        "title": "About IBM Cloud VPC storage services",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-storage-overview"
+      },
+      {
+        "title": "Block Storage for VPC profiles",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-block-storage-profiles"
+      },
+      {
+        "title": "About Block Storage for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-block-storage-about"
+      },
+      {
+        "title": "About Block Storage for VPC snapshots",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-snapshots-vpc-about"
+      },
+      {
+        "title": "Planning data encryption for IBM Cloud VPC resources",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpc-encryption-planning"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "IBM restricts the sdp profile to allowlisted accounts. Check with ibmcloud is volume-profiles in your own region."
+    ]
+  },
+  {
+    "id": "kb:vpc-network:vpc-file-storage-access-modes",
+    "title": "VPC file storage: create shares in security group mode",
+    "summary": "Why VPC access control mode for file shares is deprecated, and the lab traps with NFS mounts and replicas.",
+    "when_to_use": "Questions on file shares for VPC, access control mode migration, NFS permission errors, or share replication.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "file-storage",
+      "nfs",
+      "replication"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Create new shares in **security group access control mode** from the start. VPC access control mode ends support on 6 May 2027. It has no backup snapshots, no encryption in transit and no cross-zone mounts. Migrating needs the share unmounted, every mount target deleted and replicas split.\n\nScope: the profile seen in research was `dp2` (zonal, NFS 4, ipsec or no transit encryption) in four regions. The regional `rfs` profile was preview and allowlisted. A share cannot convert between them. There are no Windows clients. IBM's storage overview gives first-generation share size as 32 TB in prose and 16,000 GB in a table.\n\nLab results (October 2026, Ubuntu 26.04):\n- The NFS client mounted with `sec=null` and every write failed with `Permission denied`, even as root. `mount -t nfs4 -o sec=sys` fixed it. `--initial-owner-uid` and `--initial-owner-gid` on `share-create` give the top folder to a user.\n- `share-mount-target-create` with `--subnet` also needs `--vpc`. The mount path stays empty while the target is `pending`, about 20 seconds.\n- **A source share can have only one replica** (`shares_replica_cannot_be_created`). A failover swaps roles in about 25 seconds, and the old source becomes a replica of the new one.\n- After you delete the old source, wait for its replication role to read `none` before adding a cross-region replica. Right after the delete it still reads `source`.\n- Deleting a replica is asynchronous. The source cannot be deleted until its role reads `none` (`shares_with_replica_cannot_be_deleted`).\n- A cross-region replica needs the source's CRN, looked up in the source's region before you switch the CLI target.\n\nEncryption: shares need an authorization to the key service, and a customer-key snapshot copied across regions needs a key in the target region.",
+    "references": [
+      {
+        "title": "About File Storage for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-file-storage-vpc-about"
+      },
+      {
+        "title": "Migrating from VPC access control mode to security group access control mode",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-fs-migrate-access-mode"
+      },
+      {
+        "title": "About IBM Cloud VPC storage services",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-storage-overview"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:backup-for-vpc",
+    "title": "Backup for VPC jobs: start time, naming and what a deletion keeps",
+    "summary": "How Backup for VPC jobs behave: when they start, how their snapshots are named, and what deleting a policy or a share keeps.",
+    "when_to_use": "Questions on why a backup job has not started, how to find the snapshots a job made, or what deleting a policy removes.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "backup",
+      "snapshot",
+      "tags"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Backup for VPC takes scheduled, crash-consistent snapshots of tagged volumes and file shares. This entry covers how its jobs behave. To choose between backup products, see \"Which backup option to use on IBM Cloud\". For tag, authorization and plan rules, see \"Set up Backup for VPC policies that actually back up your volumes\".\n\nBehaviour to expect:\n- **A job can start up to 90 minutes after the cron time** (IBM). Seen: 15 and 42 minutes. Until then `ibmcloud is backup-policy-jobs <policy-id>` says `No jobs were found`. A wait of 35 minutes proves nothing.\n- The authorization JSON needs `\"subjects\"` as an array, not `\"subject\"`.\n- A policy on a server with a boot and a data volume made one job, one consistency group and two snapshots. Snapshot names do not name the volume. Match on `source_volume.name`.\n- A job showed `auto_delete_after 30` although the plan said 1. The cause is open, so read the value from the job before you rely on it.\n- Deleting the policy keeps the backups. Delete their consistency group to remove them.\n- A share backup is tied to its share unless the share has a replica. IBM's page contradicts itself on whether backups survive share deletion.\n\nTested in October 2026.",
+    "references": [
+      {
+        "title": "About Backup for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-backup-service-about"
+      },
+      {
+        "title": "Creating backup policies and plans",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-create-backup-policy-and-plan"
+      },
+      {
+        "title": "About Block Storage for VPC snapshots",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-snapshots-vpc-about"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:vpc-tags-and-resource-groups",
+    "title": "Tag VPC resources and place them in resource groups",
+    "summary": "Which resources accept user tags, how user, access and service tags differ, and what lands in the Default group.",
+    "when_to_use": "Questions on tagging VPC resources, resource groups, or why resources show as having no group.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "tags",
+      "resource-group",
+      "governance"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Use user tags for cost, search and backup policies, and access management tags for IAM policies. Pass the resource group on every create command and check the result.\n\nTypes:\n- **User tags:** free-form. Visible account-wide, so do not put personal names in them.\n- **Access management tags:** `key:value` only, 250 per account, used in IAM access policies.\n- **Service tags:** set by a service.\n- Tags are lower-cased and limited to 128 characters.\n\nWhat takes tags (tested in October 2026): a resource group, the default security group, default network ACL and default routing table of a VPC, a service ID, and a Schematics workspace accept user tags. An access group and an API key do not. A service authorization has no name or tag option. An instance template takes no tags, but an instance group does. A dedicated host group takes no tags, the host does. Not every VPC type has been tested (floating IP, VPN, volume, snapshot): run `ibmcloud resource tag-attach` per type before you claim it.\n\nCatches:\n- For which API to trust for creator, tags and existence, see \"Which IBM Cloud API to trust for who created a resource, tags and existence\". For VPC resources, read the group from `ibmcloud is ... --output json`, because `ibmcloud resource search` shows them as `No resource group`.\n- Search can print `No resources found` for some seconds after a group is created, and tag changes reach search within a minute.\n- Group members created by an instance group came up without tags, and tags in the template's boot volume did not reach them. Tag the instance, VNI and volume yourself. The cause is open.\n- IBM's permissions page says floating IPs and boot volumes are created in the Default group. Pass the group and check.\n- Only user tags feed backup policies.\n- An authorization you create may prove nothing in a shared account, where other teams already hold account-wide authorizations.\n\nResource group names can be reused immediately after deletion.",
+    "references": [
+      {
+        "title": "Managing user and access management tags for resources",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-tag"
+      },
+      {
+        "title": "About VPC networking",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-networking-for-vpc"
+      },
+      {
+        "title": "Security in your VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-security-in-your-vpc"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:vpc-cli-catches",
+    "title": "IBM Cloud CLI behaviour for VPC work that differs from the help",
+    "summary": "Behaviours of the ibmcloud CLI and its VPC plug-in that waste time: help flags, deprecated options, zones, empty listings and confirmation prompts.",
+    "when_to_use": "Questions on scripting the VPC CLI, odd VPC CLI errors such as a zone list for the wrong region, deprecated options that fail, or a script that hangs.",
+    "type": "doc",
+    "tags": [
+      "cli",
+      "vpc",
+      "scripting"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Verified in October 2026 with the `vpc-infrastructure` plug-in 17.3.1, unless noted.\n\n- `ibmcloud is zones <region>` ignores the region and lists the targeted region. Run `ibmcloud target -r <region>` first.\n- `--help` fails on two-word commands while `-h` works. Plug-in commands need a login even for help. Schematics subcommands may need `workspace help upload` instead.\n- Deprecated options still exist. `--before-rule-id` works with a notice. `network-acl-create --source-acl-id` prints the notice and then fails.\n- The CLI reads `IBMCLOUD_API_KEY`. The Terraform provider reads `IC_API_KEY` first and also `IBMCLOUD_API_KEY`, so one variable serves both. `TF_VAR_` variables override `terraform.tfvars` silently.\n- `resource service-instance-create` for Object Storage asks for a deployment when several exist and fails without a terminal. Pass `-d`.\n- `ibmcloud cos` stores its CRN in a configuration shared by every session on the machine. Give each session its own copy of that plug-in folder.\n- `access-group-service-id-add` wants the service ID's UUID, not its name.\n- **An empty listing is not proof of nothing.** Check the exit status.\n- Deletes and stops return before the work is done. `instance-delete -f` returns at once, and a following `key-delete` fails with `conflict_field` until the server is gone. Deletes of VPC resources, placement groups and security groups can be refused with `conflict_field` or `placement_group_in_use`. Poll before the next step (see \"Write re-runnable IBM Cloud CLI scripts: polling, prompts and teardown\").\n- Ubuntu images refuse `root` over SSH. Use `ubuntu`.\n- With a custom key, `ssh -i key -J user@bastion user@target` fails at the bastion with too many authentication failures. Use a config file with `IdentityFile` and `IdentitiesOnly yes`.\n- A script that runs `ssh host` with no command waits on stdin forever. Add a command.\n- Image names go stale. Look the image up by OS family at run time.\n\nKeeping a script from changing the shared target (separate CLI home, pinning account and region) is covered in \"Pin the account and region in IBM Cloud CLI scripts\".",
+    "references": [
+      {
+        "title": "Quotas and service limits",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-quotas"
+      },
+      {
+        "title": "Connecting to Linux instances",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vsi_is_connecting_linux"
+      },
+      {
+        "title": "About VPC networking",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-networking-for-vpc"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:diagnose-cannot-reach",
+    "title": "Diagnose \"I cannot reach this address\" in a VPC network",
+    "summary": "A step order for a connectivity fault, from finding the resource to routing, security groups, ACLs and the guest.",
+    "when_to_use": "Questions such as: why can't I ping or connect to this IP, a transit gateway shows attached but no traffic, or traffic works one way.",
+    "type": "practice",
+    "tags": [
+      "vpc",
+      "troubleshooting",
+      "routing",
+      "transit-gateway"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Work in this order. Each step removes one category.\n\n1. **Find the target.** Search all resource groups, regions and resource types (virtual servers, bare metal servers, subnets). A server may be in another region or in Classic.\n```\nibmcloud is instances --all-resource-groups --output json | jq -r '.[] | select(.network_interfaces[].primary_ip.address == \"<ip>\") | {name, status, vpc: .vpc.name, zone: .zone.name}'\n```\n2. **Status.** The server must be `running`. Bare metal servers are a separate resource type.\n3. **Transit gateway.** Both networks on the same gateway, connection `attached`. Then the route report: is the prefix there with `is_used` true? Then prefix filters.\n4. **CIDR overlap.** Default address prefixes overlap across VPCs. Compare all prefixes.\n5. **Routing tables.** Custom routes are checked first. Look for a broad `drop`, a broad `deliver`, a route limited to another zone, an ingress table that loops, and ECMP across two next hops. Check the subnet's attached table.\n6. **Security groups.** Stateful. The inbound rule must match the source. Missing ICMP, SSH or RDP rules are common. A new group has no outbound rule. ESP needs its own rule.\n7. **Network ACLs.** Stateless. Check four rules for a TCP flow (both subnets, both directions).\n8. **Guest firewall.** Windows blocks ping by default.\n9. **Client side.** Is the VPN or Direct Link up, and does the client have a route? Test with a TCP check to the port; ping alone misleads. If the TCP connection opens but the application fails, the fault is above the network.\n\nIntermittent failure points to ECMP or asymmetric routing: a stateful device sees only one direction. Use a route-mode NLB or remove the equal-cost pair.\n\nTraffic works to some hosts and not others: the VPN client address varies, or the rule's remote range is too narrow.\n\nFlow logs help once you know the path. They write only to Object Storage and need an authorization. One test with a cross-region bucket reached `stable` and delivered nothing in 17 minutes, which proves nothing.\n\nDo not call a component broken until the artefact confirms it: a `stable` route, an `attached` connection and a \"registered\" message can all be wrong.",
+    "references": [
+      {
+        "title": "About VPC networking",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-networking-for-vpc"
+      },
+      {
+        "title": "About routing tables and routes",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-custom-routes"
+      },
+      {
+        "title": "Generating a route report",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-route-reports"
+      },
+      {
+        "title": "About IBM Cloud Flow Logs for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-flow-logs"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vpc-network:current-versus-retired-network-offerings",
+    "title": "Which VPC networking offerings are current and which are retired",
+    "summary": "A list of networking and storage offerings where IBM's pages mix current and retired products.",
+    "when_to_use": "Questions on whether a network or storage feature is still current, such as GRE, Direct Link generations or file access modes.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "deprecation",
+      "networking"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Read in October 2026. Re-check dates on the IBM page before you quote them.\n\n| Area | Use now | Retired, deprecated or misleading |\n|---|---|---|\n| Server interfaces | Virtual network interface with network attachment | Legacy network interface (works, no new features, fixed at create) |\n| Certificates | Secrets Manager | Certificate Manager (retired), still in an IBM API example |\n| Encryption keys | Key Protect Standard or Dedicated | Hyper Protect Crypto Services and Unified Key Orchestrator (end of marketing 28 March 2026) |\n| Block volumes | Choose a generation on purpose | Mixing generations |\n| File shares | Security group access mode, `dp2` | VPC access control mode (end of support 6 May 2027) |\n| Backup | Say \"Backup for VPC\" or \"Backup and Recovery\" | The bare word \"backup\" |\n| VPN | Route-mode, zonal or regional | IBM's VPN high-availability page text that denies regional gateways |\n| Transit Gateway GRE | Unbound or redundant GRE | Bound GRE, and the CLI `connection-create-gre` |\n| Classic link | Transit Gateway Classic connection | `vpc-create --classic-access` |\n| Direct Link | Dedicated and Connect | Direct Link on Classic 1.0 (end of market) |\n| Firewalls | FortiGate pay-as-you-go tiles | Classic FortiGate 10 Gbps (ends 31 December 2026), Classic vFSA, and a 2022 sample repository |\n| DNS | DNS Services, custom resolver, DNS sharing hub | IBM CLI examples using `vpc-create` and `delegate` |\n| Logging | Logs Routing to Cloud Logs, Activity Tracker Event Routing | Log Analysis and Activity Tracker instances |\n| Tutorials | IBM's current pages | A transit VPC sample repository archived on 1 September 2026 |\n| Images | Look up by OS family at run time | Hard-coded stock image names |\n\nTwo more habits:\n- Landing zone modules were renamed. \"VPC landing zone\" is now \"Cloud foundation for VPC\" and \"Landing zone for applications with virtual servers\", on three URL trees.\n- Many older notes and blog posts about routing, Transit Gateway and flow logs predate these changes. Run the command before you trust them.\n\nWhen two IBM pages disagree, say so and cite both.",
+    "references": [
+      {
+        "title": "About virtual network interfaces",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vni-about"
+      },
+      {
+        "title": "Migrating from VPC access control mode to security group access control mode",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-fs-migrate-access-mode"
+      },
+      {
+        "title": "Understanding high availability for VPN for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpn-ha"
+      },
+      {
+        "title": "Creating a GRE tunnel connection",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-gre-connection"
+      },
+      {
+        "title": "About IBM Cloud Direct Link",
+        "url": "https://cloud.ibm.com/docs/dl?topic=dl-dl-about"
+      },
+      {
+        "title": "IBM Cloud VPC firewall options",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-vpc-firewall-options"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Dates change; confirm on the IBM page."
+    ]
+  },
+  {
+    "id": "kb:vpc-network:two-zone-vpc-with-site-to-site-vpn",
+    "title": "Build a two-zone VPC with a site-to-site VPN to on-premises, end to end",
+    "summary": "A two-zone VPC joined to an on-premises network by a route-mode VPN gateway. This entry gives the order of work, the zone and routing rules, and points to the catalog's 2 Zone VPC offering for deployment.",
+    "when_to_use": "Use when someone asks how to build a VPC across two zones and connect it to an office or data center by VPN, or how to make that VPN survive the loss of a zone.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "vpn",
+      "two-zone",
+      "site-to-site",
+      "design"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "To deploy this shape from the catalog, look for the \"2 Zone VPC\" offering (catalog entry id catalog:2-zone-vpc). Read what the offering creates and compare it with the steps below before you rely on it. The steps are also the order to follow by hand or in Terraform.\n\n**Order of work**\n1. **Plan addresses.** Pick a range for the VPC that no on-premises network, other VPC or Classic network you may join uses. Delete the default address prefixes and create one prefix per zone. See \"Lay out a VPC: address prefixes, subnets and zones\".\n2. **Create the VPC, then one workload subnet per zone.** Routes, subnets and next hops are zone-scoped, so every piece exists twice, once in each zone.\n3. **Create the VPN gateway's subnets.** A regional gateway takes two subnets, which can be in different zones. Keep them separate from workload subnets.\n4. **Security groups and ACLs.** One security group per tier. Allow the on-premises range as the source. If you use network ACLs, they are stateless, so allow both directions, and allow ESP where the tunnel uses plain ESP.\n5. **Create the VPN gateway in route mode.** For two zones, use a regional gateway so one resource covers both zones: `--mode route --availability-mode regional --members-private-ip-subnet <subnet-1>,<subnet-2>`. The alternative is one zonal gateway per zone, each reaching only its own zone.\n6. **Create the connection.** Give it the peer address, the pre-shared key and matching IKE and IPsec policies. Check the peer's Phase 2 settings against the IBM side, including Perfect Forward Secrecy.\n7. **Add routes.** With static routing, add a route per zone for the on-premises range with the VPN connection as next hop. Dynamic routing (BGP) needs a transit gateway.\n8. **Configure the peer.** A regional gateway has two members, each with its own floating IP. Configure the peer for both. If a member is moved to another zone, its floating IP changes and the peer must be updated.\n9. **Test from each zone.** Bring both members up, ping a server in each zone from the on-premises side, and confirm the connection status.\n\n**Catches**\n- A zonal gateway cannot reach servers in another zone, and a zone outage takes a zonal gateway with it. That is why the regional gateway suits two zones.\n- A regional gateway is route mode only, cannot be converted from a zonal one, and has quota limits per VPC. Check the current quota page.\n- A VPN gateway in a hub VPC takes precedence over routes learned by BGP. Put it in a separate VPC joined by a transit gateway if you add a hub later.\n- Plan MTU. Large packets can need clamping.\n\nFor tunnel faults, see \"A site-to-site VPN tunnel is down or not passing traffic\". For mode, regional limits and quotas, see \"Site-to-site VPN for VPC: modes, regional gateways and limits\".",
+    "references": [
+      {
+        "title": "VPNs for VPC overview",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpn-overview"
+      },
+      {
+        "title": "Understanding high availability for VPN for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpn-ha"
+      },
+      {
+        "title": "About site-to-site VPN gateways",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-using-vpn"
+      },
+      {
+        "title": "Configuring route propagation for VPN gateways",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-advertise-routes-s2s"
+      },
+      {
+        "title": "Designing an addressing plan for a VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpc-addressing-plan-design"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  }
+]

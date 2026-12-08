@@ -1,0 +1,1124 @@
+[
+  {
+    "id": "kb:vmware-migration:choose-target-for-vmware-workloads",
+    "title": "Choose a target for VMware workloads leaving vSphere",
+    "summary": "No single target suits a whole VMware estate. Sort each workload into VPC virtual servers, OpenShift Virtualization, staying on VMware, or PowerVS, based on what the workload needs from the platform.",
+    "when_to_use": "Use when someone asks where VMware VMs should go on IBM Cloud, or whether to move everything to one platform.",
+    "type": "practice",
+    "tags": [
+      "vmware",
+      "migration",
+      "vpc",
+      "openshift-virtualization",
+      "powervs"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Decide per workload, not per estate. A typical estate splits across two or three targets.\n\n**VPC virtual servers (VSIs)** fit most general-purpose Linux and Windows VMs. They are the simplest target and IBM runs the hypervisor. They suit VMs that do not need layer 2 adjacency, shared block disks, virtual IP tricks or per-socket licensing. Migration is cold only.\n\n**OpenShift Virtualization on VPC bare metal** fits estates that want to keep a VM-per-workload model on a Kubernetes platform, want live migration between hosts, or are standardising on OpenShift. The Migration Toolkit for Virtualization imports from vSphere, with warm migration available.\n\n**Stay on VMware** (VCF for Classic, VCF as a Service) fits workloads tied to vSphere features, or estates where the move cannot happen in the project window. Check the end-of-marketing rules first: new customers cannot order these offerings.\n\n**PowerVS** is the first place to look for Oracle databases that have licensing limits on x86 VPC, and for AIX or IBM i. Very large SAP HANA systems also route here in assessment tools.\n\n**Qualify before you pick.** Ask these first, because each one can force a different target:\n- Clustering that needs shared disks or a quorum disk (WSFC, Veritas, Oracle RAC). It needs re-architecture on VPC.\n- Applications that need native layer 2, multicast or promiscuous mode.\n- Licences tied to sockets, hosts or hardware IDs.\n- Operating systems VPC does not support. Check the current image list.\n- Storage features such as RDMs, storage-level replication or snapshots the application depends on.\n\nRecord the target and the reason per VM in the assessment, so the wave plan can group VMs that move together.",
+    "references": [
+      {
+        "title": "VMware migration guide",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-vmware-migration-guide"
+      },
+      {
+        "title": "VPC migration methods compared",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-methods#virt-sol-vpc-migration-design-methods-matrix"
+      },
+      {
+        "title": "OpenShift Virtualization migration design",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-openshift-migration-design"
+      },
+      {
+        "title": "End of Marketing for VMware on IBM Cloud",
+        "url": "https://cloud.ibm.com/docs/vmwaresolutions?topic=vmwaresolutions-eos-vms"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:vmware-offerings-and-end-of-marketing",
+    "title": "VMware offerings on IBM Cloud and the end-of-marketing rules",
+    "summary": "IBM Cloud offers VCF for Classic, VCF for VPC and VCF as a Service. Since 31 October 2025, only customers with an existing VMware workload on IBM Cloud can order or expand them.",
+    "when_to_use": "Use when someone asks what VMware options IBM Cloud has, whether a new customer can buy VCF on IBM Cloud, or what an existing customer may still expand.",
+    "type": "doc",
+    "tags": [
+      "vmware",
+      "vcf",
+      "vcfaas",
+      "end-of-marketing"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**The offerings.** VMware on bare metal for Classic, VCF for Classic (Automated and Flexible), VCF for VPC, and VCF as a Service. VCF as a Service has two forms: single-tenant, where you get a dedicated site with ESXi, vCenter, NSX and Cloud Director on bare metal that you size, and multitenant, where IBM hosts shared capacity and you create virtual data centers (VDCs). IBM operates the VMware software in VCF as a Service.\n\n**The end-of-marketing rule.** From 31 October 2025, IBM no longer sells VMware offerings to customers who had no active VMware workload on IBM Cloud before that date. The reason given is a change to the Broadcom provider programme.\n\nWhat an existing customer can still do:\n- Use and expand the workloads they already run.\n- Not order a different VMware offering from the one they use.\n- For VCF as a Service: expand only in current regions or resource pools, and keep the current consumption model (on-demand or reserved).\n- For the Veeam Backup service: no new use unless already in use, and no expansion beyond current regions. New dedicated Veeam scale-out repositories use Object Storage only.\n\n\"Existing customer\" means an IBM Cloud account, or enterprise child account, with at least one deployed host or VM on one of these offerings before the date. In a multi-account customer, only the accounts that had a VMware offering before the date qualify.\n\n**What this means for a design.** A customer new to IBM Cloud VMware cannot land on these offerings. Their VMware estate has to go to a native target: VPC virtual servers, OpenShift Virtualization, or a KVM-based design on VPC bare metal. An existing customer can keep growing in place while a migration is planned.\n\nAlways read the current end-of-marketing page and its FAQ before quoting any of this to a customer, because the terms can change.",
+    "references": [
+      {
+        "title": "End of Marketing for VMware on IBM Cloud",
+        "url": "https://cloud.ibm.com/docs/vmwaresolutions?topic=vmwaresolutions-eos-vms"
+      },
+      {
+        "title": "FAQ for End of Marketing for VMware on IBM Cloud",
+        "url": "https://cloud.ibm.com/docs/vmwaresolutions?topic=vmwaresolutions-faq-eos-vms"
+      },
+      {
+        "title": "VCF as a Service overview",
+        "url": "https://cloud.ibm.com/docs/vmware-service?topic=vmware-service-vmware-aas-overview"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Terms as published on the IBM page checked 2026-10-30. Confirm on the live page before quoting."
+    ]
+  },
+  {
+    "id": "kb:vmware-migration:vcfaas-connect-to-vpc-with-transit-gateway",
+    "title": "Connect VCF as a Service to VPC and Classic with Transit Gateway",
+    "summary": "VCF as a Service connects to Transit Gateway over GRE tunnels. A connection group gives six unbound tunnels that you attach one by one. The network edge must be version 2.0 or later.",
+    "when_to_use": "Use when someone needs private network access between a VCF as a Service virtual data center and VPC, Classic or on-premises, for example to migrate VMs.",
+    "type": "doc",
+    "tags": [
+      "vcfaas",
+      "transit-gateway",
+      "gre",
+      "vpc",
+      "networking"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Answer.** Use IBM Cloud Transit Gateway. From the VMware Solutions console, open the virtual data center's interconnectivity tab and add a connection group. The group holds six unbound GRE tunnels, which give redundant connectivity to each zone. Then attach every one of the six tunnels to the transit gateway, using the IBM Cloud Shell or the Transit Gateway console. The VDC is attached only when all six are attached.\n\n**Catches.**\n- The VDC needs network edge version 2.0 or later. VDCs created after 12 January 2024 have it. An older VDC shows a notice, and the fix is to create a new VDC with the new edge.\n- The transit gateway can live in a different IBM Cloud account from the VDC. Its charges are on the IBM Cloud account, not the VMware account.\n- IBM uses a reserved private range for the tunnel endpoints. Keep that range out of your own addressing plan.\n- Each tunnel is a separate attach step. Attaching five of six leaves the group unattached and the redundancy incomplete.\n- Routes are not automatic across address overlaps. Check that VDC segments, VPC address prefixes and Classic subnets do not overlap before you attach.\n\n**For migration.** Once attached, the VDC can reach VPC worker VSIs by private address. This is the path for copy-based migration, because no public addresses are needed. Move one subnet's worth of VMs at a time, then change routing for that subnet. Keep the transit gateway as the bridge during coexistence and remove the Classic connection after cutover.\n\n**Test the path** with a ping and a small file copy from a source VM to the worker VSI before you plan any bulk transfer.",
+    "references": [
+      {
+        "title": "Using Transit Gateway to interconnect VCF as a Service with IBM Cloud services",
+        "url": "https://cloud.ibm.com/docs/vmware-service?topic=vmware-service-tgw-adding-connections"
+      },
+      {
+        "title": "Getting started with IBM Cloud Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-getting-started"
+      },
+      {
+        "title": "About Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-about"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:vcfaas-vcda-migration-and-dr",
+    "title": "Migrate or protect VMs with VMware Cloud Director Availability",
+    "summary": "VCDA moves VMs into VCF as a Service and can also replicate them for disaster recovery. Migration is included at no charge; DR is charged per protected VM each month.",
+    "when_to_use": "Use when someone asks how to move vSphere or Cloud Director workloads into VCF as a Service, or how replication and failover work there.",
+    "type": "doc",
+    "tags": [
+      "vcfaas",
+      "vcda",
+      "migration",
+      "disaster-recovery",
+      "vmware"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**What it does.** VMware Cloud Director Availability (VCDA) offers two modes: migration and disaster recovery (protection). Both use appliances that replicate VM disks to the cloud site.\n\n**Included or charged.**\n- VCDA is on by default in all multitenant VDCs, and an option on single-tenant Cloud Director sites at no charge.\n- Migration has no extra charge. A DR configuration is charged monthly per protected VM.\n\n**Migration scenarios supported.**\n- On-premises or vCenter Server workloads into VCF as a Service, over public or private IBM endpoints.\n- One VCF as a Service instance to another, over the private network.\n- A VMware Cloud Director instance into VCF as a Service.\n\n**Catches.**\n- Connections always start from the on-premises or source site towards the cloud site.\n- Public endpoints come with the service. Private endpoints are an extra-cost request.\n- Connecting an existing Cloud Director instance needs an IBM support ticket.\n- In VCF as a Service, IBM manages the cloud-side appliances. For on-premises, VCF for Classic and VCF for VPC sources, you install and pair the appliance yourself.\n- DR replication frequency defaults to a lowest interval of five minutes. A support ticket can lower it to one minute. Plan recovery objectives from those figures, not from other figures you may have seen.\n- The workflow for DR is: pair sites, set placement, create a replication with recovery settings, run a test failover, clean up the test, then fail over or reverse the protection when needed.\n\n**Remember** that new orders are subject to the end-of-marketing limits, so check that the target VCF as a Service instance already exists.",
+    "references": [
+      {
+        "title": "Migrating workloads to VCF as a Service with VCDA",
+        "url": "https://cloud.ibm.com/docs/vmware-service?topic=vmware-service-tenant-vcda"
+      },
+      {
+        "title": "Protecting workload data in VCF as a Service with VCDA",
+        "url": "https://cloud.ibm.com/docs/vmware-service?topic=vmware-service-tenant-vcda-dr"
+      },
+      {
+        "title": "Connecting VMware Cloud Director instances to VCF as a Service",
+        "url": "https://cloud.ibm.com/docs/vmware-service?topic=vmware-service-vcda-vdc-connect"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:vcf-on-vpc-bare-metal-lab-lessons",
+    "title": "Building VCF on VPC bare metal yourself: blockers seen in a lab build",
+    "summary": "A lab build of VCF 9 on VPC bare metal found several blockers: RAM below the vSAN ESA minimum, RAID in the BIOS, ESXi boot flags and vSAN hardware checks. Know them before you plan a build.",
+    "when_to_use": "Use when someone plans to run VMware Cloud Foundation on VPC bare metal servers themselves, or asks why a self-built ESXi host will not install or pass bring-up.",
+    "type": "doc",
+    "tags": [
+      "vcf",
+      "vpc",
+      "bare-metal",
+      "esxi",
+      "vsan",
+      "nsx"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Pattern.** Terraform builds the base: resource group, VPC, subnets, a virtual network interface for each appliance, tunnel endpoint (TEP), vMotion and vSAN address, and a DNS instance with forward and reverse records. Scripts using the IBM Cloud CLI then attach interfaces to the bare metal hosts and add the VMkernel VLAN interfaces and DNS records. ESXi is installed by UEFI HTTP boot from a small server in the management subnet. The Cloud Builder appliance runs on the first host.\n\n**Catches seen in a lab build (tested in 2026).**\n1. Hosts in one region had less than 512 GB of RAM, so vSAN ESA could not be used. Check memory against the vSAN ESA requirement before choosing a profile.\n2. The ESXi install stopped at firmware services with a UEFI runtime mapping message. Adding the `norts=1` boot option fixed it.\n3. ESXi installed to a disk that was not bootable. The kickstart file had to select the smallest disk, not the first.\n4. Intel RAID was enabled in the BIOS, and bring-up validation failed. Changing it needs the BIOS password. IBM's image handling can disable RAID when the image name contains an ESXi 8 marker, which a later attempt used.\n5. vSAN hardware compatibility checks failed for the disks. The workaround was to stop the latest compatibility list downloading and edit the list to match the installed driver. That is a lab workaround only.\n6. After SDDC Manager was up, the NSX Edge cluster deployed but its tunnels stayed down. The Edge VM appeared to ignore VLAN IDs. The cause was not resolved.\n7. An embedded kickstart in a custom ISO image was ignored. The host ran the IBM kickstart instead, so VMkernel 0 took the PCI 0 address. Post-boot configuration with PowerCLI from a bastion in the management subnet was used instead.\n\n**Status.** Treat this as a record of what blocks a build, not a recipe that finished. The Edge tunnel problem was unresolved. For production, use an IBM-managed VCF offering where you are eligible, and read the VCF for VPC architecture pages.",
+    "references": [
+      {
+        "title": "VCF for VPC architecture overview",
+        "url": "https://cloud.ibm.com/docs/vmwaresolutions?topic=vmwaresolutions-vpc-vcf-arch-overview"
+      },
+      {
+        "title": "About Bare Metal Servers for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-bare-metal-servers"
+      },
+      {
+        "title": "About networking for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-networking-for-vpc"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Lab record for VCF 9. The Edge tunnel issue was unresolved. Not a supported build procedure."
+    ]
+  },
+  {
+    "id": "kb:vmware-migration:nsx-v-to-nsx-t-migration-approaches",
+    "title": "NSX-V to NSX-T migration approaches on IBM Cloud for VMware",
+    "summary": "On IBM Cloud for VMware, NSX-V moves to NSX-T by co-existing or by lift and shift. The in-place automated approach is not supported there. Treat it as a migration, not an upgrade.",
+    "when_to_use": "Use when someone still runs NSX-V on a vCenter Server instance and asks how to get to NSX-T, or which of VMware's three approaches applies on IBM Cloud.",
+    "type": "doc",
+    "tags": [
+      "nsx",
+      "nsx-v",
+      "nsx-t",
+      "vmware",
+      "migration"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Choose one of two approaches.**\n- **Co-exist.** Stand up a new NSX-T environment beside NSX-V. New workloads go to NSX-T. NSX-V workloads are retired over time. When NSX-V is empty, decommission it. Best where workloads are replaceable.\n- **Lift and shift.** Migrate the network and security configuration first, cut the data plane over to NSX-T Edge, then move VMs. Layer 2 may be stretched between the two during the move.\n\n**Not supported on IBM Cloud for VMware:** the in-place automated approach, where Migration Coordinator converts the existing hosts and moves the configuration, data plane and hosts. It suits on-premises estates where hardware is scarce. On IBM Cloud, hardware is a running cost, not a sunk one, so a second environment is the normal route.\n\n**The journey that worked as a plan.**\n1. Education for the team that will run NSX-T.\n2. Planning: inventory the NSX-V design, rate its complexity, pick the target topology.\n3. Co-exist as a lab so administrators learn the UI and API.\n4. Pre-migration: prepare optional services such as HCX or backup, and temporary connections such as a layer 2 bridge.\n5. Configuration migration: tags and distributed firewall. Options are Migration Coordinator's configuration import, scripting, or third-party tools for complex estates.\n6. Workload migration, normally with vMotion. Check vMotion limits between the NSX-V switch and the NSX-T virtual switch, and run a recent enough vSphere on the NSX-V side.\n\n**Rate complexity first.** The effort depends on: how much distributed firewall is used, layer 2 extension needs, load balancers, the number of sites, edge services such as VPN, and add-on services. A small design may need no configuration migration, only a rebuild of the target.\n\n**Catches.**\n- NSX-V general support ended in January 2022, so the old estate is out of support.\n- This is a design record for NSX-V to NSX-T 3.x. Check the current IBM pages for newer versions.",
+    "references": [
+      {
+        "title": "Understanding the complexity of an NSX-V to NSX-T migration",
+        "url": "https://cloud.ibm.com/docs/vmwaresolutions?topic=vmwaresolutions-v2t-complexity"
+      },
+      {
+        "title": "NSX-V to NSX-T configuration migration",
+        "url": "https://cloud.ibm.com/docs/vmwaresolutions?topic=vmwaresolutions-v2t-config-migration"
+      },
+      {
+        "title": "Workload migration with HCX",
+        "url": "https://cloud.ibm.com/docs/vmwaresolutions?topic=vmwaresolutions-v2t-hcx"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Source covers NSX-V 6.4 to NSX-T 3.x only. Confirm against current IBM pages before use."
+    ]
+  },
+  {
+    "id": "kb:vmware-migration:nsx-migration-layer-2-and-3-options",
+    "title": "Layer 2 and layer 3 options for moving VMs between NSX environments",
+    "summary": "Choose layer 3 migration (VM by VM, subnet by subnet or all at once) when you can change gateways. Choose layer 2 stretch (bridge, L2VPN or HCX) when VMs must keep their subnet during the move.",
+    "when_to_use": "Use when planning how VMs keep network connectivity while they move between two NSX environments, or between VMware and another platform.",
+    "type": "practice",
+    "tags": [
+      "nsx",
+      "layer2",
+      "layer3",
+      "hcx",
+      "l2vpn",
+      "migration"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Start with two questions.** Can the VMs move with some downtime, and can you move a whole subnet at once? If both are yes, use layer 3 and skip the stretch.\n\n**Layer 3 options.**\n- **VM by VM.** Move one VM and inject a host route for it into the new environment. Other IPs on the subnet still route to the old one. Simple, but routing gets crowded if the move is slow.\n- **Subnet by subnet.** Move all VMs on a subnet, then advertise the subnet from the new environment and stop advertising it from the old one. The usual choice.\n- **Big bang.** Move everything and re-advertise all subnets from the new side. Only for small estates with a long outage window.\n\n**Layer 2 options.** Use these only when VMs must keep their IP and be moved in small batches.\n- **NSX-T layer 2 bridge.** Edge VMs, ideally a pair, are placed on the old hosts and bridge an old overlay network to a new segment. Needs spare capacity on the old hosts for the Edge VMs.\n- **L2VPN.** The old side is the client and the new side is the server, over a route-based IPsec tunnel. Fits a stretch between sites.\n- **HCX network extension.** Can bridge several networks at once, which helps when an application spans segments. HCX also moves the VMs.\n\n**Design rules.**\n- Count how many networks you must stretch at one time, and whether the stretch needs high availability. That decides Edge capacity.\n- Keep the stretch temporary. Remove each bridge as soon as its last VM has moved.\n- Move load balancing separately. Build the new load balancer in parallel with a new virtual IP, test it, then cut over by pointing DNS at the new address.\n- If you use vMotion, disable policies that can drop packets mid-move, such as spoof protection on the old side, and check host switch compatibility first.",
+    "references": [
+      {
+        "title": "Layer 2 complexity in NSX-V to NSX-T migration",
+        "url": "https://cloud.ibm.com/docs/vmwaresolutions?topic=vmwaresolutions-v2t-complexity#v2t-complexity-l2"
+      },
+      {
+        "title": "Workload migration with HCX",
+        "url": "https://cloud.ibm.com/docs/vmwaresolutions?topic=vmwaresolutions-v2t-hcx"
+      },
+      {
+        "title": "VMware HCX on IBM Cloud overview",
+        "url": "https://cloud.ibm.com/docs/vmwaresolutions?topic=vmwaresolutions-hcx_considerations"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:nsx-dfw-to-vpc-security-groups",
+    "title": "Translate NSX distributed firewall rules into VPC security groups",
+    "summary": "NSX DFW rules apply per vNIC and resolve to IP sets. VPC security groups apply per interface and can reference each other. Rebuild by role and tier, not rule by rule.",
+    "when_to_use": "Use when moving firewall policy from NSX to VPC, or when security-group rule counts and limits become a problem.",
+    "type": "practice",
+    "tags": [
+      "nsx",
+      "dfw",
+      "security-groups",
+      "vpc",
+      "migration"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**How the source works.** The NSX-V distributed firewall runs in the ESXi kernel and filters at each VM's vNIC. A rule can use vSphere objects such as groups and tags, but the host turns them into IP address sets before applying them. The same idea holds in NSX-T, with groups driven by tags.\n\n**How the target works.** A VPC security group is a stateful rule set attached to a network interface. A rule can name another security group as source or destination, so \"web talks to app\" needs one rule and no list of IPs. Several groups can be attached to one interface. A network ACL is a separate, stateless filter at subnet level.\n\n**Rebuild by role.**\n1. Export the DFW rule base and group membership.\n2. Map each NSX group or tag that represents a role (web, app, database, management) to one security group.\n3. Turn each allow rule into a rule on the destination group, with the source set to the source group.\n4. Keep network ACLs wide open or simple. Do the real filtering in security groups.\n5. Collapse rules that differ only by port into one rule with a range.\n\n**Catches.**\n- Security groups have limits on rules per group, groups per interface, and targets per group. Check current quotas before you translate a big rule base, because a faithful one-to-one copy can overflow a group.\n- DFW has stateful \"applied to\" scopes and rule ordering with deny rules. Security groups are allow-only. Deny and ordering logic has to move to ACLs or be redesigned.\n- Rules based on IP sets of old VMs need new addresses if VMs change IP on the move.\n- Many groups on one interface can make troubleshooting hard. Name groups by role and keep a naming rule.\n- Test with flow logs before cutover.",
+    "references": [
+      {
+        "title": "Migrating the NSX-V distributed firewall",
+        "url": "https://cloud.ibm.com/docs/vmwaresolutions?topic=vmwaresolutions-v2t-config-migration#v2t-config-migration-migratingdfw"
+      },
+      {
+        "title": "About security groups",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-using-security-groups"
+      },
+      {
+        "title": "Quotas and service limits",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-quotas"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:vpc-vsi-migration-assessment-questions",
+    "title": "Questions to ask before moving VMware VMs to VPC virtual servers",
+    "summary": "Before choosing a migration method, answer a fixed set of questions on location, licences, OS, storage, networking, monitoring, backup and security. Each answer can rule a VM out or change the method.",
+    "when_to_use": "Use when running a discovery workshop or assessment for a VMware to VPC VSI move.",
+    "type": "practice",
+    "tags": [
+      "vmware",
+      "vpc",
+      "vsi",
+      "assessment",
+      "discovery"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Location.** VPC virtual servers run in multizone regions, so confirm the target region and zone.\n\n**Applications.** Does any software have per-socket, per-host or hardware-ID licensing? Oracle is the common case; consider PowerVS. Is there clustering that needs shared disks or a quorum disk? It will need re-architecture.\n\n**Operating system.** Check the exact version against the current VPC image list. Older or unusual systems may not run. Windows needs virtio drivers. 32-bit systems cannot run on VPC.\n\n**Storage.**\n- What IOPS does each disk need?\n- Are snapshots, storage-level replication, direct-attached disks or raw device mappings in use?\n- Boot and data disks have size limits, and a server has a limit on the number of disks. Check the current figures in the VPC quotas and limits page.\n- Shared block volumes are not available. Use file storage or another design.\n\n**Networking.**\n- Must private IPs stay the same? VPC reserves several addresses in every subnet, so some VMs will need new IPs.\n- Does anything need layer 2 adjacency, virtual IP failover, multiple NICs or promiscuous mode?\n- Are public IPs used? Public IPs do not move to VPC.\n- Is the customer on Direct Link version 1? That is Classic-connected.\n\n**Automation and tooling.** Any scripts that depend on vSphere APIs or features will need rewriting.\n\n**Dependencies.** Cutover is by subnet. Which applications are sensitive to latency between the old and new sites during a staged move?\n\n**Sizing.** Have the VMs been right-sized? Get CPU, memory and storage utilisation, and any CPU overcommit ratio in use.\n\n**Backup, DR, security, operations.** How is each VM backed up and recovered today, and what replaces it? What encryption and compliance rules apply? Will security agents still run? What replaces vRealize-style monitoring and log tools, for example IBM Cloud Monitoring and Logging?\n\nWrite the answers into the inventory per VM, so the method and wave are chosen from data.",
+    "references": [
+      {
+        "title": "Pre-migration assessment for VPC",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-premigration#virt-sol-vpc-migration-design-premigration-assessment"
+      },
+      {
+        "title": "About images",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-images"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:vmware-to-vpc-vsi-migration-methods",
+    "title": "Four ways to move a VMware VM to a VPC virtual server",
+    "summary": "Pick between image import, volume copy, network disk copy by booting a Linux ISO, and direct VDDK copy. The network copy is the most flexible; image import is simplest but limited to one disk.",
+    "when_to_use": "Use when choosing a technical method for moving a vSphere VM to a VPC virtual server, or when asked whether live or warm migration is possible.",
+    "type": "doc",
+    "tags": [
+      "vmware",
+      "vpc",
+      "vsi",
+      "virt-v2v",
+      "migration"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "There is no warm or live migration into a VPC virtual server. Every method here is cold: the source VM is shut down while its disks move. Plan downtime, or use a replication product for a short cutover.\n\n| Method | How it works | Good for | Limits |\n|---|---|---|---|\n| 1. Image import | Export the VM, convert the disk to qcow2, upload to Object Storage, create a custom image, boot a server from it | Proof of concept, one-disk VMs | One disk only; leaves one image per VM; the image cannot be deleted while a server uses it; cloud-init may treat the boot as first boot |\n| 2. Copy exported disks to volumes | Create blank VPC volumes, attach them to a worker VSI, write the exported disks to them, then build the server on the boot volume | VMs with several disks | Export and copy take time; needs a worker VSI |\n| 3. Boot a Linux ISO and copy over the network | Boot the source VM from a live Linux ISO, stream each disk to the worker VSI over a private route, then convert if needed | Most estates; best flexibility and speed | Needs private connectivity (Transit Gateway) and a console on the source VM |\n| 4. Direct VDDK copy | A conversion tool reads disks from vCenter through the VMware disk library and writes converted output | Large estates with vCenter access | Needs vCenter; not available for VCF as a Service; setup is fiddly |\n\n**Recommended starting point.** Method 3 for general use. It skips the export step and handles many disks. Use method 1 only for a quick trial.\n\n**Before any method.** Install virtio drivers on Windows (modern Linux already has them). Remove or plan for VMware Tools. Record network settings. Take a backup.\n\n**After any method.** Check the network interface name and addressing, since Linux interface names often change. Verify cloud-init behaviour. Run an application test, then clean up worker VSIs and temporary volumes.\n\n**Related reading in this index:** the entries on each method, on Windows drivers and on Linux preparation.",
+    "references": [
+      {
+        "title": "VPC migration methods compared",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-methods#virt-sol-vpc-migration-design-methods-matrix"
+      },
+      {
+        "title": "Method 1: image import",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-method1"
+      },
+      {
+        "title": "Method 3: network disk copy",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-method3"
+      },
+      {
+        "title": "Method 4: direct VDDK copy",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-method4"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:vpc-migration-method-1-image-import",
+    "title": "Migrate a VMware VM by importing it as a VPC custom image",
+    "summary": "Export the VM, convert the VMDK to qcow2 with qemu-img, upload to Object Storage and create a custom image. It works for single-disk VMs but pollutes the image list.",
+    "when_to_use": "Use when someone wants the simplest path for one VM with one disk, or asks how to import a VMDK into VPC.",
+    "type": "doc",
+    "tags": [
+      "vmware",
+      "vpc",
+      "custom-image",
+      "qcow2",
+      "cos"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Steps.**\n1. Shut down the VM. From vCenter, use Export OVF Template, which keeps thin provisioning. Downloading from the datastore browser makes a thick VMDK. From VCF as a Service, stop the vApp and download it; the OVA is a ZIP archive holding an OVF descriptor and VMDK files.\n2. Convert the disk. Install `qemu-utils` (Debian and Ubuntu) or `qemu-img` (RHEL), then:\n\n```bash\nqemu-img convert -f vmdk -O qcow2 <disk>.vmdk <disk>.qcow2\n```\n\n3. Upload to Object Storage. Use large-file web upload for smaller files, and Aspera for large ones. Grant the VPC image service access to the bucket through IAM authorization.\n4. Create the custom image in the target region and pick the matching operating system.\n5. Create a virtual server from the image, with your subnet, security groups and SSH key.\n\n**Catches.**\n- **Single disk only.** Data disks need another method.\n- **One image per VM.** You cannot delete the image while the server exists, and the image list fills up.\n- **cloud-init.** The image may run first-boot actions again and reset credentials. Disable or adjust cloud-init before export, or test first.\n- **Windows.** Install virtio drivers before export, or the server may not find its boot disk.\n- Custom image rules apply: supported operating systems, image size and format. Check the prerequisites page.\n\n**When to use.** Proof of concept, a one-off VM, or a template you will reuse many times. For estates, use the network copy method.",
+    "references": [
+      {
+        "title": "Method 1: image import",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-method1"
+      },
+      {
+        "title": "Creating a Linux custom image",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-create-linux-custom-image"
+      },
+      {
+        "title": "Creating a custom Windows image",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-create-windows-custom-image"
+      },
+      {
+        "title": "Custom image prerequisites",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-planning-custom-images#custom-image-prerequisites"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:vpc-migration-method-3-network-disk-copy",
+    "title": "Copy VMware disks to VPC volumes over the network from a live Linux ISO",
+    "summary": "Boot the source VM from a Linux ISO, then stream each disk with dd, gzip and netcat to volumes attached to a worker VSI. Convert with virt-v2v if needed.",
+    "when_to_use": "Use when migrating multi-disk VMs, or when image import is too limited and vCenter access is unavailable.",
+    "type": "doc",
+    "tags": [
+      "vmware",
+      "vpc",
+      "network-copy",
+      "virt-v2v",
+      "transit-gateway"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Setup.**\n1. Connect the source network to the VPC with Transit Gateway (Classic, VPC or GRE connections), and confirm a ping works from the worker to the source.\n2. Create a worker VSI in the target subnet and attach blank target volumes, one per source disk, at least as large as the source disks.\n3. Install the tools on the worker: netcat, pv, qemu utilities, virt-v2v and libguestfs tools. For Windows, the virtio-win package is needed (it is easiest to get from RHEL).\n\n**Boot the source VM from an ISO.** Attach a Linux installer ISO, set boot order to CD first, and at the menu choose Help then Enter shell. The source disks are visible but not mounted. Set a static address and route by hand, then test connectivity to the worker.\n\n**Transfer.** On the worker, listen and write to the target device. On the source, read, compress and send:\n\n```bash\n# worker (one port per disk)\nnc -l <worker-ip> 8080 | gunzip | dd of=/dev/<target-disk> bs=16M status=progress\n\n# source (from the live ISO)\ndd if=/dev/<source-disk> bs=16M status=progress | gzip -1 | nc -N <worker-ip> 8080\n```\n\nUse a different port for each disk. `gzip -1` favours speed over ratio.\n\n**Convert and finish.** If the guest needs driver changes (always for Windows), run virt-v2v against the copied disk. Create the final server using the converted boot volume and attach the data volumes.\n\n**Catches.**\n- virt-v2v writes to directories, not block devices, so symlinks are used as a workaround.\n- The RHEL build of virt-v2v lacks the virtio-scsi block driver option Windows needs; the Ubuntu build lacks the VDDK plugin. Building from source may be needed.\n- libguestfs uses nested virtualization inside the worker, which is not formally supported on VPC virtual servers.\n- Test with one VM and time it. Transfer time is disk size divided by real throughput, not link speed.",
+    "references": [
+      {
+        "title": "Method 3: network disk copy",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-method3"
+      },
+      {
+        "title": "Method 2: copy exported disks to volumes",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-method2"
+      },
+      {
+        "title": "Getting started with IBM Cloud Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-getting-started"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:vpc-migration-method-4-vddk-direct-copy",
+    "title": "Direct vCenter disk copy to VPC with virt-v2v and VDDK",
+    "summary": "virt-v2v with the VMware disk library reads disks from vCenter and writes converted output in one pass. It needs vCenter access, so it does not work with VCF as a Service.",
+    "when_to_use": "Use when someone wants the least manual copy for a vCenter-managed estate, or asks why virt-v2v VDDK is hard to set up.",
+    "type": "doc",
+    "tags": [
+      "vmware",
+      "vpc",
+      "virt-v2v",
+      "vddk",
+      "vcenter"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**What it does.** The worker VSI talks to vCenter, fetches the disks through the VDDK plugin of nbdkit, converts them and writes the output. No export, and no booting of the source VM from an ISO.\n\n**Needs.**\n- Network reach from the worker to vCenter and to the ESXi hosts.\n- The vCenter certificate thumbprint.\n- The VMware VDDK library from Broadcom, which you download yourself and place on the worker.\n- A powered-off source VM.\n\n**Catches.**\n- **Not for VCF as a Service.** Tenants there have no vCenter access, so use the ISO copy method.\n- **The tool packages disagree.** The RHEL build has the virtio-win package but lacks the virtio-scsi block driver option Windows needs; the Ubuntu build lacks the VDDK plugin. A working setup may need a source build.\n- virt-v2v writes to a directory, not a device. Link the output to the target volumes.\n- The setup is long and brittle. For a handful of VMs, method 3 is quicker.\n- Windows conversion injects virtio drivers and edits the registry offline, which is cleaner than sysprep. See the Windows entry.\n\n**Test** with one non-critical VM first, and check boot, network and disk order after conversion.",
+    "references": [
+      {
+        "title": "Method 4: direct VDDK copy",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-method4"
+      },
+      {
+        "title": "Windows migration with virt-v2v",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-windows#virt-sol-vpc-migration-design-windows-virtv2v"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:windows-vm-migration-drivers-sysprep-or-virt-v2v",
+    "title": "Moving a Windows VM from VMware to VPC: virtio drivers, sysprep or virt-v2v",
+    "summary": "Windows binds drivers to the old hardware, so it can fail to find its boot disk on VPC. Either generalize with sysprep or inject virtio drivers offline with virt-v2v.",
+    "when_to_use": "Use when a migrated Windows VM shows a boot failure such as an inaccessible boot device, or when choosing how to prepare Windows for VPC.",
+    "type": "doc",
+    "tags": [
+      "windows",
+      "virtio",
+      "sysprep",
+      "virt-v2v",
+      "vpc",
+      "migration"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**The problem.** On VMware the boot disk uses a VMware controller and Windows has drivers bound to it. On VPC the hardware is KVM with virtio: the boot volume shows as virtio SCSI and extra volumes as virtio block. Installing virtio drivers beforehand is not enough, since Windows keeps the old binding, so the first boot may stop with an inaccessible boot device error.\n\n**Option A: sysprep.** Install virtio drivers in the VM, including in the recovery image, then run:\n\n```powershell\nsysprep /generalize /oobe /shutdown\n```\n\nWindows unbinds hardware and detects the virtio devices on first boot. Side effects: new SID and computer identity, activation reset, OOBE on first boot, some settings reset, and a limit on how many times a Windows install can be generalized. Fine for templates and test systems.\n\n**Option B: virt-v2v.** The disk is opened offline. The tool injects virtio drivers into the driver store, sets the storage drivers to start at boot in the registry, updates boot configuration and disables VMware drivers. It does not generalize, so SID, activation and settings stay. Use it for production systems and for machines already sysprepped several times.\n\n```bash\nvirt-v2v -i disk <disk>.vmdk -o disk -os <output-dir> --block-driver virtio-scsi\n```\n\n**Catches.**\n- GPT disks need special handling when drivers are installed.\n- The virtio-win package is easiest to obtain on RHEL, and the RHEL virt-v2v build lacks the virtio-scsi option. See the notes on the method entries.\n- Bring-your-own Windows licences and IBM-supplied licences differ. Check licensing before cutover.\n- The newest Windows Server versions supported on VPC are a subset. Check the image list.\n- Networking usually picks up DHCP correctly, but static settings must be re-checked.",
+    "references": [
+      {
+        "title": "IBM Cloud VPC Windows migration",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-windows"
+      },
+      {
+        "title": "Creating a custom Windows image",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-create-windows-custom-image"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:linux-vm-migration-checks-for-vpc",
+    "title": "Preparing and checking a Linux VM migrated from VMware to VPC",
+    "summary": "Modern Linux has virtio drivers already. The usual problems are changed interface names, cloud-init treating the boot as new, and partitions or fstab entries that refer to old device names.",
+    "when_to_use": "Use when a migrated Linux VM boots without network, resets credentials, or fails on mounts.",
+    "type": "doc",
+    "tags": [
+      "linux",
+      "virtio",
+      "cloud-init",
+      "vpc",
+      "migration"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Before the move.**\n- Confirm the kernel includes virtio storage and network drivers and that the initramfs has them. Recent mainstream kernels do. Older images may need a rebuild of the initramfs.\n- Use UUIDs or labels in `/etc/fstab`, not device names, so disk order changes do not break mounts.\n- Remove VMware Tools after the move, or before if the method does not do it.\n- Note network settings. Interface names depend on hardware, so a name such as ens192 on VMware will often become something else on VPC.\n\n**cloud-init.** Decide whether cloud-init should run. If it treats the first boot as a new instance, it can reset the password, SSH keys or hostname. Options: leave it running and supply the right user data, or disable network and user-reset modules for a migrated VM. A copy that has a different instance ID triggers first-boot behaviour.\n\n**After the first boot.**\n- Fix the network configuration if the interface name changed, then confirm gateway, DNS and MTU.\n- Confirm disks are mapped in the order you expect and that mounts succeeded.\n- `fstrim` has no useful effect on VPC block storage, so do not rely on it to shrink anything.\n- Add a VPC SSH key if cloud-init removed the old ones.\n- Check time sync and the guest agent services you need.\n\n**Catches.**\n- A VM with more than one NIC needs a virtual network interface per NIC and correct routing rules in the guest.\n- Secondary IP addresses share the MAC address of the primary interface. Software that binds to hardware MACs breaks.",
+    "references": [
+      {
+        "title": "Linux migration to VPC",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-linux"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:vpc-networking-for-vmware-admins",
+    "title": "VPC networking differences a VMware administrator must plan for",
+    "summary": "VPC is a layer 3 software-defined network. There is no layer 2 stretch, every IP needs a virtual network interface, secondary IPs share one MAC, and each subnet loses several addresses.",
+    "when_to_use": "Use when VMware VMs with fixed IPs, virtual IPs, VLAN assumptions or multiple NICs are being mapped to VPC subnets.",
+    "type": "practice",
+    "tags": [
+      "vpc",
+      "networking",
+      "vmware",
+      "vni",
+      "subnets",
+      "migration"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Design rules.**\n- Treat VPC as routed, not switched. You cannot stretch a subnet between VMware and VPC. Move whole subnets, and re-IP VMs that cannot move with their subnet.\n- Plan for reserved addresses. In every subnet VPC keeps the network address, the gateway, two addresses for IBM use, and the broadcast address. A VM that held one of those in VMware needs a new IP.\n- Give every address its own network object. An IP address needs a virtual network interface (VNI) attached to the server. A server has one MAC per interface; secondary IPs on an interface use the MAC of the primary.\n- For floating or virtual IPs (keepalived, firewalls, load balancers), use IP spoofing on a VNI that is a routing target, together with routes, instead of ARP-based failover.\n- Use the right public path for each need:\n  - Floating IP: public in and out through a one-to-one address on a server.\n  - Public gateway: outbound only, address translation, attached to a subnet.\n  - Public address range: routed public addresses you bring or order, for firewalls and appliances.\n- Public IPs from Classic or VMware do not move to VPC. Plan DNS and allow-lists for new addresses.\n\n**Security.**\n- Security groups act like a distributed firewall, with different semantics. A rule can name its own group for member-to-member traffic. Several groups per interface are allowed. This flexibility can get messy, so use a naming rule.\n- Network ACLs are separate, stateless and at subnet level.\n\n**Connectivity.**\n- Transit Gateway connects VPCs, Classic, and NSX overlays or VCF as a Service through GRE tunnels. It is the standard bridge while two environments coexist.\n- Direct Link version 1 is Classic-connected. VPC and Transit Gateway need Direct Link version 2.\n\n**Catches.**\n- Applications that need native layer 2, multicast or promiscuous mode do not fit without redesign.\n- Cutover is by subnet, so test latency between the old and new site for applications that talk across the line.\n- Check address prefixes first. A VPC subnet must sit in an address prefix in its zone.",
+    "references": [
+      {
+        "title": "About networking for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-networking-for-vpc"
+      },
+      {
+        "title": "FAQ for virtual network interfaces",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vni-faq"
+      },
+      {
+        "title": "About subnets in VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-subnets-vpc"
+      },
+      {
+        "title": "Address prefixes",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpc-behind-the-curtain#address-prefixes"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:vpc-storage-for-migrated-vms",
+    "title": "Choose VPC block storage for migrated VMs",
+    "summary": "Use first-generation profiles for boot volumes, because sdp needs an allowlisted account. Map source IOPS to a tier and avoid shared block volumes.",
+    "when_to_use": "Use when mapping the storage of VMs moving from vSphere or Classic to VPC, or when sdp or tiered profiles are in question. For the choice between block, file and object, see the storage selection entry in the platform design area.",
+    "type": "practice",
+    "tags": [
+      "vpc",
+      "block-storage",
+      "sdp",
+      "iops",
+      "migration"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Profiles.**\n- **Tiered (first generation):** general-purpose (3 IOPS per GB), 5iops-tier, 10iops-tier, and custom. Available in every region. The CLI and API create boot volumes as general-purpose by default, so this is the default for boot volumes.\n- **sdp (second generation):** IOPS set independently of size, up to a high per-volume maximum. **IBM restricts sdp to allowlisted accounts.** If your account is not on the allowlist you cannot see or provision it. Use it for data volumes only where the account is allowlisted and the workload needs IOPS that capacity alone would not give.\n\n**sdp catches.**\n- Allowlisted accounts only, and only in the regions IBM lists.\n- Secure boot is not supported on sdp boot volumes.\n- Snapshot consistency groups cannot mix generations. Keep all volumes of one VM on the same generation if you want a consistency group.\n- Test a boot volume on sdp (including GPT volume detection) before you standardise on it.\n\n**Mapping rule of thumb from Classic.** Low Endurance tiers map to general-purpose. Mid tiers map to 5iops-tier. Higher tiers map to 10iops-tier. Anything above that, or Performance storage with custom IOPS, maps to the custom profile, or to sdp where the account is allowlisted. The aim is to meet or beat source IOPS and then check the cost.\n\n**Limits to check every time:** maximum boot volume size, maximum data volume size, disks per server, IOPS per volume and throughput. They change, so use the live limits page. First-generation boot volumes can be expanded to 250 GB; IBM lists sdp boot volumes up to a much larger size.\n\n**Design rules.**\n- No shared block volumes. Replace shared disks with file storage or an application-level cluster design.\n- Block volumes are zonal. Plan backups and replication across zones separately.\n- Snapshot and backup policies replace storage-level snapshots and replication.\n- Classic file storage is NFS version 3, and VPC file shares use version 4.1. Test applications.\n- Object Storage needs no migration, only a change of endpoint.\n- Network bandwidth is shared between traffic and storage by default, so check the allocation for storage-heavy servers.\n\nGeneration rules and snapshot behaviour are in \"VPC block storage: two generations that do not mix\". For moving Classic volumes, see \"Move Classic block, file and object storage to VPC\".",
+    "references": [
+      {
+        "title": "Block Storage for VPC profiles",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-block-storage-profiles"
+      },
+      {
+        "title": "Pre-migration storage design for VPC",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-premigration#virt-sol-vpc-migration-design-premigration-storage"
+      },
+      {
+        "title": "Quotas and service limits",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-quotas"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "IBM restricts the sdp profile to allowlisted accounts."
+    ]
+  },
+  {
+    "id": "kb:vmware-migration:vpc-cpu-sizing-and-burst-profiles",
+    "title": "Size VPC virtual servers against VMware CPU and memory",
+    "summary": "VPC vCPUs are not overcommitted by default, unlike a typical vSphere cluster. Right-size from utilisation, and consider flex or burstable profiles where VMware relied on overcommit.",
+    "when_to_use": "Use when converting VMware vCPU and memory figures into VPC profiles, or when someone expects VMware-style overcommit savings. For the rightsizing rule itself (how much to cut), see the rightsizing entry in the platform design area.",
+    "type": "practice",
+    "tags": [
+      "vpc",
+      "sizing",
+      "burst",
+      "flex",
+      "vmware"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**The main difference.** VPC gives about one vCPU per physical thread by default. A vSphere cluster often runs at several virtual CPUs per physical core. Copying the vCPU count of every VM one-for-one makes the target larger and dearer than the source.\n\n**Method.**\n1. Collect utilisation, not only configuration: average and peak CPU and memory per VM over a long enough period, plus the cluster overcommit ratio.\n2. Right-size first, using the rule in \"Rightsize VMware workloads: the vCPU and memory rules\".\n3. Choose a profile family from the memory-to-vCPU ratio. A rough rule: about 2 GB per vCPU is compute, about 4 is balanced, about 8 is memory, and anything above goes to the higher-memory families.\n4. Pick a CPU generation (newer generations cost differently) and consider the flex option for a discount where fixed performance is not needed.\n5. Check per-server maxima and the regional vCPU and memory quotas.\n\n**Burstable profiles.** Burstable flex profiles are not traditional overcommit. You buy a baseline fraction of each vCPU (for example 10, 25 or 50 percent) and can use up to twice that baseline when the host has idle capacity. The operating system still sees the full vCPU count. Lower baselines cost less. They suit lightly loaded and spiky servers; they do not suit steady heavy load.\n\n| Baseline | Guaranteed (4 vCPU) | Burst limit |\n|---|---|---|\n| 10% | 0.4 vCPU | 0.8 vCPU |\n| 25% | 1.0 vCPU | 2.0 vCPU |\n| 50% | 2.0 vCPU | 4.0 vCPU |\n\n**Catches.**\n- Check the current state of the burst offering. It was a beta feature at last check.\n- Per-socket licences may behave differently on a different core count.\n- Network bandwidth is shared between network and storage traffic by default. Adjust it for heavy storage workloads.\n- Re-measure after a week of production use and adjust.",
+    "references": [
+      {
+        "title": "Burstable virtual servers",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-burstable-virtual-servers"
+      },
+      {
+        "title": "Instance profiles",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-profiles"
+      },
+      {
+        "title": "Right-sizing for VPC",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-post#virt-sol-vpc-migration-design-rightsize"
+      },
+      {
+        "title": "Quotas and service limits",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-quotas"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:vpc-quotas-to-check-before-migration",
+    "title": "VPC quotas and limits to check before a migration wave",
+    "summary": "Quotas are adjustable by request; limits are fixed. Check vCPU, memory, bare metal, security group and volume counts for the target region before each wave.",
+    "when_to_use": "Use when a migration plan scales up many servers, or when provisioning fails with a quota error.",
+    "type": "practice",
+    "tags": [
+      "vpc",
+      "quotas",
+      "limits",
+      "migration",
+      "capacity"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Two kinds of ceiling.** A quota has a default and can be raised through IBM Support. A limit is fixed. Know which is which, because a quota can be solved by a ticket and a limit needs a design change.\n\n**What to total per target region, using the assessment data.**\n- vCPU and memory across all servers in the wave, against the regional quotas.\n- Bare metal servers per account.\n- Placement groups per region, and members per group. The host-spread and power-spread types have different member limits.\n- VPCs per region, subnets per VPC, address prefixes per VPC.\n- Security groups per VPC, rules per group, targets per group, and groups per interface.\n- Network ACLs per VPC and rules per ACL.\n- Block volumes and total capacity per region, and the number of data volumes per server.\n- Floating IPs, public gateways (one per zone per VPC), and load balancer listeners, pools and members.\n- SSH keys per region.\n\n**Per-server limits to test each VM against.** Maximum vCPU and memory of the largest profile, boot volume size, number of data volumes, number of network interfaces. A VM above any of these is a blocker and needs re-architecture or a different platform.\n\n**Process.**\n1. Total the demand per region and per wave.\n2. Compare with the live quota dashboard.\n3. Raise a support request for the shortfall with a lead time of several days, not the day of the wave.\n4. Re-check after each wave, since earlier waves use up quota.\n\n**Catches.**\n- Default values are reported in the IBM documentation and change. Read the live page, not a copy.\n- A failed provisioning call with a quota message is the usual first sign. Teams often discover it at cutover.\n- Kubernetes worker provisioning has its own quota messages that look similar.",
+    "references": [
+      {
+        "title": "Quotas and service limits",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-quotas"
+      },
+      {
+        "title": "VPC resource quota overview metrics",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpc-quota-metrics"
+      },
+      {
+        "title": "VPC limitations",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-limitations"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:migration-waves-and-cutover-planning",
+    "title": "Plan migration waves and cutover for a VMware or Classic estate",
+    "summary": "Build waves from dependencies, starting with the foundation (network, security groups, keys), then network services, storage, compute, and a final cutover wave. Move at least a subnet at a time.",
+    "when_to_use": "Use when turning an assessment into a wave plan for a VMware or Classic estate, or when asked how long a wave takes and what must come first. For the approach per application, see the platform design area's migration approach entry. For cutover and rollback, see its cutover entry.",
+    "type": "practice",
+    "tags": [
+      "migration",
+      "waves",
+      "cutover",
+      "planning",
+      "vpc"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Wave order that works.**\n- **Wave 0, foundation.** VPC, subnets, address prefixes, security groups, SSH keys, Transit Gateway links. Typically one to two days.\n- **Wave 1, network services.** Gateways, VPN, load balancers. They have the most hidden logic (NAT, routing, tunnels), so give them test time. Two to three days is a planning figure.\n- **Wave 2, storage.** Volumes that other things depend on. Large volumes (a couple of terabytes and up) are better replicated than copied by snapshot, to cut downtime.\n- **Wave 3 and later, compute.** Group VMs that talk to each other, and move a whole subnet's VMs together. Split into batches when the estate is large, so each batch can be sized and tested.\n- **Specialist waves.** Oracle, SAP HANA and other workloads that route to PowerVS go in their own wave, after licensing is settled.\n- **Cutover wave, last.** DNS changes, post-cutover monitoring, and decommission of the old site.\n\n**Rules.**\n- Move at least one subnet worth of VMs at a time. A VM-by-VM move across a routed boundary leaves split-subnet routing to manage.\n- Group by dependency. Application tiers, databases and the jump hosts used to reach them move together or in a planned order.\n- Re-IP as a planned step. Reserved VPC addresses mean some VMs get new addresses, so list DNS, firewall and application config that mention old IPs.\n- Cold migration only into VPC VSIs. Schedule downtime per VM, and count the copy time.\n- Keep rollback: leave the source VM stopped and untouched until acceptance. The cutover checklist is in \"Plan cutover, rollback and handover for each migration wave\".\n- Write a runbook for the first VM and time it. Scale estimates from measured time, not from link speed.\n\n**Catches.**\n- Quotas are consumed wave by wave. Check them before each wave.\n- Latency between sites matters for chatty applications while a subnet is split.\n- Backup, monitoring and security agents are part of the cutover checklist, not an afterthought.\n- Keep the old site's connectivity (Transit Gateway links) until the final wave is accepted.",
+    "references": [
+      {
+        "title": "Migration principles",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-migration#virt-sol-vpc-migration-design-migration-principles"
+      },
+      {
+        "title": "Cutover",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-migrate-classic-to-vpc#cutover"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:transit-gateway-as-migration-bridge",
+    "title": "Use Transit Gateway as the bridge while two environments coexist",
+    "summary": "Transit Gateway links VPC, Classic and GRE-attached overlays so that source and target can talk privately during a migration. Remove the Classic link after cutover.",
+    "when_to_use": "Use when designing connectivity between a VMware or Classic source and a VPC target for the duration of a migration.",
+    "type": "doc",
+    "tags": [
+      "transit-gateway",
+      "gre",
+      "classic",
+      "vpc",
+      "migration",
+      "networking"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Answer.** Create one transit gateway in the region (local routing for one region, global routing if the VPCs and sources are in different regions). Add a connection for the target VPC, a Classic connection for Classic networks, and GRE tunnel connections for NSX overlays or VCF as a Service. Test with ping and a file copy before bulk transfer.\n\n```bash\nibmcloud tg gateway-create <name> --location <region> --routing global\nibmcloud tg connection-create <gateway-id> --name vpc-link --network-type vpc --network-id <vpc-crn>\nibmcloud tg connection-create <gateway-id> --name classic-link --network-type classic\n```\n\nA GRE connection needs a base connection, a zone, local and remote gateway addresses and tunnel addresses. Get these from the source platform's side first.\n\n**Catches.**\n- Transit Gateway does not translate addresses. Overlapping ranges between source and VPC break routing. Check overlaps before you connect.\n- Classic connections carry the Classic private network. Keep VLAN spanning or VRF requirements in mind, since a Classic account needs them for Transit Gateway.\n- Advertised routes count against route limits. Use route reports to see what the gateway learned.\n- A VCF as a Service tenant connects with its own console workflow of six tunnels.\n- The Classic link is a coexistence aid. After cutover, remove it so old paths are closed.\n- Charges include connections and data. Remove idle links when the migration ends.\n\n**After the move.** Keep the gateway if VPC-to-VPC or on-premises routing continues to need it; it is not part of what you migrate, and most designs keep it.",
+    "references": [
+      {
+        "title": "Getting started with IBM Cloud Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-getting-started"
+      },
+      {
+        "title": "Classic infrastructure connection considerations",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-helpful-tips#classic-infra-connection-considerations"
+      },
+      {
+        "title": "About route reports",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-about#about-route-reports"
+      },
+      {
+        "title": "Transit Gateway connectivity for migration",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-premigration#virt-sol-vpc-migration-design-premigration-connectivity-tgw"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:rvtools-inventory-and-vmware-assessment",
+    "title": "Assess a vSphere estate from an RVTools export",
+    "summary": "An RVTools export holds VM, host, datastore, network and cluster data. Filter out templates, powered-off VMs and infrastructure VMs, then feed the rest to IBM's sizing tools for VPC or OpenShift targets.",
+    "when_to_use": "Use when starting a VMware to IBM Cloud assessment and deciding what data to collect, what to exclude, and how sizing is produced.",
+    "type": "practice",
+    "tags": [
+      "rvtools",
+      "assessment",
+      "sizing",
+      "vmware",
+      "inventory"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Collect.** Ask for an RVTools export from each vCenter, as the Excel workbook or as a ZIP of CSV files. It should include the VM information, CPU, memory, disk, datastore, network, host and cluster sheets. vCenter inventory reports and Aria Operations reports can also be converted to the same shape. Get several weeks of utilisation if available, since the export itself shows configuration and a point-in-time view.\n\n**Clean before sizing.** Rules that remove noise automatically:\n- Templates and powered-off VMs.\n- VMware infrastructure VMs: vCenter, NSX managers and edges, load balancer controllers, vSAN witness, cluster service VMs, management suites.\n- Replication and backup appliances, and security scanners, identified from the VM annotation or OVA banner.\nLet a reviewer override each decision per VM, and let them exclude whole clusters. Keep the order of precedence clear: force-included, manually excluded, auto-excluded, default included.\n\n**Read the estate.**\n- Compute: CPU and memory distribution, top consumers, host overcommit, cluster HA and DRS settings.\n- Storage: datastore capacity and use, thin-provisioned disks where provisioned size far exceeds actual use.\n- Network: port groups, subnets and how many VLANs the estate needs.\n- Backup posture, where annotations record backup logs.\n\n**Size.** Export the cleaned workbook to IBM's sizing tools. One produces a VPC virtual server and storage proposal, another a ROKS or OpenShift Virtualization bare metal proposal. Dedicated host sizing is a third path for estates that need host-level placement.\n\n**Checks to run.**\n- Guest OS support per VM: supported, unsupported, or unrecognised. An unrecognised guest is \"unknown\", not \"blocked\".\n- VMs with no matching profile because vCPU or memory exceeds the largest.\n- Missing size data in the export. Those VMs are not priced.\n- Oversized memory or thin disks as right-sizing hints, not as sizing inputs.\n\n**Catch.** A report that counts a VM as ready without an OS check hides blockers. Make the OS check explicit.",
+    "references": [
+      {
+        "title": "Discovery for VPC migration",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-premigration#virt-sol-vpc-migration-design-premigration-assessment-discovery"
+      },
+      {
+        "title": "Right-sizing for VPC",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-post#virt-sol-vpc-migration-design-rightsize"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:classic-infrastructure-concepts",
+    "title": "IBM Cloud Classic infrastructure: the concepts that matter for migration",
+    "summary": "Classic is organised by data center, with public and private VLANs behind routers, bare metal and virtual servers with different data formats, NAS and block storage, and security groups.",
+    "when_to_use": "Use when interpreting Classic inventory data or explaining Classic to someone moving to VPC.",
+    "type": "doc",
+    "tags": [
+      "classic",
+      "vlan",
+      "bare-metal",
+      "storage",
+      "softlayer"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Data centers.** Everything sits in a data center identified by a short code such as dal10 or lon06. A data center maps to a VPC region (see the mapping entry).\n\n**VLANs.** Each device normally has a public and a private VLAN. The public VLAN sits behind a frontend customer router and the private VLAN behind a backend customer router. The private backbone connects all backend VLANs, and VLAN spanning controls whether private VLANs in different places reach each other. A VLAN holds one or more subnets. Moving to VPC means going from flat VLANs to zonal subnets, usually with a new CIDR plan.\n\n**Transit gateways.** Connect Classic to VPCs, locally or globally. Connection types are Classic, VPC and GRE tunnel.\n\n**Compute.**\n- Bare metal servers are dedicated hardware: chassis, processors, RAID, provision date, rack location. Memory is a text string such as \"64 GB\" in some exports.\n- Virtual servers share hardware. Memory is a number in MB, so divide by 1024 for GB. A local disk flag shows local versus SAN storage, and block devices list attached disks.\n- Both have hostname, domain, data center, public and private IP, VLANs, core count and operating system.\n\n**Storage.**\n- File (NAS) volumes use NFS and have a capacity and IOPS. The type can be Endurance (tiered IOPS per GB) or Performance (set IOPS). Bytes used can be null, and is raw bytes.\n- Block storage uses iSCSI.\n- Capacity summaries by data center show provisioned and available space.\n\n**Security groups.** Rule sets applied to network interfaces. A group with no attached interfaces and no attached servers may be orphaned. Check before deleting.\n\n**Data quirks.** Exports and API results mix units and types. Null values appear as the text \"None\" in some exports. Set-like fields can arrive as text. Normalise before analysis.",
+    "references": [
+      {
+        "title": "About VLANs",
+        "url": "https://cloud.ibm.com/docs/vlans?topic=vlans-about-vlans"
+      },
+      {
+        "title": "How VLAN spanning works",
+        "url": "https://cloud.ibm.com/docs/vlans?topic=vlans-vlan-spanning#how-vlan-spanning-works"
+      },
+      {
+        "title": "Classic and VPC compared",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-vpc-firewall-options#classic-vs-vpc"
+      },
+      {
+        "title": "Classic resources and Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-faqs-for-transit-gateway#classic-resources"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:classic-to-vpc-service-tiers",
+    "title": "Which Classic services move to VPC, and how",
+    "summary": "Classic services fall into four tiers: core infrastructure that migration tools can lift, services that need manual rebuild, platform services with their own migration, and account items that do not migrate.",
+    "when_to_use": "Use when scoping a Classic to VPC project, or when asked whether a particular Classic service can be moved by tools or needs a manual rebuild. For what each resource becomes in VPC, see the resource map entry in the platform design area.",
+    "type": "doc",
+    "tags": [
+      "classic",
+      "vpc",
+      "migration",
+      "scoping",
+      "services"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Tier 1: core infrastructure.** Tools can target these directly. Virtual and bare metal servers (profile mapping needed; bare metal choices are narrower), dedicated hosts, placement groups, block storage (capacity and IOPS mapping), file storage to file shares, VLANs to subnets (needs CIDR redesign), security groups (near one-to-one), hardware or dedicated firewalls to network ACLs plus security groups (stateless versus stateful), load balancers to ALB or NLB (layer 7 to ALB, layer 4 to NLB), IPsec VPN to VPN gateways, SSH keys, image templates (format conversion), global IPs to floating IPs. **Network gateways (Vyatta, vSRX) are the hardest** because NAT, VPN and routing fragment across several VPC objects.\n\n**Tier 2: manual rebuild.** HSM (a key ceremony is needed; keys cannot be lifted), Direct Link (re-provision the circuit as version 2), Transit Gateway (stays as the bridge), Classic Object Storage (copy data to Cloud Object Storage, different auth), snapshots and replication (rebuild as backup policies), auto scale groups to instance groups, DNS zones, SSL certificates (Secrets Manager), CDN, bandwidth pooling (no VPC equivalent), reserved capacity, portable storage, customer subnets.\n\n**Tier 3: platform services, separate workstream.** IKS and OpenShift clusters on Classic (create new VPC clusters and redeploy), VMware Solutions (own tooling and team), backup services such as EVault or Veeam (re-establish policies), email services.\n\n**Tier 4: account items, not migrated.** Users and permissions (move to IAM), billing, tickets, tags (re-apply), provisioning hooks, software licences tied to servers, VLAN spanning, network monitoring (replaced by flow logs), SSL VPN (replaced by client VPN).\n\n**Observations.**\n1. Migration tools cover tier 1, which is the bulk of the work but not all of it.\n2. VMware on Classic is a separate migration with its own tools and timeline.\n3. Transit Gateway is the bridge during coexistence, not something you migrate.\n4. Billing is hourly only on VPC, so monthly billing does not carry over.",
+    "references": [
+      {
+        "title": "Classic to VPC mapping",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-vpc-firewall-options#classic-to-vpc-mapping"
+      },
+      {
+        "title": "Feature parity",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-citrix-vpx-to-vpc-alb#feature-parity"
+      },
+      {
+        "title": "Migration solutions",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-solutions"
+      },
+      {
+        "title": "Choosing a scenario",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-overview"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:classic-to-vpc-assessment-method",
+    "title": "How to assess a Classic estate for VPC readiness",
+    "summary": "Sort every resource into IaaS, PaaS or Cloud Services. Map IaaS per resource, re-architect PaaS, and re-provision Cloud Services. Then pick an approach per server and check pre-requisites.",
+    "when_to_use": "Use when building or reviewing a Classic to VPC assessment, or when asked how to decide lift-and-shift versus rebuild.",
+    "type": "practice",
+    "tags": [
+      "classic",
+      "vpc",
+      "assessment",
+      "migration",
+      "readiness"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Three categories, three kinds of mapping.**\n- **IaaS** (servers, block and file storage, VLANs, subnets, firewalls, load balancers, gateways, SSH keys): map each resource to a VPC equivalent.\n- **PaaS** (IKS and OpenShift clusters and their workers, Kubernetes storage, Cloud Databases): re-create on VPC and move the workloads. Do not count their workers as IaaS servers.\n- **Cloud Services** (Object Storage, HSM, DNS, certificates, CDN, Direct Link version 1, EVault): re-provision or reconfigure, or leave as they are. These are mapped, not scored.\n\n**Per-server approach.**\n- Lift-and-shift is the default.\n- Re-platform: hypervisor hosts (ESXi, Xen, Hyper-V), Oracle and SAP workloads that go to PowerVS, and non-x86 systems.\n- Re-architect: Kubernetes nodes, and servers above the largest VPC profile.\n- Rebuild: operating systems that are unsupported or end-of-life, and 32-bit systems.\nA pre-requisite check can override the first guess. Order of checks: unsupported non-x86 OS, then unsupported x86 OS, then compatibility blockers, then end-of-life, then 32-bit, then size limits. The first match wins.\n\n**Checks to run.** Boot disk size, vCPU and memory against profile maximums, OS compatibility, boot mode (newer profiles need UEFI), data center availability, bandwidth against profile caps, VLAN spanning and VRF needs, firewall and security-group rule counts, load balancer configuration, gateway appliance paths, IPv6 use, and regional quotas.\n\n**Outputs.** Readiness score per area, blockers and warnings, a feature-gap list, cost comparison, and waves grouped by subnet dependency and workstream.\n\n**Catches.**\n- A readiness score on the count of passed checks hides a single blocker. Show blockers first.\n- Treat the cost comparison as indicative: list prices differ from billed prices.\n- Re-run the assessment after each change to the inventory.",
+    "references": [
+      {
+        "title": "Discover Classic infrastructure",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-discover-classic-infrastructure"
+      },
+      {
+        "title": "Migration decisions for compute",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-vpc-decisions-for-compute"
+      },
+      {
+        "title": "Choosing a scenario",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-overview"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:classic-features-missing-or-partial-in-vpc",
+    "title": "Classic features with no direct VPC equivalent",
+    "summary": "Some Classic features have no VPC match or only a partial one: dedicated hardware firewalls, portable IPs, NFS v3, EVault, monthly billing, hypervisor bare metal and many NetScaler features.",
+    "when_to_use": "Use when a Classic customer asks what will not carry over, or when building a feature-gap list. For the resource-by-resource mapping, see the resource map entry in the platform design area.",
+    "type": "doc",
+    "tags": [
+      "classic",
+      "vpc",
+      "feature-gaps",
+      "netscaler",
+      "migration"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Detect a gap by finding at least one resource of that type in the account. Each gap has a status (partial or not available), a severity and a workaround.\n\n**High severity.**\n- Dedicated hardware firewall: not available. Use security groups and ACLs, or a third-party appliance on VPC.\n- Gateway appliance (Vyatta or vSRX): partial. VPC routing and security groups for simple cases; a third-party virtual appliance for advanced ones.\n- Data centers with no VPC region: move to a supported region.\n- Bare metal running ESXi or another hypervisor: migrate the VMs individually to VPC, OpenShift Virtualization, or IBM Cloud for VMware.\n- NetScaler client IP preservation (USIP, DSR): the VPC application load balancer is always a full reverse proxy, so audit back ends for forwarded headers.\n- NetScaler IPv6 clients: public ALB is IPv4 only.\n- Classic HSM keys: Classic HSM is being retired, so plan a replacement HSM service.\n\n**Medium.**\n- Portable private IPs: use reserved IPs in subnets. Portable public IPs: use floating IPs, with a different allocation model.\n- NFS v3 file storage: VPC file shares use NFS 4.1, so test applications.\n- EVault backup: use IBM Cloud Backup, Veeam for VPC, Storage Protect or another product.\n- NetScaler WAF, GSLB: re-home on Cloud Internet Services. Custom monitors: replace with an HTTP health endpoint.\n- Software add-ons such as control panels: install and licence them again.\n- IPsec on a virtual router: re-create on VPC VPN and check its limits.\n\n**Low.** Monthly billing (VPC is hourly only; use reserved capacity), auto scale groups (instance groups, different API), NetScaler rate limiting (Cloud Internet Services).\n\n**Catches.**\n- NetScaler rewrite and responder policies have no ALB equivalent. Move that logic into the app or a proxy.\n- ALB limits (listeners, pools, members) can be exceeded by a large NetScaler config. Count virtual servers first.",
+    "references": [
+      {
+        "title": "Feature parity",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-citrix-vpx-to-vpc-alb#feature-parity"
+      },
+      {
+        "title": "Classic and VPC compared",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-vpc-firewall-options#classic-vs-vpc"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:classic-datacenter-to-vpc-region-mapping",
+    "title": "Map Classic data centers to VPC regions and zones",
+    "summary": "Each Classic data center code maps to one VPC region. Resources from one data center go to one chosen zone, and the choice should be explicit.",
+    "when_to_use": "Use when picking target regions for a Classic estate, or when a Classic data center has no obvious VPC region.",
+    "type": "doc",
+    "tags": [
+      "classic",
+      "vpc",
+      "regions",
+      "zones",
+      "datacenter"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Mapping by prefix.**\n- Dallas (dal) to us-south; Washington DC (wdc) to us-east\n- Toronto (tor) to ca-tor; Montreal (mon) to ca-mon\n- London (lon) to eu-gb; Frankfurt (fra) to eu-de; Madrid (mad) to eu-es\n- Tokyo (tok) to jp-tok; Osaka (osa) to jp-osa; Sydney (syd) to au-syd\n- Sao Paulo (sao) to br-sao; Chennai (che) to in-che\n- Mumbai (in-mum) is a VPC region only. Classic's India data center is Chennai, so a Classic workload in India maps to Chennai, not Mumbai.\n\nNot every Classic data center has a counterpart. A data center with no VPC region is a feature gap. Check the current region list.\n\n**Region choice order.** User override first, then the natural mapping, then a default. There is no automatic fallback for a missing data center. Choose the region where most of the estate's weight sits when a single report region is needed.\n\n**Zones.** Put everything from one data center in one zone, so that the zone chosen is a decision and not a rotation. VPC regions have several zones, and spreading across them is a high-availability design step, not a migration default. Say in the plan which zone each data center maps to, and whether the default was used.\n\n**Catches.**\n- Prices differ by region, from none in the largest US regions to a markup in some others.\n- Latency to on-premises or other workloads changes when a data center moves to a different region.\n- Bandwidth allowances differ. A Classic bare metal server in North America or Europe carries a large monthly free allowance; some other regions carry less. VPC uses a different allowance model, so egress cost can change.\n- Multizone design is usually better than the one-zone default. Decide it early.",
+    "references": [
+      {
+        "title": "Design your VPC",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-migrate-classic-to-vpc#design-vpc"
+      },
+      {
+        "title": "Classic data center table",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-tg-locations#classic-dc-table"
+      },
+      {
+        "title": "Creating a VPC in a different region",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-creating-a-vpc-in-a-different-region"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:classic-storage-to-vpc-migration",
+    "title": "Move Classic block, file and object storage to VPC",
+    "summary": "Classic block (iSCSI) becomes VPC block, Classic file (NFS 3) becomes VPC file shares (NFS 4.1), and Object Storage stays the same service. Volumes under about 2 TB suit snapshot copy; larger ones suit replication.",
+    "when_to_use": "Use when planning data moves from Classic storage to VPC.",
+    "type": "doc",
+    "tags": [
+      "classic",
+      "vpc",
+      "block-storage",
+      "file-storage",
+      "cos",
+      "migration"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Mapping.**\n| Classic | Protocol | VPC target |\n|---|---|---|\n| Block | iSCSI | Block Storage for VPC |\n| File | NFS 3 | File Storage for VPC (NFS 4.1) |\n| Object Storage | S3 or Swift | Same service; change endpoints to the VPC private endpoint |\n\n**Block decision flow.**\n1. Boot volume? Use general-purpose, which is the default. Use the second-generation sdp profile only if your account is allowlisted for it and the VM does not need secure boot.\n2. Do the VM's volumes need a crash-consistent group snapshot? Use a snapshot consistency group, and keep all the VM's volumes on the same generation, because a group cannot mix generations.\n3. For tiered profiles, map source IOPS per GB: low tiers to general-purpose, mid tiers to 5iops-tier, higher tiers to 10iops-tier, custom above that.\n4. Where the account is allowlisted for sdp, set sdp IOPS at or above the source.\n\n**Strategy by size.**\n- Under about 2 TB: snapshot, export through Object Storage, import into VPC.\n- About 2 TB and above: replication, to keep the downtime short.\n\n**File storage.** Default to the main file share profile. A lower-tier profile can be chosen per volume. Verify that applications support NFS 4.1 before moving.\n\n**Catches.**\n- Kubernetes-provisioned volumes belong to the cluster migration, not to the infrastructure wave.\n- EVault backups are excluded; rebuild backup on VPC.\n- First-generation boot volumes can be expanded to 250 GB. A larger boot disk needs the sdp profile, which is limited to allowlisted accounts.\n- Duplicate volumes can appear in exports (server own disk and storage records). Deduplicate before sizing.",
+    "references": [
+      {
+        "title": "Data migration from Classic to VPC",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-data-migration-classic-to-vpc"
+      },
+      {
+        "title": "Discover block storage",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-discover-classic-storage-resources#discover-block-storage"
+      },
+      {
+        "title": "Block Storage for VPC profiles",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-block-storage-profiles"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:classic-bare-metal-and-hypervisor-hosts",
+    "title": "Handle Classic bare metal servers, hypervisor hosts and appliances in a VPC move",
+    "summary": "Bare metal maps to a curated VPC profile where one exists. Hypervisor hosts, gateway members and kubernetes workers are not migrated as servers and go to their own workstreams.",
+    "when_to_use": "Use when a Classic bare metal estate includes ESXi hosts, firewall or gateway servers, database servers or Kubernetes nodes.",
+    "type": "doc",
+    "tags": [
+      "classic",
+      "bare-metal",
+      "hypervisor",
+      "powervs",
+      "migration"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Routing for each bare metal server.**\n- **VPC bare metal** if a curated profile matches the hardware.\n- **PowerVS** for Oracle candidates, and for SAP HANA above the VPC memory ceiling (a figure near 768 GB was used in assessments).\n- **Not migratable as a server:** hypervisor hosts (ESXi, Xen, Hyper-V), gateway appliance members, and servers with no matching profile. These get their own workstream.\n- **Kubernetes workers** go to the PaaS workstream and are rebuilt as VPC clusters.\n\n**Hypervisor hosts.** Do not try to move the host. Move the VMs it runs: individually to VPC virtual servers or OpenShift Virtualization, or to an IBM VMware offering if the customer is eligible. See the entries on migration methods.\n\n**Local storage.** Bare metal servers have drive layouts and RAID. Work out usable capacity from the RAID level and then choose VPC volumes. Striped NVMe or oversized local pools may need several volumes or bare metal with local NVMe. Minimum volume size and per-volume maxima apply.\n\n**Appliances.** Firewalls and gateways (VRA, vSRX) carry custom NAT, VPN and routing. Treat them as a network workstream, and redesign using VPC routing tables, security groups, public gateways and, where needed, a virtual appliance.\n\n**Application delivery controllers.** NetScaler devices go to the network workstream. Map layer 7 to ALB and layer 4 to NLB, and list features that do not carry over.\n\n**Catches.**\n- Hostname patterns are a weak signal. Confirm Kubernetes, hypervisor or gateway roles from the data, not just names.\n- Servers in the not-migratable group are still in scope for the project. They need a plan, not omission.\n- A hypervisor of any brand is treated the same way in assessment.",
+    "references": [
+      {
+        "title": "Bare metal servers reference",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-vpc-firewall-options#bare-metal-servers-reference"
+      },
+      {
+        "title": "Planning for Bare Metal Servers on VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-planning-for-bare-metal-servers"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:classic-api-slapi-querying",
+    "title": "Query the Classic (SoftLayer) REST API from the command line",
+    "summary": "Classic uses HTTP Basic auth with the literal user name apikey and an IBM Cloud API key. In curl, use -g so object masks and filters are not treated as globs.",
+    "when_to_use": "Use when reading Classic resources, billing items or product data directly, or when curl reports a bad range or a method is not valid.",
+    "type": "doc",
+    "tags": [
+      "classic",
+      "softlayer",
+      "slapi",
+      "curl",
+      "api"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Auth.** The Classic REST API is separate from the VPC API and from the Global Catalog. There is no bearer token. Use Basic auth, with the user name set to the text `apikey` and the IBM Cloud API key as the password. Older SoftLayer accounts use a Classic user name and Classic key instead. Keep the key in an environment variable and never echo it.\n\n```bash\nSL=<classic-rest-base-url>/rest/v3.1\nCRED=\"apikey\"\ncurl -sS -g -u \"$CRED:$IC_API_KEY\" \\\n  \"$SL/SoftLayer_Account/getCurrentUser.json?objectMask=mask[username,account[id,companyName]]\"\n```\n\n**The curl bracket trap.** Masks and filters contain square and curly brackets, which curl treats as ranges and fails with \"bad range in URL\". Add `-g` (globoff), or send the query with `-G --data-urlencode`.\n\n**Masks and filters.**\n- A mask chooses fields: `objectMask=mask[id,name,item[keyName,capacity]]`.\n- A filter is a server-side WHERE rooted at the returned type: `objectFilter={\"categories\":{\"categoryCode\":{\"operation\":\"bandwidth\"}}}`.\n- Numeric filters such as capacity are unreliable on the server. Filter by category there and match numbers in `jq`.\n\n**Gotchas.**\n| Symptom | Cause and fix |\n|---|---|\n| bad range in URL | Brackets globbed. Add -g. |\n| getAllObjects is not a valid method | Not every service has it. Reach the objects through a parent, for example the product package, then its categories or prices. |\n| HTTP 500 on a relational mask | Some relational properties fail in a mask. Ask for the scalar id instead. |\n| Empty result with a filter | Some endpoints expect a wrapper key and some do not. Try without it. |\n\n**Good practice.** Read-only calls first. Page large lists. Do not put keys in scripts, and keep catalog harvesting in a script that regenerates data instead of hard-coding prices.",
+    "references": [
+      {
+        "title": "Discover Classic infrastructure",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-discover-classic-infrastructure"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:classic-pricing-and-bandwidth-from-api",
+    "title": "Classic list price versus net price, and bandwidth pools, from the API",
+    "summary": "Product package prices are list prices; billing items hold the net price the customer pays. Bandwidth pool type 1 is the hidden default, type 2 a real pool.",
+    "when_to_use": "Use when someone asks why a Classic price looks odd, how to find real cost, or how to list bandwidth pools and members.",
+    "type": "doc",
+    "tags": [
+      "classic",
+      "softlayer",
+      "pricing",
+      "billing",
+      "bandwidth"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**List versus net.**\n| Source | You get |\n|---|---|\n| Product package item prices | **List** price from the public catalogue. The account key only authenticates; it does not discount. |\n| Billing item of a device | **Net** price: what the customer is invoiced after discounts. |\n\nList prices are not round numbers: hourly rates times 730 hours, per-GB charges times capacity, and tiered egress. Non-round does not mean discounted.\n\n**Reading a list price.** Request item prices for a package with a mask for the fee, location group, item key and categories, filtered to a category such as bandwidth. A location group of null is the global standard price; a value means a regional uplift. Zero means an included tier; paid upgrades are the non-zero rows.\n\n**Reading a net price.** Read the device's billing item and its children. A bandwidth child at zero is an included tier; above zero is a purchased allotment.\n\n**Bandwidth pools.** List the account's bandwidth allotments with their type id.\n- Type 1 is the default virtual private rack. It holds un-pooled devices, is not shown in the console, and has no pool charge.\n- Type 2 is a pool created by the customer.\nMembers of a pool come from the allotment object with a mask on hardware and virtual guests.\n\n**Catches.**\n- If a price looks discounted, check whether you read a billing item, or an internal pricing flag is on.\n- Do not hard-code prices in a tool. Regenerate them from the catalogue.\n- VPC prices come from the Global Catalog, not from this API.",
+    "references": [
+      {
+        "title": "Cost considerations",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-vpc-firewall-options#cost-considerations"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:vmware-to-openshift-virtualization-planning",
+    "title": "Plan a VMware to OpenShift Virtualization migration on IBM Cloud",
+    "summary": "Use the Migration Toolkit for Virtualization with a vSphere provider. Prepare the VDDK image, choose cold or warm per VM, and map networks and storage before you start.",
+    "when_to_use": "Use when moving vSphere VMs to OpenShift Virtualization on VPC bare metal and deciding the approach: providers, cold or warm, VDDK, and what to map before you start.",
+    "type": "doc",
+    "tags": [
+      "openshift-virtualization",
+      "mtv",
+      "vddk",
+      "vmware",
+      "migration"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Answer.** The Migration Toolkit for Virtualization (MTV) imports VMs from vSphere into OpenShift Virtualization. Define a source provider for vCenter, a destination provider for the cluster, a network map, a storage map, and a migration plan.\n\n**Cold or warm.**\n- **Cold:** the VM is powered off, and the disks are copied. Simple, with downtime for the full copy.\n- **Warm:** disks are pre-copied while the VM runs, using changed block tracking, then a short cutover copies the last changes. Use it for large VMs where downtime must be short.\n\n**VDDK image.** MTV reads vSphere disks through the VMware VDDK library. Download VDDK from Broadcom, build a small container image holding it, push it to a registry the cluster can pull from, and name that image in the provider settings. Without it, transfers are slower or fail.\n\n**Before you start.**\n- Network reach from the cluster to vCenter and the ESXi hosts.\n- Map each source port group to a cluster network, and each datastore to a storage class.\n- Check guest OS support and drivers. Windows VMs use virtio drivers after import.\n- Decide how IPs are kept. Layer 2 networks on the cluster allow static IPs to be preserved, depending on the network design.\n- Remove or plan for VMware Tools and snapshots on the source. Snapshots can block warm migration.\n\n**Catches.**\n- Do not assume a VPC VSI approach applies. For settings that fail silently in a hand-written plan, see \"Write an MTV migration plan: settings that silently fail\".\n- Run a pilot of a few VMs for timing before sizing waves.\n- Backup tools and live migration have constraints on the target platform. Check them before cutover.",
+    "references": [
+      {
+        "title": "Migration Toolkit for Virtualization overview",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-vsphere-openshift-migration#mtv-overview"
+      },
+      {
+        "title": "Supported migration types",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-openshift-migration-design-mtv#migration-types-supported"
+      },
+      {
+        "title": "Migration Toolkit for Virtualization documentation",
+        "url": "https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:vmware-migration:vcf-as-a-service-single-tenant-and-multitenant",
+    "title": "VCF as a Service: single-tenant and multitenant models, features and billing",
+    "summary": "VCF as a Service gives you VMware Cloud Director managed by IBM, as a dedicated single-tenant site or as a multitenant virtual data center. New orders are subject to the end-of-marketing rules.",
+    "when_to_use": "Use when asked what VCF as a Service is, how single-tenant differs from multitenant, what the service includes, or what it is billed on.",
+    "type": "doc",
+    "tags": [
+      "vcf",
+      "vcfaas",
+      "vmware",
+      "cloud-director",
+      "end-of-marketing"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "VCF as a Service (VMware Cloud Foundation as a Service) is a managed VMware Cloud Director platform. IBM configures, hosts, operates and updates the VMware software up to the hypervisor. Compute runs on IBM Cloud bare metal. **New customers cannot order it** (see \"VMware offerings on IBM Cloud and the end-of-marketing rules\").\n\n**Single-tenant.** You order a dedicated Cloud Director site, then create virtual data centers (VDCs) on it. A site has dedicated ESXi hosts, vCenter, NSX and Cloud Director, with vSAN and NFS v3 storage options. You can start with as few as two bare metal servers and you manage the capacity: add or remove resource pools, clusters, hosts and storage. Billing is monthly for the dedicated infrastructure.\n\n**Multitenant.** IBM runs shared sites in the supported regions. You create a VDC on them. Workloads from different accounts are isolated by Cloud Director virtualisation of network, storage, CPU and RAM. You pay on demand by the hour for the vCPU, RAM and networking you use, or reserve a monthly allocation.\n\n**Common features (from IBM's overview):**\n- A 99.99% availability SLA on the Cloud Director instance you sign in to.\n- Provider-managed encryption keys per instance, with encrypted storage profiles.\n- Single sign-on from IBM Cloud IAM to Cloud Director.\n- Stretched vSAN clusters for resiliency, and regional high availability by creating VDCs in more than one data center in a region.\n- Public-only or private-only management connectivity, and public and private workload connectivity.\n- Interconnection through IBM Cloud Transit Gateway (see \"Connect VCF as a Service to VPC and Classic with Transit Gateway\").\n- Optional Veeam Backup service and optional VMware Cloud Director Availability (see \"Migrate or protect VMs with VMware Cloud Director Availability\").\n\n**Single-tenant charges** cover host types and counts, NFS size and tier, optional stretched vSAN, egress to the public network, network edges, and the optional Veeam and VCDA services.\n\nCatch: the multitenant and single-tenant models share features but not billing. Confirm the model before you compare prices.",
+    "references": [
+      {
+        "title": "VCF as a Service overview",
+        "url": "https://cloud.ibm.com/docs/vmware-service?topic=vmware-service-vmware-aas-overview"
+      },
+      {
+        "title": "Understanding high availability and disaster recovery for VCF as a Service",
+        "url": "https://cloud.ibm.com/docs/vmware-service?topic=vmware-service-ha-dr"
+      },
+      {
+        "title": "End of Marketing for VMware on IBM Cloud",
+        "url": "https://cloud.ibm.com/docs/vmwaresolutions?topic=vmwaresolutions-eos-vms"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "End of marketing from 31 October 2025: only customers with an existing VMware workload on IBM Cloud can order or expand it."
+    ]
+  }
+]

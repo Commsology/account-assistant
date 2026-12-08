@@ -1,0 +1,2863 @@
+{
+ "offset": 0,
+ "limit": 200,
+ "total_count": 12,
+ "resource_count": 12,
+ "resources": [
+  {
+   "id": "f10d9ae9-ac94-4718-b24a-3994241ae2a4-global",
+   "name": "2-zone-vpc",
+   "label": "2 Zone VPC",
+   "short_description": "Creates two virtual private clouds (VPC) with a Gateway and multiple virtual machines per VPC",
+   "tags": [
+    "network",
+    "target_terraform",
+    "terraform",
+    "support_community"
+   ],
+   "url": "https://cm.globalcatalog.cloud.ibm.com/api/v1-beta/catalogs/1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc/offerings/f10d9ae9-ac94-4718-b24a-3994241ae2a4-global",
+   "product_kind_label": "Software",
+   "kinds": [
+    {
+     "format_kind": "terraform",
+     "install_kind": "terraform",
+     "target_kind": "terraform",
+     "versions": [
+      {
+       "version": "2.0.0",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.0a55bfc0-a21f-496a-a2e7-cd27ba454f23-global",
+       "deprecated": false,
+       "configuration": [
+        {
+         "key": "TF_VERSION",
+         "type": "string",
+         "default_value": "1.0",
+         "description": "The version of the Terraform engine that's used in the Schematics workspace.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "image",
+         "type": "string",
+         "default_value": "r006-0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+         "description": "The ID of the image that represents the operating system that you want to install on your VPC virtual server. To list available images, run `ibmcloud is images`",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "profile",
+         "type": "string",
+         "default_value": "bx2-2x8",
+         "description": "The profile of compute CPU and memory resources that you want your VPC virtual servers to have. To list available profiles, run `ibmcloud is instance-profiles`.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "region",
+         "type": "string",
+         "default_value": "us-south",
+         "description": "The region to create your two VPCs in, such as `us-south`. The VPCs are created in two separate zones within the same region. To get a list of all regions, run ",
+         "required": false,
+         "hidden": false
+        }
+       ],
+       "licenses": [
+        {
+         "id": "LICENSE",
+         "name": "LICENSE"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "95fccffc-ae3b-42df-b6d9-80be5914d852-global",
+   "name": "deploy-arch-ibm-slz-ocp",
+   "label": "Landing zone for containerized applications with OpenShift",
+   "short_description": "Deploys an OpenShift topology on VPC with flexible configurations, QuickStart options for simplified setup, and advanced features for security and compliance",
+   "tags": [
+    "ibm_created",
+    "compute",
+    "platform_engineering",
+    "TIM",
+    "target_terraform",
+    "terraform",
+    "reference_architecture",
+    "solution",
+    "support_ibm"
+   ],
+   "url": "https://cm.globalcatalog.cloud.ibm.com/api/v1-beta/catalogs/1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc/offerings/95fccffc-ae3b-42df-b6d9-80be5914d852-global",
+   "product_kind_label": "Deployable architecture",
+   "kinds": [
+    {
+     "format_kind": "terraform",
+     "install_kind": "terraform",
+     "target_kind": "terraform",
+     "versions": [
+      {
+       "version": "v8.15.1",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.c0fe114a-bec2-4ee0-83d3-25ab7e00d70e-global",
+       "deprecated": false,
+       "flavor": {
+        "name": "standard",
+        "label": "Standard - Financial Services edition"
+       },
+       "configuration": [
+        {
+         "key": "region",
+         "type": "string",
+         "default_value": "us-south",
+         "description": "Region where VPC will be created. To find your VPC region, use `ibmcloud is regions` command to find available regions.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "kube_version",
+         "type": "string",
+         "default_value": "4.19_openshift",
+         "description": "The version of the OpenShift cluster that should be provisioned. NOTE: This is only used during initial cluster provisioning, but ignored for future updates. Cl",
+         "required": true,
+         "hidden": true
+        },
+        {
+         "key": "flavor",
+         "type": "string",
+         "default_value": "bx2.16x64",
+         "description": "Machine type for cluster. Use the IBM Cloud CLI command `ibmcloud ks flavors` to find valid machine types",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "ibmcloud_api_key",
+         "type": "password",
+         "default_value": "",
+         "description": "The IBM Cloud platform API key needed to deploy IAM enabled resources.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "prefix",
+         "type": "string",
+         "default_value": "ocp",
+         "description": "A unique identifier for resources that is prepended to resources that are provisioned. Must begin with a lowercase letter and end with a lowercase letter or num",
+         "required": true,
+         "hidden": false
+        }
+       ]
+      },
+      {
+       "version": "v6.8.1",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.9ba82b98-bbaa-49e4-bf21-948e8d62810f-global",
+       "deprecated": true,
+       "flavor": {
+        "name": "standard",
+        "label": "Standard"
+       },
+       "configuration": [
+        {
+         "key": "kube_version",
+         "type": "string",
+         "default_value": "4.16_openshift",
+         "description": "The version of the OpenShift cluster that should be provisioned. Current supported values are '4.17_openshift', '4.16_openshift', '4.15_openshift' or '4.14_open",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "tgactive_url",
+         "type": "string",
+         "default_value": "",
+         "description": "The URL to POST L3 addresses when tgactive is triggered",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "enable_f5_management_fip",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Enable F5 management interface floating IP. Conflicts with `enable_f5_external_fip`, VSI can only have one floating IP per instance.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_sku_keyword_1",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "BIGIQ primary SKU for ELA utility licensing of the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "enable_f5_external_fip",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Enable F5 external interface floating IP. Conflicts with `enable_f5_management_fip`, VSI can only have one floating IP per instance.",
+         "required": false,
+         "hidden": true
+        }
+       ]
+      },
+      {
+       "version": "v8.14.0",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.35bc087e-8353-4f48-b7d8-cdf92c4d74b3-global",
+       "deprecated": false,
+       "flavor": {
+        "name": "quickstart",
+        "label": "QuickStart - Financial Services edition"
+       },
+       "configuration": [
+        {
+         "key": "region",
+         "type": "string",
+         "default_value": "us-south",
+         "description": "Region where VPC will be created. To find your VPC region, use `ibmcloud is regions` command to find available regions.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "ibmcloud_api_key",
+         "type": "password",
+         "default_value": "",
+         "description": "The IBM Cloud platform API key needed to deploy IAM enabled resources.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "prefix",
+         "type": "string",
+         "default_value": "ocp",
+         "description": "A unique identifier for resources that is prepended to resources that are provisioned. Must begin with a lowercase letter and end with a lowercase letter or num",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "resource_tags",
+         "type": "array",
+         "default_value": "[]",
+         "description": "Optional list of tags to be added to created resources",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "kube_version",
+         "type": "string",
+         "default_value": "4.19_openshift",
+         "description": "Kubernetes version to use for cluster. To get available versions, use the IBM Cloud CLI command `ibmcloud ks versions`. Also supports passing the string 'defaul",
+         "required": true,
+         "hidden": false
+        }
+       ]
+      },
+      {
+       "version": "v6.8.1",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.2f8c7e64-6437-4f90-9cfc-228683e2ae3d-global",
+       "deprecated": true,
+       "flavor": {
+        "name": "quickstart",
+        "label": "QuickStart"
+       },
+       "configuration": [
+        {
+         "key": "region",
+         "type": "string",
+         "default_value": "us-south",
+         "description": "Region where VPC will be created. To find your VPC region, use `ibmcloud is regions` command to find available regions.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "resource_tags",
+         "type": "array",
+         "default_value": "[]",
+         "description": "Optional list of tags to be added to created resources",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "kube_version",
+         "type": "string",
+         "default_value": "default",
+         "description": "Kubernetes version to use for cluster. To get available versions, use the IBM Cloud CLI command `ibmcloud ks versions`. Also supports passing the string 'defaul",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flavor",
+         "type": "string",
+         "default_value": "bx2.4x16",
+         "description": "Machine type for cluster. Use the IBM Cloud CLI command `ibmcloud ks flavors` to find valid machine types",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "entitlement",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Reduces the cost of additional OCP in OpenShift clusters. If you do not have an entitlement, leave as null. Use Cloud Pak with OCP License entitlement to create",
+         "required": false,
+         "hidden": false
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ef663980-4c71-4fac-af4f-4a510a9bcf68-global",
+   "name": "deploy-arch-ibm-slz-vsi",
+   "label": "Landing zone for applications with virtual servers",
+   "short_description": "Deploys secure Virtual Server Instances on IBM Cloud VPC with flexible configurations, QuickStart options for simplified setup, and integrated security and logging features",
+   "tags": [
+    "ibm_created",
+    "virtualservers",
+    "platform_engineering",
+    "TIM",
+    "target_terraform",
+    "terraform",
+    "reference_architecture",
+    "solution",
+    "support_ibm"
+   ],
+   "url": "https://cm.globalcatalog.cloud.ibm.com/api/v1-beta/catalogs/1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc/offerings/ef663980-4c71-4fac-af4f-4a510a9bcf68-global",
+   "product_kind_label": "Deployable architecture",
+   "kinds": [
+    {
+     "format_kind": "terraform",
+     "install_kind": "terraform",
+     "target_kind": "terraform",
+     "versions": [
+      {
+       "version": "v8.8.0",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.060a46ca-5b82-42e0-9828-e766aac704ef-global",
+       "deprecated": false,
+       "flavor": {
+        "name": "quickstart",
+        "label": "QuickStart - Financial Services edition"
+       },
+       "configuration": [
+        {
+         "key": "region",
+         "type": "string",
+         "default_value": "us-south",
+         "description": "Region where VPC will be created. To find your VPC region, use `ibmcloud is regions` command to find available regions.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "override_json_string",
+         "type": "string",
+         "default_value": "{\n   \"atracker\": {\n      \"collector_bucket_name\": \"\",\n      \"receive_global_events\": false,\n      \"resource_group\": \"\",\n      \"add_route\": false\n   },\n   \"clusters\": [],\n   \"cos\": [],\n   \"enable_transit_gateway\": true,\n   \"transit_gateway_global\": false,\n   \"key_management\": {\n      \"keys\": [\n         {\n            \"key_ring\": \"slz-ring\",\n            \"name\": \"slz-vsi-volume-key\",\n            \"root_key\": true,\n            \"policies\": {\n               \"rotation\": {\n                  \"interval_month\": 12\n               }\n            }\n         }\n      ],\n      \"name\": \"slz-kms\",\n      \"resource_group\": \"service-rg\",\n      \"use_hs_crypto\": false,\n      \"use_data\": false\n   },\n   \"network_cidr\": \"10.0.0.0/8\",\n   \"resource_groups\": [\n      {\n         \"create\": true,\n         \"name\": \"service-rg\",\n         \"use_prefix\": true\n      },\n      {\n         \"create\": true,\n         \"name\": \"management-rg\",\n         \"use_prefix\": true\n      },\n      {\n         \"create\": true,\n         \"name\": \"workload-rg\",\n         \"use_prefix\": true\n      }\n   ],\n   \"security_groups\": [],\n   \"transit_gateway_connections\": [\n      \"management\",\n      \"workload\"\n   ],\n   \"transit_gateway_resource_group\": \"service-rg\",\n   \"virtual_private_endpoints\": [],\n   \"vpcs\": [\n      {\n         \"default_security_group_rules\": [],\n         \"clean_default_sg_acl\": true,\n         \"flow_logs_bucket_name\": null,\n         \"network_acls\": [\n            {\n               \"add_cluster_rules\": false,\n               \"name\": \"management-acl\",\n               \"rules\": [\n                  {\n                     \"name\": \"allow-ssh-inbound\",\n                     \"action\": \"allow\",\n                     \"direction\": \"inbound\",\n                     \"tcp\": {\n                        \"port_min\": 22,\n                        \"port_max\": 22\n                     },\n                     \"source\": \"0.0.0.0/0\",\n                     \"destination\": \"10.0.0.0/8\"\n                  },\n                  {\n                     \"action\": \"allow\",\n                     \"destination\": \"10.0.0.0/8\",\n                     \"direction\": \"inbound\",\n                     \"name\": \"allow-ibm-inbound\",\n                     \"source\": \"161.26.0.0/16\"\n                  },\n                  {\n                     \"action\": \"allow\",\n                     \"destination\": \"10.0.0.0/8\",\n                     \"direction\": \"inbound\",\n                     \"name\": \"allow-all-network-inbound\",\n                     \"source\": \"10.0.0.0/8\"\n                  },\n                  {\n                     \"action\": \"allow\",\n                     \"destination\": \"0.0.0.0/0\",\n                     \"direction\": \"outbound\",\n                     \"name\": \"allow-all-outbound\",\n                     \"source\": \"0.0.0.0/0\"\n                  }\n               ]\n            }\n         ],\n         \"prefix\": \"management\",\n         \"resource_group\": \"management-rg\",\n         \"subnets\": {\n            \"zone-1\": [\n               {\n                  \"acl_name\": \"management-acl\",\n                  \"cidr\": \"10.10.10.0/24\",\n                  \"name\": \"vsi-zone-1\",\n                  \"public_gateway\": false\n               }\n            ],\n            \"zone-2\": [],\n            \"zone-3\": []\n         },\n         \"use_public_gateways\": {\n            \"zone-1\": false,\n            \"zone-2\": false,\n            \"zone-3\": false\n         },\n         \"address_prefixes\": {\n            \"zone-1\": [],\n            \"zone-2\": [],\n            \"zone-3\": []\n         }\n      },\n      {\n         \"default_security_group_rules\": [],\n         \"clean_default_sg_acl\": true,\n         \"flow_logs_bucket_name\": null,\n         \"network_acls\": [\n            {\n               \"add_cluster_rules\": false,\n               \"name\": \"workload-acl\",\n               \"rules\": [\n                  {\n                     \"action\": \"allow\",\n                     \"destination\": \"10.0.0.0/8\",\n                     \"direction\": \"inbound\",\n                     \"name\": \"allow-ibm-inbound\",\n                     \"source\": \"161.26.0.0/16\"\n                  },\n                  {\n                     \"action\": \"allow\",\n                     \"destination\": \"10.0.0.0/8\",\n                     \"direction\": \"inbound\",\n                     \"name\": \"allow-all-network-inbound\",\n                     \"source\": \"10.0.0.0/8\"\n                  },\n                  {\n                     \"action\": \"allow\",\n                     \"destination\": \"0.0.0.0/0\",\n                     \"direction\": \"outbound\",\n                     \"name\": \"allow-all-outbound\",\n                     \"source\": \"0.0.0.0/0\"\n                  }\n               ]\n            }\n         ],\n         \"prefix\": \"workload\",\n         \"resource_group\": \"workload-rg\",\n         \"subnets\": {\n            \"zone-1\": [\n               {\n                  \"acl_name\": \"workload-acl\",\n                  \"cidr\": \"10.40.10.0/24\",\n                  \"name\": \"vsi-zone-1\",\n                  \"public_gateway\": false\n               }\n            ],\n            \"zone-2\": [],\n            \"zone-3\": []\n         },\n         \"use_public_gateways\": {\n            \"zone-1\": false,\n            \"zone-2\": false,\n            \"zone-3\": false\n         },\n         \"address_prefixes\": {\n            \"zone-1\": [],\n            \"zone-2\": [],\n            \"zone-3\": []\n         }\n      }\n   ],\n   \"vpn_gateways\": [],\n   \"vsi\": [\n      {\n         \"boot_volume_encryption_key_name\": \"slz-vsi-volume-key\",\n         \"image_name\": \"ibm-ubuntu-24-04-3-minimal-amd64-2\",\n         \"machine_type\": \"cx2-4x8\",\n         \"name\": \"jump-box\",\n         \"resource_group\": \"management-rg\",\n         \"security_group\": {\n            \"name\": \"management\",\n            \"rules\": [\n               {\n                  \"name\": \"allow-ssh-inbound\",\n                  \"direction\": \"inbound\",\n                  \"tcp\": {\n                     \"port_min\": 22,\n                     \"port_max\": 22\n                  },\n                  \"source\": \"0.0.0.0/0\"\n               },\n               {\n                  \"direction\": \"inbound\",\n                  \"name\": \"allow-ibm-inbound\",\n                  \"source\": \"161.26.0.0/16\"\n               },\n               {\n                  \"direction\": \"inbound\",\n                  \"name\": \"allow-vpc-inbound\",\n                  \"source\": \"10.0.0.0/8\"\n               },\n               {\n                  \"direction\": \"outbound\",\n                  \"name\": \"allow-all-outbound\",\n                  \"source\": \"0.0.0.0/0\"\n               }\n            ]\n         },\n         \"ssh_keys\": [\n            \"ssh-key\"\n         ],\n         \"subnet_names\": [\n            \"vsi-zone-1\"\n         ],\n         \"vpc_name\": \"management\",\n         \"vsi_per_subnet\": 1,\n         \"enable_floating_ip\": true,\n         \"use_legacy_network_interface\": false\n      },\n      {\n         \"boot_volume_encryption_key_name\": \"slz-vsi-volume-key\",\n         \"image_name\": \"ibm-ubuntu-24-04-3-minimal-amd64-2\",\n         \"machine_type\": \"cx2-4x8\",\n         \"name\": \"workload-server\",\n         \"resource_group\": \"workload-rg\",\n         \"security_group\": {\n            \"name\": \"workload\",\n            \"rules\": [\n               {\n                  \"direction\": \"inbound\",\n                  \"name\": \"allow-ibm-inbound\",\n                  \"source\": \"161.26.0.0/16\"\n               },\n               {\n                  \"direction\": \"inbound\",\n                  \"name\": \"allow-vpc-inbound\",\n                  \"source\": \"10.0.0.0/8\"\n               },\n               {\n                  \"direction\": \"outbound\",\n                  \"name\": \"allow-all-outbound\",\n                  \"source\": \"0.0.0.0/0\"\n               }\n            ]\n         },\n         \"ssh_keys\": [\n            \"ssh-key\"\n         ],\n         \"subnet_names\": [\n            \"vsi-zone-1\"\n         ],\n         \"vpc_name\": \"workload\",\n         \"vsi_per_subnet\": 1,\n         \"enable_floating_ip\": false,\n         \"use_legacy_network_interface\": false\n      }\n   ]\n}\n",
+         "description": "Override default values with a JSON object. Any JSON other than an empty string overrides other configuration changes. You can use the [landing zone configurati",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "user_data",
+         "type": "object",
+         "default_value": "{}",
+         "description": "User data that automatically performs common configuration tasks or runs scripts. For more information, see https://cloud.ibm.com/docs/vpc?topic=vpc-user-data.",
+         "required": false,
+         "hidden": false
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "9fc0fa64-27af-4fed-9dce-47b3640ba739-global",
+   "name": "deploy-arch-ibm-slz-vpc",
+   "label": "Cloud foundation for VPC",
+   "short_description": "Deploy Virtual Private Clouds (VPCs) on IBM Cloud with full flexibility and customisation to support different workloads",
+   "tags": [
+    "ibm_created",
+    "network",
+    "network_vpc",
+    "platform_engineering",
+    "TIM",
+    "target_terraform",
+    "terraform",
+    "reference_architecture",
+    "solution",
+    "support_ibm"
+   ],
+   "url": "https://cm.globalcatalog.cloud.ibm.com/api/v1-beta/catalogs/1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc/offerings/9fc0fa64-27af-4fed-9dce-47b3640ba739-global",
+   "product_kind_label": "Deployable architecture",
+   "kinds": [
+    {
+     "install_kind": "terraform",
+     "versions": [
+      {
+       "version": "v10.0.0",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.62f88af1-42f3-4196-85e1-68b1babb55cd-global",
+       "deprecated": false,
+       "state": {
+        "current": "consumable"
+       },
+       "flavor": {
+        "name": "quickstart",
+        "label": "QuickStart - Basic and simple"
+       },
+       "configuration": [
+        {
+         "key": "ibmcloud_api_key",
+         "type": "password",
+         "default_value": "",
+         "description": "The IBM Cloud API key to deploy resources.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "existing_resource_group_name",
+         "type": "string",
+         "default_value": "Default",
+         "description": "The name of an existing resource group to provision the resources. [Learn more](https://cloud.ibm.com/docs/account?topic=account-rgs&interface=ui#create_rgs) about how to create a resource group.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "prefix",
+         "type": "string",
+         "default_value": "dev",
+         "description": "The prefix to add to all resources that this solution creates (e.g `prod`, `test`, `dev`). To skip using a prefix, set this value to null or an empty string. [Learn more](https://terraform-ibm-modules.github.io/documentation/#/prefix.md). **Important:** Updating the prefix after the initial deployment may require recreating certain resources. Learn more about this limitation [here](https://cloud.ibm.com/docs/secure-infrastructure-vpc?topic=secure-infrastructure-vpc-known-issues#ki-vpc-prefix-change-recreate).",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "region",
+         "type": "string",
+         "default_value": "us-south",
+         "description": "The region to provision all resources in.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "vpc_name",
+         "type": "string",
+         "default_value": "vpc",
+         "description": "Name of the VPC. If a prefix input variable is specified, the prefix is added to the name in the `<prefix>-<name>` format.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "network_profile",
+         "type": "string",
+         "default_value": "public_web_services",
+         "description": "Predefined network ACL profile to control inbound and outbound traffic behavior. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/quickstart/DA-types.md) about each profile.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "resource_tags",
+         "type": "array",
+         "default_value": "[]",
+         "description": "The list of tags to add to the VPC instance.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "access_tags",
+         "type": "array",
+         "default_value": "[]",
+         "description": "The list of access tags to add to the VPC instance.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "incremental_rule_update",
+         "type": "boolean",
+         "default_value": false,
+         "description": "When set to true, enables inline rule updates (add, remove, reorder, patch, recreate only changed rules). When false (default), any change to inline rules deletes all existing rules and recreates them from the configuration.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "enable_vpc_flow_logs",
+         "type": "boolean",
+         "default_value": false,
+         "description": "When set to true, enables VPC Flow Logs and automatically creates a Cloud Object Storage (COS) instance and bucket to store the flow log data.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "skip_vpc_cos_iam_auth_policy",
+         "type": "boolean",
+         "default_value": false,
+         "description": "To skip creating an IAM authorization policy that allows the VPC to access the Cloud Object Storage, set this variable to `true`. Required only if `enable_vpc_flow_logs` is set to true.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "provider_visibility",
+         "type": "string",
+         "default_value": "private",
+         "description": "Set the visibility value for the IBM terraform provider. Supported values are `public`, `private`, `public-and-private`. [Learn more](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/guides/custom-service-endpoints).",
+         "required": false,
+         "hidden": true
+        }
+       ]
+      },
+      {
+       "version": "v8.15.0",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.e31dbd95-ebed-4f3a-a86e-65fd589b2804-global",
+       "deprecated": false,
+       "state": {
+        "current": "consumable"
+       },
+       "flavor": {
+        "name": "quickstart",
+        "label": "QuickStart - Basic and simple"
+       },
+       "configuration": [
+        {
+         "key": "ibmcloud_api_key",
+         "type": "password",
+         "default_value": "",
+         "description": "The IBM Cloud API key to deploy resources.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "existing_resource_group_name",
+         "type": "string",
+         "default_value": "Default",
+         "description": "The name of an existing resource group to provision the resources. [Learn more](https://cloud.ibm.com/docs/account?topic=account-rgs&interface=ui#create_rgs) about how to create a resource group.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "prefix",
+         "type": "string",
+         "default_value": "dev",
+         "description": "The prefix to add to all resources that this solution creates (e.g `prod`, `test`, `dev`). To skip using a prefix, set this value to null or an empty string. **Important:** Changing the prefix after initial deployment will cause Terraform to plan destruction and recreation of resources. Changing the prefix should be treated as provisioning a new environment, not renaming existing resources. [Learn more](https://terraform-ibm-modules.github.io/documentation/#/prefix.md).",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "region",
+         "type": "string",
+         "default_value": "us-south",
+         "description": "The region to provision all resources in.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "vpc_name",
+         "type": "string",
+         "default_value": "vpc",
+         "description": "Name of the VPC. If a prefix input variable is specified, the prefix is added to the name in the `<prefix>-<name>` format.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "network_profile",
+         "type": "string",
+         "default_value": "public_web_services",
+         "description": "Predefined network ACL profile to control inbound and outbound traffic behavior. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/quickstart/DA-types.md) about each profile.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "resource_tags",
+         "type": "array",
+         "default_value": "[]",
+         "description": "The list of tags to add to the VPC instance.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "access_tags",
+         "type": "array",
+         "default_value": "[]",
+         "description": "The list of access tags to add to the VPC instance.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "enable_vpc_flow_logs",
+         "type": "boolean",
+         "default_value": false,
+         "description": "When set to true, enables VPC Flow Logs and automatically creates a Cloud Object Storage (COS) instance and bucket to store the flow log data.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "skip_vpc_cos_iam_auth_policy",
+         "type": "boolean",
+         "default_value": false,
+         "description": "To skip creating an IAM authorization policy that allows the VPC to access the Cloud Object Storage, set this variable to `true`. Required only if `enable_vpc_flow_logs` is set to true.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "provider_visibility",
+         "type": "string",
+         "default_value": "private",
+         "description": "Set the visibility value for the IBM terraform provider. Supported values are `public`, `private`, `public-and-private`. [Learn more](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/guides/custom-service-endpoints).",
+         "required": false,
+         "hidden": true
+        }
+       ]
+      },
+      {
+       "version": "v10.0.0",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.b01619c8-5d9a-4449-bc77-fadd3b04cce1-global",
+       "deprecated": false,
+       "state": {
+        "current": "consumable"
+       },
+       "flavor": {
+        "name": "fully-configurable",
+        "label": "Standard - Integrated setup with configurable services"
+       },
+       "configuration": [
+        {
+         "key": "ibmcloud_api_key",
+         "type": "password",
+         "default_value": "",
+         "description": "The IBM Cloud API key to deploy resources.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "prefix",
+         "type": "string",
+         "default_value": "dev",
+         "description": "The prefix to add to all resources that this solution creates (e.g `prod`, `test`, `dev`). To skip using a prefix, set this value to null or an empty string. [Learn more](https://terraform-ibm-modules.github.io/documentation/#/prefix.md). **Important:** Updating the prefix after the initial deployment may require recreating certain resources. Learn more about this limitation [here](https://cloud.ibm.com/docs/secure-infrastructure-vpc?topic=secure-infrastructure-vpc-known-issues#ki-vpc-prefix-change-recreate).",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "region",
+         "type": "string",
+         "default_value": "us-south",
+         "description": "The region to provision all resources in. [Learn more](https://terraform-ibm-modules.github.io/documentation/#/region) about how to select different regions for different services.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "vpc_name",
+         "type": "string",
+         "default_value": "vpc",
+         "description": "Name of the VPC. If a prefix input variable is specified, the prefix is added to the name in the `<prefix>-<name>` format.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "enable_platform_metrics",
+         "type": "boolean",
+         "default_value": false,
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "logs_routing_tenant_regions",
+         "type": "array",
+         "default_value": [],
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "existing_resource_group_name",
+         "type": "string",
+         "default_value": "Default",
+         "description": "The name of an existing resource group to provision the resources. [Learn more](https://cloud.ibm.com/docs/account?topic=account-rgs&interface=ui#create_rgs) about how to create a resource group.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "subnets",
+         "type": "object",
+         "default_value": "{\n    zone-1 = [\n      {\n        name           = \"subnet-a\"\n        cidr           = \"10.10.10.0/24\"\n        public_gateway = true\n        acl_name       = \"vpc-acl\"\n        no_addr_prefix = false\n      }\n    ],\n    zone-2 = [\n      {\n        name           = \"subnet-b\"\n        cidr           = \"10.20.10.0/24\"\n        public_gateway = true\n        acl_name       = \"vpc-acl\"\n        no_addr_prefix = false\n      }\n    ],\n    zone-3 = [\n      {\n        name           = \"subnet-c\"\n        cidr           = \"10.30.10.0/24\"\n        public_gateway = true\n        acl_name       = \"vpc-acl\"\n        no_addr_prefix = false\n      }\n    ]\n  }",
+         "description": "List of subnets for the vpc. For each item in each array, a subnet will be created. Items can be either CIDR blocks or total ipv4 addresses. Public gateways will be enabled only in zones where a gateway has been created. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#subnets-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "network_acls",
+         "type": "array",
+         "default_value": "[\n    {\n      name                         = \"vpc-acl\"\n      add_ibm_cloud_internal_rules = true\n      add_vpc_connectivity_rules   = true\n      prepend_ibm_rules            = true\n      rules = [\n        {\n          name            = \"allow-22-inbound\"\n          action          = \"allow\"\n          direction       = \"inbound\"\n          protocol        = \"tcp\"\n          port_min        = 22\n          port_max        = 22\n          source_port_min = null\n          source_port_max = null\n          destination     = \"0.0.0.0/0\"\n          source          = \"0.0.0.0/0\"\n        },\n        {\n          name            = \"allow-22-inbound-response\"\n          action          = \"allow\"\n          direction       = \"outbound\"\n          protocol        = \"tcp\"\n          port_min        = null\n          port_max        = null\n          source_port_min = 22\n          source_port_max = 22\n          destination     = \"0.0.0.0/0\"\n          source          = \"0.0.0.0/0\"\n        },\n        {\n          name            = \"allow-80-inbound\"\n          action          = \"allow\"\n          direction       = \"inbound\"\n          protocol        = \"tcp\"\n          port_min        = 80\n          port_max        = 80\n          source_port_min = null\n          source_port_max = null\n          destination     = \"0.0.0.0/0\"\n          source          = \"0.0.0.0/0\"\n        },\n        {\n          name            = \"allow-80-inbound-response\"\n          action          = \"allow\"\n          direction       = \"outbound\"\n          protocol        = \"tcp\"\n          port_min        = null\n          port_max        = null\n          source_port_min = 80\n          source_port_max = 80\n          destination     = \"0.0.0.0/0\"\n          source          = \"0.0.0.0/0\"\n        },\n        {\n          name            = \"allow-443-inbound\"\n          action          = \"allow\"\n          direction       = \"inbound\"\n          protocol        = \"tcp\"\n          port_min        = 443\n          port_max        = 443\n          source_port_min = null\n          source_port_max = null\n          destination     = \"0.0.0.0/0\"\n          source          = \"0.0.0.0/0\"\n        },\n        {\n          name            = \"allow-443-inbound-response\"\n          action          = \"allow\"\n          direction       = \"outbound\"\n          protocol        = \"tcp\"\n          port_min        = null\n          port_max        = null\n          source_port_min = 443\n          source_port_max = 443\n          destination     = \"0.0.0.0/0\"\n          source          = \"0.0.0.0/0\"\n        }\n      ]\n    }\n  ]",
+         "description": "The list of ACLs to create. Provide at least one rule for each ACL. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#network-acls-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "incremental_rule_update",
+         "type": "boolean",
+         "default_value": false,
+         "description": "When set to true, enables inline rule updates (add, remove, reorder, patch, recreate only changed rules). When false (default), any change to inline rules deletes all existing rules and recreates them from the configuration.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "address_prefixes",
+         "type": "object",
+         "default_value": "{\n    zone-1 = null\n    zone-2 = null\n    zone-3 = null\n  }",
+         "description": "The IP range that will be defined for the VPC for a certain location. Use only with manual address prefixes. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#address-prefixes-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "security_group_rules",
+         "type": "array",
+         "default_value": "[]",
+         "description": "A list of security group rules to be added to the default vpc security group (default empty). [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#security-group-rules-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "clean_default_security_group_acl",
+         "type": "boolean",
+         "default_value": true,
+         "description": "Remove all rules from the default VPC security group and VPC ACL (less permissive).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "vpn_gateways",
+         "type": "array",
+         "default_value": "[]",
+         "description": "List of VPN gateways to be created. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#vpn-gateways-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "routes",
+         "type": "array",
+         "default_value": "[]",
+         "description": "Allows you to specify the next hop for packets based on their destination address. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#routes-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "vpe_gateway_cloud_services",
+         "type": "string",
+         "default_value": "[]",
+         "description": "The list of cloud services used to create endpoint gateways. If `vpe_name` is not specified in the list, VPE names are created in the format `<prefix>-<vpc_name>-<service_name>`. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#vpe-gateway-cloud-services-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "vpe_gateway_cloud_service_by_crn",
+         "type": "string",
+         "default_value": "[]",
+         "description": "The list of cloud service CRNs used to create endpoint gateways. Use this list to identify services that are not supported by service name in the `cloud_services` variable. For a list of supported services, see [VPE-enabled services](https://cloud.ibm.com/docs/vpc?topic=vpc-vpe-supported-services). If `service_name` is not specified, the CRN is used to find the name. If `vpe_name` is not specified in the list, VPE names are created in the format `<prefix>-<vpc_name>-<service_name>`. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#vpe-gateway-cloud-service-by-crn-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "vpe_gateway_security_group_ids",
+         "type": "array",
+         "default_value": "__NULL__",
+         "description": "List of security group ids to attach to each endpoint gateway.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "vpe_gateway_service_endpoints",
+         "type": "string",
+         "default_value": "private",
+         "description": "Service endpoints to use to create endpoint gateways. Can be `public`, or `private`.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "vpe_gateway_reserved_ips",
+         "type": "object",
+         "default_value": "{}",
+         "description": "Map of existing reserved IP names and values. Leave this value as default if you want to create new reserved ips, this value is used when a user passes their existing reserved ips created here and not attempt to recreate those. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#reserved-ips-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "default_network_acl_name",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Name of the Default ACL. If null, a name will be automatically generated.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "default_security_group_name",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Name of the Default Security Group. If null, a name will be automatically generated.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "default_routing_table_name",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Name of the Default Routing Table. If null, a name will be automatically generated.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "resource_tags",
+         "type": "array",
+         "default_value": "[]",
+         "description": "The list of tags to add to the VPC instance.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "access_tags",
+         "type": "array",
+         "default_value": "[]",
+         "description": "The list of access tags to add to the VPC instance.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "enable_vpc_flow_logs",
+         "type": "boolean",
+         "default_value": false,
+         "description": "To enable VPC Flow logs, set this to true.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "existing_cos_instance_crn",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "CRN of the existing COS instance. It is only required if `enable_vpc_flow_logs` is set to true and will be used to create the flow logs bucket.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "skip_vpc_cos_iam_auth_policy",
+         "type": "boolean",
+         "default_value": false,
+         "description": "To skip creating an IAM authorization policy that allows the VPC to access the Cloud Object Storage, set this variable to `true`. Required only if `enable_vpc_flow_logs` is set to true.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_name",
+         "type": "string",
+         "default_value": "flow-logs-bucket",
+         "description": "Name of the Cloud Object Storage bucket to be created to collect VPC flow logs.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "kms_encryption_enabled_bucket",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Set to true to encrypt the Cloud Object Storage Flow Logs bucket with a KMS key. If set to true, a value must be passed for existing_flow_logs_bucket_kms_key_crn (to use that key) or existing_kms_instance_crn (to create a new key). Value cannot be set to true if enable_vpc_flow_logs is set to false.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "existing_flow_logs_bucket_kms_key_crn",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "The CRN of the existing root key of key management service (KMS) that is used to encrypt the flow logs Cloud Object Storage bucket. If no value is set for this variable, specify a value for the `existing_kms_instance_crn` variable to create a key ring and key.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "existing_kms_instance_crn",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "The CRN of the existing key management service (KMS) that is used to create keys for encrypting the flow logs Cloud Object Storage bucket. Used to create a new KMS key unless an existing key is passed using the `existing_flow_logs_bucket_kms_key_crn` input.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "skip_cos_kms_iam_auth_policy",
+         "type": "boolean",
+         "default_value": false,
+         "description": "To skip creating an IAM authorization policy that allows Cloud Object Storage(COS) to access KMS key.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "kms_endpoint_type",
+         "type": "string",
+         "default_value": "private",
+         "description": "The type of endpoint to use for communicating with the KMS. Possible values: `public`, `private`. Applies only if `existing_flow_logs_bucket_kms_key_crn` is not specified.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "kms_key_ring_name",
+         "type": "string",
+         "default_value": "flow-logs-cos-key-ring",
+         "description": "The name of the key ring to create for the Cloud Object Storage bucket key. If an existing key is used, this variable is not required. If the prefix input variable is passed, the name of the key ring is prefixed to the value in the `<prefix>-value` format.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "kms_key_name",
+         "type": "string",
+         "default_value": "flow-logs-cos-key",
+         "description": "The name of the key to encrypt the flow logs Cloud Object Storage bucket. If an existing key is used, this variable is not required. If the prefix input variable is passed, the name of the key is prefixed to the value in the `<prefix>-value` format.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "ibmcloud_kms_api_key",
+         "type": "password",
+         "default_value": "__NULL__",
+         "description": "The IBM Cloud API key that can create a root key and key ring in the key management service (KMS) instance. If not specified, the 'ibmcloud_api_key' variable is used. Specify this key if the instance in `existing_kms_instance_crn` is in an account that's different from the Cloud Object Storage instance. Leave this input empty if the same account owns both instances.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "management_endpoint_type_for_bucket",
+         "type": "string",
+         "default_value": "direct",
+         "description": "The type of endpoint for the IBM Terraform provider to use to manage Cloud Object Storage buckets (`public`, `private`, or `direct`). If you are using a private endpoint, make sure that you enable virtual routing and forwarding (VRF) in your account, and that the Terraform runtime can access the IBM Cloud Private network.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "cos_bucket_class",
+         "type": "string",
+         "default_value": "standard",
+         "description": "The storage class of the newly provisioned Cloud Object Storage bucket. Specify one of the following values for the storage class: `standard`, `vault`, `cold`, `smart` (default), or `onerate_active`.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "add_bucket_name_suffix",
+         "type": "boolean",
+         "default_value": true,
+         "description": "Add a randomly generated suffix that is 4 characters in length, to the name of the newly provisioned Cloud Object Storage bucket. Do not use this suffix if you are passing the existing Cloud Object Storage bucket. To manage the name of the Cloud Object Storage bucket manually, use the `flow_logs_cos_bucket_name` variables.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_archive_days",
+         "type": "number",
+         "default_value": 90,
+         "description": "The number of days before the `archive_type` rule action takes effect for the flow logs cloud object storage bucket.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_archive_type",
+         "type": "string",
+         "default_value": "Glacier",
+         "description": "The storage class or archive type you want the object to transition to in the flow logs cloud object storage bucket.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_expire_days",
+         "type": "number",
+         "default_value": 366,
+         "description": "The number of days before the expire rule action takes effect for the flow logs cloud object storage bucket.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_enable_object_versioning",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Set it to true if object versioning is enabled so that multiple versions of an object are retained in the flow logs cloud object storage bucket. Cannot be used if `flow_logs_cos_bucket_enable_retention` is true.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_enable_retention",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Set to true to enable retention for the flow logs cloud object storage bucket.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_default_retention_days",
+         "type": "number",
+         "default_value": 90,
+         "description": "The number of days that an object can remain unmodified in the flow logs cloud object storage bucket.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_maximum_retention_days",
+         "type": "number",
+         "default_value": 350,
+         "description": "The maximum number of days that an object can be kept unmodified in the flow logs cloud object storage.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_minimum_retention_days",
+         "type": "number",
+         "default_value": 90,
+         "description": "The minimum number of days that an object must be kept unmodified in the flow logs cloud object storage.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_enable_permanent_retention",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Whether permanent retention status is enabled for the flow logs cloud object storage bucket. [Learn more](https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-immutable).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "provider_visibility",
+         "type": "string",
+         "default_value": "public",
+         "description": "Set the visibility value for the IBM terraform provider. Supported values are `public`, `private`, `public-and-private`. [Learn more](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/guides/custom-service-endpoints).",
+         "required": false,
+         "hidden": true
+        }
+       ]
+      },
+      {
+       "version": "v8.15.0",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.be4d6c07-6950-4ded-bbf3-ba34cc852bb8-global",
+       "deprecated": false,
+       "state": {
+        "current": "consumable"
+       },
+       "flavor": {
+        "name": "fully-configurable",
+        "label": "Standard - Integrated setup with configurable services"
+       },
+       "configuration": [
+        {
+         "key": "ibmcloud_api_key",
+         "type": "password",
+         "default_value": "",
+         "description": "The IBM Cloud API key to deploy resources.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "prefix",
+         "type": "string",
+         "default_value": "dev",
+         "description": "The prefix to add to all resources that this solution creates (e.g `prod`, `test`, `dev`). To skip using a prefix, set this value to null or an empty string. **Important:** Changing the prefix after initial deployment will cause Terraform to plan destruction and recreation of resources. Changing the prefix should be treated as provisioning a new environment, not renaming existing resources. [Learn more](https://terraform-ibm-modules.github.io/documentation/#/prefix.md).",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "region",
+         "type": "string",
+         "default_value": "us-south",
+         "description": "The region to provision all resources in. [Learn more](https://terraform-ibm-modules.github.io/documentation/#/region) about how to select different regions for different services.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "vpc_name",
+         "type": "string",
+         "default_value": "vpc",
+         "description": "Name of the VPC. If a prefix input variable is specified, the prefix is added to the name in the `<prefix>-<name>` format.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "enable_platform_metrics",
+         "type": "boolean",
+         "default_value": false,
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "logs_routing_tenant_regions",
+         "type": "array",
+         "default_value": [],
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "existing_resource_group_name",
+         "type": "string",
+         "default_value": "Default",
+         "description": "The name of an existing resource group to provision the resources. [Learn more](https://cloud.ibm.com/docs/account?topic=account-rgs&interface=ui#create_rgs) about how to create a resource group.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "subnets",
+         "type": "object",
+         "default_value": "{\n    zone-1 = [\n      {\n        name           = \"subnet-a\"\n        cidr           = \"10.10.10.0/24\"\n        public_gateway = true\n        acl_name       = \"vpc-acl\"\n        no_addr_prefix = false\n      }\n    ],\n    zone-2 = [\n      {\n        name           = \"subnet-b\"\n        cidr           = \"10.20.10.0/24\"\n        public_gateway = true\n        acl_name       = \"vpc-acl\"\n        no_addr_prefix = false\n      }\n    ],\n    zone-3 = [\n      {\n        name           = \"subnet-c\"\n        cidr           = \"10.30.10.0/24\"\n        public_gateway = true\n        acl_name       = \"vpc-acl\"\n        no_addr_prefix = false\n      }\n    ]\n  }",
+         "description": "List of subnets for the vpc. For each item in each array, a subnet will be created. Items can be either CIDR blocks or total ipv4 addresses. Public gateways will be enabled only in zones where a gateway has been created. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#subnets-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "network_acls",
+         "type": "array",
+         "default_value": "[\n    {\n      name                         = \"vpc-acl\"\n      add_ibm_cloud_internal_rules = true\n      add_vpc_connectivity_rules   = true\n      prepend_ibm_rules            = true\n      rules = [\n        {\n          name      = \"allow-22-inbound\"\n          action    = \"allow\"\n          direction = \"inbound\"\n          tcp = {\n            port_min = 22\n            port_max = 22\n          }\n          destination = \"0.0.0.0/0\"\n          source      = \"0.0.0.0/0\"\n        },\n        {\n          name      = \"allow-22-inbound-response\"\n          action    = \"allow\"\n          direction = \"outbound\"\n          tcp = {\n            source_port_min = 22\n            source_port_max = 22\n          }\n          destination = \"0.0.0.0/0\"\n          source      = \"0.0.0.0/0\"\n        },\n        {\n          name      = \"allow-80-inbound\"\n          action    = \"allow\"\n          direction = \"inbound\"\n          tcp = {\n            port_min = 80\n            port_max = 80\n          }\n          destination = \"0.0.0.0/0\"\n          source      = \"0.0.0.0/0\"\n        },\n        {\n          name      = \"allow-80-inbound-response\"\n          action    = \"allow\"\n          direction = \"outbound\"\n          tcp = {\n            source_port_min = 80\n            source_port_max = 80\n          }\n          destination = \"0.0.0.0/0\"\n          source      = \"0.0.0.0/0\"\n        },\n        {\n          name      = \"allow-443-inbound\"\n          action    = \"allow\"\n          direction = \"inbound\"\n          tcp = {\n            port_min = 443\n            port_max = 443\n          }\n          destination = \"0.0.0.0/0\"\n          source      = \"0.0.0.0/0\"\n        },\n        {\n          name      = \"allow-443-inbound-response\"\n          action    = \"allow\"\n          direction = \"outbound\"\n          tcp = {\n            source_port_min = 443\n            source_port_max = 443\n          }\n          destination = \"0.0.0.0/0\"\n          source      = \"0.0.0.0/0\"\n        }\n      ]\n    }\n  ]",
+         "description": "The list of ACLs to create. Provide at least one rule for each ACL. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#network-acls-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "address_prefixes",
+         "type": "object",
+         "default_value": "{\n    zone-1 = null\n    zone-2 = null\n    zone-3 = null\n  }",
+         "description": "The IP range that will be defined for the VPC for a certain location. Use only with manual address prefixes. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#address-prefixes-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "security_group_rules",
+         "type": "array",
+         "default_value": "[]",
+         "description": "A list of security group rules to be added to the default vpc security group (default empty). [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#security-group-rules-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "clean_default_security_group_acl",
+         "type": "boolean",
+         "default_value": true,
+         "description": "Remove all rules from the default VPC security group and VPC ACL (less permissive).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "vpn_gateways",
+         "type": "array",
+         "default_value": "[]",
+         "description": "List of VPN Gateways to create. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#vpn-gateways-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "routes",
+         "type": "array",
+         "default_value": "[]",
+         "description": "Allows you to specify the next hop for packets based on their destination address. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#routes-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "vpe_gateway_cloud_services",
+         "type": "string",
+         "default_value": "[]",
+         "description": "The list of cloud services used to create endpoint gateways. If `vpe_name` is not specified in the list, VPE names are created in the format `<prefix>-<vpc_name>-<service_name>`. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#vpe-gateway-cloud-services-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "vpe_gateway_cloud_service_by_crn",
+         "type": "string",
+         "default_value": "[]",
+         "description": "The list of cloud service CRNs used to create endpoint gateways. Use this list to identify services that are not supported by service name in the `cloud_services` variable. For a list of supported services, see [VPE-enabled services](https://cloud.ibm.com/docs/vpc?topic=vpc-vpe-supported-services). If `service_name` is not specified, the CRN is used to find the name. If `vpe_name` is not specified in the list, VPE names are created in the format `<prefix>-<vpc_name>-<service_name>`. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#vpe-gateway-cloud-service-by-crn-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "vpe_gateway_security_group_ids",
+         "type": "array",
+         "default_value": "__NULL__",
+         "description": "List of security group ids to attach to each endpoint gateway.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "vpe_gateway_service_endpoints",
+         "type": "string",
+         "default_value": "private",
+         "description": "Service endpoints to use to create endpoint gateways. Can be `public`, or `private`.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "vpe_gateway_reserved_ips",
+         "type": "object",
+         "default_value": "{}",
+         "description": "Map of existing reserved IP names and values. Leave this value as default if you want to create new reserved ips, this value is used when a user passes their existing reserved ips created here and not attempt to recreate those. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone-vpc/blob/main/solutions/fully-configurable/DA-types.md#reserved-ips-).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "default_network_acl_name",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Name of the Default ACL. If null, a name will be automatically generated.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "default_security_group_name",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Name of the Default Security Group. If null, a name will be automatically generated.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "default_routing_table_name",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Name of the Default Routing Table. If null, a name will be automatically generated.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "resource_tags",
+         "type": "array",
+         "default_value": "[]",
+         "description": "The list of tags to add to the VPC instance.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "access_tags",
+         "type": "array",
+         "default_value": "[]",
+         "description": "The list of access tags to add to the VPC instance.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "enable_vpc_flow_logs",
+         "type": "boolean",
+         "default_value": false,
+         "description": "To enable VPC Flow logs, set this to true.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "existing_cos_instance_crn",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "CRN of the existing COS instance. It is only required if `enable_vpc_flow_logs` is set to true and will be used to create the flow logs bucket.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "skip_vpc_cos_iam_auth_policy",
+         "type": "boolean",
+         "default_value": false,
+         "description": "To skip creating an IAM authorization policy that allows the VPC to access the Cloud Object Storage, set this variable to `true`. Required only if `enable_vpc_flow_logs` is set to true.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_name",
+         "type": "string",
+         "default_value": "flow-logs-bucket",
+         "description": "Name of the Cloud Object Storage bucket to be created to collect VPC flow logs.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "kms_encryption_enabled_bucket",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Set to true to encrypt the Cloud Object Storage Flow Logs bucket with a KMS key. If set to true, a value must be passed for existing_flow_logs_bucket_kms_key_crn (to use that key) or existing_kms_instance_crn (to create a new key). Value cannot be set to true if enable_vpc_flow_logs is set to false.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "existing_flow_logs_bucket_kms_key_crn",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "The CRN of the existing root key of key management service (KMS) that is used to encrypt the flow logs Cloud Object Storage bucket. If no value is set for this variable, specify a value for the `existing_kms_instance_crn` variable to create a key ring and key.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "existing_kms_instance_crn",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "The CRN of the existing key management service (KMS) that is used to create keys for encrypting the flow logs Cloud Object Storage bucket. Used to create a new KMS key unless an existing key is passed using the `existing_flow_logs_bucket_kms_key_crn` input.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "skip_cos_kms_iam_auth_policy",
+         "type": "boolean",
+         "default_value": false,
+         "description": "To skip creating an IAM authorization policy that allows Cloud Object Storage(COS) to access KMS key.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "kms_endpoint_type",
+         "type": "string",
+         "default_value": "private",
+         "description": "The type of endpoint to use for communicating with the KMS. Possible values: `public`, `private`. Applies only if `existing_flow_logs_bucket_kms_key_crn` is not specified.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "kms_key_ring_name",
+         "type": "string",
+         "default_value": "flow-logs-cos-key-ring",
+         "description": "The name of the key ring to create for the Cloud Object Storage bucket key. If an existing key is used, this variable is not required. If the prefix input variable is passed, the name of the key ring is prefixed to the value in the `<prefix>-value` format.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "kms_key_name",
+         "type": "string",
+         "default_value": "flow-logs-cos-key",
+         "description": "The name of the key to encrypt the flow logs Cloud Object Storage bucket. If an existing key is used, this variable is not required. If the prefix input variable is passed, the name of the key is prefixed to the value in the `<prefix>-value` format.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "ibmcloud_kms_api_key",
+         "type": "password",
+         "default_value": "__NULL__",
+         "description": "The IBM Cloud API key that can create a root key and key ring in the key management service (KMS) instance. If not specified, the 'ibmcloud_api_key' variable is used. Specify this key if the instance in `existing_kms_instance_crn` is in an account that's different from the Cloud Object Storage instance. Leave this input empty if the same account owns both instances.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "management_endpoint_type_for_bucket",
+         "type": "string",
+         "default_value": "direct",
+         "description": "The type of endpoint for the IBM Terraform provider to use to manage Cloud Object Storage buckets (`public`, `private`, or `direct`). If you are using a private endpoint, make sure that you enable virtual routing and forwarding (VRF) in your account, and that the Terraform runtime can access the IBM Cloud Private network.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "cos_bucket_class",
+         "type": "string",
+         "default_value": "standard",
+         "description": "The storage class of the newly provisioned Cloud Object Storage bucket. Specify one of the following values for the storage class: `standard`, `vault`, `cold`, `smart` (default), or `onerate_active`.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "add_bucket_name_suffix",
+         "type": "boolean",
+         "default_value": true,
+         "description": "Add a randomly generated suffix that is 4 characters in length, to the name of the newly provisioned Cloud Object Storage bucket. Do not use this suffix if you are passing the existing Cloud Object Storage bucket. To manage the name of the Cloud Object Storage bucket manually, use the `flow_logs_cos_bucket_name` variables.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_archive_days",
+         "type": "number",
+         "default_value": 90,
+         "description": "The number of days before the `archive_type` rule action takes effect for the flow logs cloud object storage bucket.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_archive_type",
+         "type": "string",
+         "default_value": "Glacier",
+         "description": "The storage class or archive type you want the object to transition to in the flow logs cloud object storage bucket.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_expire_days",
+         "type": "number",
+         "default_value": 366,
+         "description": "The number of days before the expire rule action takes effect for the flow logs cloud object storage bucket.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_enable_object_versioning",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Set it to true if object versioning is enabled so that multiple versions of an object are retained in the flow logs cloud object storage bucket. Cannot be used if `flow_logs_cos_bucket_enable_retention` is true.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_enable_retention",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Set to true to enable retention for the flow logs cloud object storage bucket.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_default_retention_days",
+         "type": "number",
+         "default_value": 90,
+         "description": "The number of days that an object can remain unmodified in the flow logs cloud object storage bucket.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_maximum_retention_days",
+         "type": "number",
+         "default_value": 350,
+         "description": "The maximum number of days that an object can be kept unmodified in the flow logs cloud object storage.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_minimum_retention_days",
+         "type": "number",
+         "default_value": 90,
+         "description": "The minimum number of days that an object must be kept unmodified in the flow logs cloud object storage.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "flow_logs_cos_bucket_enable_permanent_retention",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Whether permanent retention status is enabled for the flow logs cloud object storage bucket. [Learn more](https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-immutable).",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "provider_visibility",
+         "type": "string",
+         "default_value": "private",
+         "description": "Set the visibility value for the IBM terraform provider. Supported values are `public`, `private`, `public-and-private`. [Learn more](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/guides/custom-service-endpoints).",
+         "required": false,
+         "hidden": true
+        }
+       ]
+      },
+      {
+       "version": "v8.15.1",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.bb03c879-cfb8-4c40-8771-21e409956c97-global",
+       "deprecated": false,
+       "state": {
+        "current": "consumable"
+       },
+       "flavor": {
+        "name": "standard",
+        "label": "Standard - Financial Services edition"
+       },
+       "configuration": [
+        {
+         "key": "region",
+         "type": "string",
+         "default_value": "us-south",
+         "description": "Region where VPC will be created. To find your VPC region, use `ibmcloud is regions` command to find available regions.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "ibmcloud_api_key",
+         "type": "password",
+         "default_value": "",
+         "description": "The IBM Cloud platform API key needed to deploy IAM enabled resources.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "prefix",
+         "type": "string",
+         "default_value": "dev",
+         "description": "A unique identifier for resources that is prepended to resources that are provisioned. Must begin with a lowercase letter and end with a lowercase letter or number. Must be 16 or fewer characters.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "tags",
+         "type": "array",
+         "default_value": "[]",
+         "description": "List of resource tags to apply to resources created by this module.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "network_cidr",
+         "type": "string",
+         "default_value": "10.0.0.0/8",
+         "description": "Network CIDR for the VPC. This is used to manage network ACL rules for cluster provisioning.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "vpcs",
+         "type": "array",
+         "default_value": "[\"management\", \"workload\"]",
+         "description": "List of VPCs to create. The first VPC in this list will always be considered the `management` VPC, and will be where the VPN Gateway is connected. VPCs names can only be a maximum of 16 characters and can only contain lowercase letters, numbers, and - characters. VPC names must begin with a lowercase letter and end with a lowercase letter or number.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "enable_transit_gateway",
+         "type": "boolean",
+         "default_value": true,
+         "description": "Create transit gateway",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "transit_gateway_global",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Connect to the networks outside the associated region. Will only be used if transit gateway is enabled.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "add_atracker_route",
+         "type": "boolean",
+         "default_value": true,
+         "description": "Atracker can only have one route per zone. use this value to disable or enable the creation of atracker route",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "hs_crypto_instance_name",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Specify the name of the Hyper Protect Crypto Services instance for key management. Leave as null to use the Key Protect service.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "hs_crypto_resource_group",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "For Hyper Protect Crypto Services (HPCS), specify the name of the resource group for the instance in `hs_crypto_instance_name`. Leave as null for the `Default` resource group or if not using HPCS.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "use_random_cos_suffix",
+         "type": "boolean",
+         "default_value": true,
+         "description": "Add a random 8 character string to the end of each cos instance, bucket, and key.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "add_edge_vpc",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Create an edge VPC. This VPC will be dynamically added to the list of VPCs in `var.vpcs`. Conflicts with `create_f5_network_on_management_vpc` to prevent overlapping subnet CIDR blocks.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "create_f5_network_on_management_vpc",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Set up bastion on management VPC. This value conflicts with `add_edge_vpc` to prevent overlapping subnet CIDR blocks.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "provision_teleport_in_f5",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Provision teleport VSI in `bastion` subnet tier of F5 network if able.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "vpn_firewall_type",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Bastion type if provisioning bastion. Can be `full-tunnel`, `waf`, or `vpn-and-waf`.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "ssh_public_key",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Public SSH Key. Must be an RSA key with a key size of either 2048 bits or 4096 bits (recommended) - See https://cloud.ibm.com/docs/vpc?topic=vpc-ssh-keys. Must not already exists in the deployment region. Use only if provisioning F5 or Bastion Host.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "f5_image_name",
+         "type": "string",
+         "default_value": "f5-bigip-17-0-0-1-0-0-4-all-1slot",
+         "description": "Image name for f5 deployments. Must be null or one of `f5-bigip-15-1-5-1-0-0-14-all-1slot`,`f5-bigip-15-1-5-1-0-0-14-ltm-1slot`, `f5-bigip-16-1-2-2-0-0-28-ltm-1slot`,`f5-bigip-16-1-2-2-0-0-28-all-1slot`,`f5-bigip-16-1-3-2-0-0-4-ltm-1slot`,`f5-bigip-16-1-3-2-0-0-4-all-1slot`,`f5-bigip-17-0-0-1-0-0-4-ltm-1slot`,`f5-bigip-17-0-0-1-0-0-4-all-1slot`].",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "f5_instance_profile",
+         "type": "string",
+         "default_value": "cx2-4x8",
+         "description": "F5 vsi instance profile. Use the IBM Cloud CLI command `ibmcloud is instance-profiles` to see available image profiles.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "hostname",
+         "type": "string",
+         "default_value": "f5-ve-01",
+         "description": "The F5 BIG-IP hostname",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "domain",
+         "type": "string",
+         "default_value": "local",
+         "description": "The F5 BIG-IP domain name",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "tmos_admin_password",
+         "type": "password",
+         "default_value": "__NULL__",
+         "description": "admin account password for the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_type",
+         "type": "string",
+         "default_value": "none",
+         "description": "How to license, may be 'none','byol','regkeypool','utilitypool'",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "byol_license_basekey",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Bring your own license registration key for the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_host",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "BIGIQ IP or hostname to use for pool based licensing of the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_username",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "BIGIQ username to use for the pool based licensing of the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_password",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "BIGIQ password to use for the pool based licensing of the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_pool",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "BIGIQ license pool name of the pool based licensing of the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_sku_keyword_1",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "BIGIQ primary SKU for ELA utility licensing of the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_sku_keyword_2",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "BIGIQ secondary SKU for ELA utility licensing of the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_unit_of_measure",
+         "type": "string",
+         "default_value": "hourly",
+         "description": "BIGIQ utility pool unit of measurement",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "do_declaration_url",
+         "type": "string",
+         "default_value": "null",
+         "description": "URL to fetch the f5-declarative-onboarding declaration",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "as3_declaration_url",
+         "type": "string",
+         "default_value": "null",
+         "description": "URL to fetch the f5-appsvcs-extension declaration",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "ts_declaration_url",
+         "type": "string",
+         "default_value": "null",
+         "description": "URL to fetch the f5-telemetry-streaming declaration",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "phone_home_url",
+         "type": "string",
+         "default_value": "null",
+         "description": "The URL to POST status when BIG-IP is finished onboarding",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "template_source",
+         "type": "string",
+         "default_value": "f5devcentral/ibmcloud_schematics_bigip_multinic_declared",
+         "description": "The terraform template source for phone_home_url_metadata",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "template_version",
+         "type": "string",
+         "default_value": "20210201",
+         "description": "The terraform template version for phone_home_url_metadata",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "app_id",
+         "type": "string",
+         "default_value": "null",
+         "description": "The terraform application id for phone_home_url_metadata",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "tgactive_url",
+         "type": "string",
+         "default_value": "",
+         "description": "The URL to POST L3 addresses when tgactive is triggered",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "tgstandby_url",
+         "type": "string",
+         "default_value": "null",
+         "description": "The URL to POST L3 addresses when tgstandby is triggered",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "tgrefresh_url",
+         "type": "string",
+         "default_value": "null",
+         "description": "The URL to POST L3 addresses when tgrefresh is triggered",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "enable_f5_management_fip",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Enable F5 management interface floating IP. Conflicts with `enable_f5_external_fip`, VSI can only have one floating IP per instance.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "enable_f5_external_fip",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Enable F5 external interface floating IP. Conflicts with `enable_f5_management_fip`, VSI can only have one floating IP per instance.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_management_zones",
+         "type": "number",
+         "default_value": 0,
+         "description": "Number of zones to create teleport VSI on Management VPC if not using F5. If you are using F5, ignore this value.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "use_existing_appid",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Use an existing appid instance. If this is false, one will be automatically created.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "appid_name",
+         "type": "string",
+         "default_value": "appid",
+         "description": "Name of appid instance.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "appid_resource_group",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Resource group for existing appid instance. This value is ignored if a new instance is created.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_instance_profile",
+         "type": "string",
+         "default_value": "cx2-4x8",
+         "description": "Machine type for Teleport VSI instances. Use the IBM Cloud CLI command `ibmcloud is instance-profiles` to see available image profiles.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_vsi_image_name",
+         "type": "string",
+         "default_value": "ibm-ubuntu-24-04-3-minimal-amd64-5",
+         "description": "Teleport VSI image name. Use the IBM Cloud CLI command `ibmcloud is images` to see available images.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_license",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "The contents of the PEM license file",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "https_cert",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "The https certificate used by bastion host for teleport",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "https_key",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "The https private key used by bastion host for teleport",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_hostname",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "The name of the instance or bastion host",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_domain",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "The domain of the bastion host",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_version",
+         "type": "string",
+         "default_value": "7.1.0",
+         "description": "Version of Teleport Enterprise to use",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "message_of_the_day",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Banner message that is exposed to the user at authentication time",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_admin_email",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Email for teleport vsi admin.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "skip_all_s2s_auth_policies",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Whether to skip the creation of all of the service-to-service authorization policies. If setting to true, policies must be in place on the account before provisioning.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "skip_kms_block_storage_s2s_auth_policy",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Whether to skip the creation of a service-to-service authorization policy between block storage and the key management service.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "override",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Override default values with custom JSON template. This uses the file `override.json` to allow users to create a fully customized environment. You can use the landing zone configuration tool to customize your override.json file.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "override_json_string",
+         "type": "string",
+         "default_value": "",
+         "description": "Override default values with a JSON object. Any JSON other than an empty string overrides other configuration changes. You can use the [landing zone configuration tool](https://terraform-ibm-modules.github.io/landing-zone-config-tool/#/home) to create the JSON.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "existing_vpc_cbr_zone_id",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "ID of the existing CBR (Context-based restrictions) network zone, with context set to the VPC. This zone is used in a CBR rule, which allows traffic to flow only from the landing zone VPCs to specific cloud services. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone/blob/main/patterns/DA-cbr-tutorial.md).",
+         "required": false,
+         "hidden": false
+        }
+       ]
+      },
+      {
+       "version": "v8.14.15",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.5c0fe626-cf23-4ec8-bfaf-5423f67a27a0-global",
+       "deprecated": false,
+       "state": {
+        "current": "consumable"
+       },
+       "flavor": {
+        "name": "standard",
+        "label": "Standard - Financial Services edition"
+       },
+       "configuration": [
+        {
+         "key": "region",
+         "type": "string",
+         "default_value": "us-south",
+         "description": "Region where VPC will be created. To find your VPC region, use `ibmcloud is regions` command to find available regions.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "ibmcloud_api_key",
+         "type": "password",
+         "default_value": "",
+         "description": "The IBM Cloud platform API key needed to deploy IAM enabled resources.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "prefix",
+         "type": "string",
+         "default_value": "dev",
+         "description": "A unique identifier for resources that is prepended to resources that are provisioned. Must begin with a lowercase letter and end with a lowercase letter or number. Must be 16 or fewer characters.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "tags",
+         "type": "array",
+         "default_value": "[]",
+         "description": "List of resource tags to apply to resources created by this module.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "network_cidr",
+         "type": "string",
+         "default_value": "10.0.0.0/8",
+         "description": "Network CIDR for the VPC. This is used to manage network ACL rules for cluster provisioning.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "vpcs",
+         "type": "array",
+         "default_value": "[\"management\", \"workload\"]",
+         "description": "List of VPCs to create. The first VPC in this list will always be considered the `management` VPC, and will be where the VPN Gateway is connected. VPCs names can only be a maximum of 16 characters and can only contain lowercase letters, numbers, and - characters. VPC names must begin with a lowercase letter and end with a lowercase letter or number.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "enable_transit_gateway",
+         "type": "boolean",
+         "default_value": true,
+         "description": "Create transit gateway",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "transit_gateway_global",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Connect to the networks outside the associated region. Will only be used if transit gateway is enabled.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "add_atracker_route",
+         "type": "boolean",
+         "default_value": true,
+         "description": "Atracker can only have one route per zone. use this value to disable or enable the creation of atracker route",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "hs_crypto_instance_name",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Specify the name of the Hyper Protect Crypto Services instance for key management. Leave as null to use the Key Protect service.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "hs_crypto_resource_group",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "For Hyper Protect Crypto Services (HPCS), specify the name of the resource group for the instance in `hs_crypto_instance_name`. Leave as null for the `Default` resource group or if not using HPCS.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "use_random_cos_suffix",
+         "type": "boolean",
+         "default_value": true,
+         "description": "Add a random 8 character string to the end of each cos instance, bucket, and key.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "add_edge_vpc",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Create an edge VPC. This VPC will be dynamically added to the list of VPCs in `var.vpcs`. Conflicts with `create_f5_network_on_management_vpc` to prevent overlapping subnet CIDR blocks.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "create_f5_network_on_management_vpc",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Set up bastion on management VPC. This value conflicts with `add_edge_vpc` to prevent overlapping subnet CIDR blocks.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "provision_teleport_in_f5",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Provision teleport VSI in `bastion` subnet tier of F5 network if able.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "vpn_firewall_type",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Bastion type if provisioning bastion. Can be `full-tunnel`, `waf`, or `vpn-and-waf`.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "ssh_public_key",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Public SSH Key. Must be an RSA key with a key size of either 2048 bits or 4096 bits (recommended) - See https://cloud.ibm.com/docs/vpc?topic=vpc-ssh-keys. Must not already exists in the deployment region. Use only if provisioning F5 or Bastion Host.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "f5_image_name",
+         "type": "string",
+         "default_value": "f5-bigip-17-0-0-1-0-0-4-all-1slot",
+         "description": "Image name for f5 deployments. Must be null or one of `f5-bigip-15-1-5-1-0-0-14-all-1slot`,`f5-bigip-15-1-5-1-0-0-14-ltm-1slot`, `f5-bigip-16-1-2-2-0-0-28-ltm-1slot`,`f5-bigip-16-1-2-2-0-0-28-all-1slot`,`f5-bigip-16-1-3-2-0-0-4-ltm-1slot`,`f5-bigip-16-1-3-2-0-0-4-all-1slot`,`f5-bigip-17-0-0-1-0-0-4-ltm-1slot`,`f5-bigip-17-0-0-1-0-0-4-all-1slot`].",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "f5_instance_profile",
+         "type": "string",
+         "default_value": "cx2-4x8",
+         "description": "F5 vsi instance profile. Use the IBM Cloud CLI command `ibmcloud is instance-profiles` to see available image profiles.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "hostname",
+         "type": "string",
+         "default_value": "f5-ve-01",
+         "description": "The F5 BIG-IP hostname",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "domain",
+         "type": "string",
+         "default_value": "local",
+         "description": "The F5 BIG-IP domain name",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "tmos_admin_password",
+         "type": "password",
+         "default_value": "__NULL__",
+         "description": "admin account password for the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_type",
+         "type": "string",
+         "default_value": "none",
+         "description": "How to license, may be 'none','byol','regkeypool','utilitypool'",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "byol_license_basekey",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Bring your own license registration key for the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_host",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "BIGIQ IP or hostname to use for pool based licensing of the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_username",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "BIGIQ username to use for the pool based licensing of the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_password",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "BIGIQ password to use for the pool based licensing of the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_pool",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "BIGIQ license pool name of the pool based licensing of the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_sku_keyword_1",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "BIGIQ primary SKU for ELA utility licensing of the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_sku_keyword_2",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "BIGIQ secondary SKU for ELA utility licensing of the F5 BIG-IP instance",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "license_unit_of_measure",
+         "type": "string",
+         "default_value": "hourly",
+         "description": "BIGIQ utility pool unit of measurement",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "do_declaration_url",
+         "type": "string",
+         "default_value": "null",
+         "description": "URL to fetch the f5-declarative-onboarding declaration",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "as3_declaration_url",
+         "type": "string",
+         "default_value": "null",
+         "description": "URL to fetch the f5-appsvcs-extension declaration",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "ts_declaration_url",
+         "type": "string",
+         "default_value": "null",
+         "description": "URL to fetch the f5-telemetry-streaming declaration",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "phone_home_url",
+         "type": "string",
+         "default_value": "null",
+         "description": "The URL to POST status when BIG-IP is finished onboarding",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "template_source",
+         "type": "string",
+         "default_value": "f5devcentral/ibmcloud_schematics_bigip_multinic_declared",
+         "description": "The terraform template source for phone_home_url_metadata",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "template_version",
+         "type": "string",
+         "default_value": "20210201",
+         "description": "The terraform template version for phone_home_url_metadata",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "app_id",
+         "type": "string",
+         "default_value": "null",
+         "description": "The terraform application id for phone_home_url_metadata",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "tgactive_url",
+         "type": "string",
+         "default_value": "",
+         "description": "The URL to POST L3 addresses when tgactive is triggered",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "tgstandby_url",
+         "type": "string",
+         "default_value": "null",
+         "description": "The URL to POST L3 addresses when tgstandby is triggered",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "tgrefresh_url",
+         "type": "string",
+         "default_value": "null",
+         "description": "The URL to POST L3 addresses when tgrefresh is triggered",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "enable_f5_management_fip",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Enable F5 management interface floating IP. Conflicts with `enable_f5_external_fip`, VSI can only have one floating IP per instance.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "enable_f5_external_fip",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Enable F5 external interface floating IP. Conflicts with `enable_f5_management_fip`, VSI can only have one floating IP per instance.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_management_zones",
+         "type": "number",
+         "default_value": 0,
+         "description": "Number of zones to create teleport VSI on Management VPC if not using F5. If you are using F5, ignore this value.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "use_existing_appid",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Use an existing appid instance. If this is false, one will be automatically created.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "appid_name",
+         "type": "string",
+         "default_value": "appid",
+         "description": "Name of appid instance.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "appid_resource_group",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Resource group for existing appid instance. This value is ignored if a new instance is created.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_instance_profile",
+         "type": "string",
+         "default_value": "cx2-4x8",
+         "description": "Machine type for Teleport VSI instances. Use the IBM Cloud CLI command `ibmcloud is instance-profiles` to see available image profiles.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_vsi_image_name",
+         "type": "string",
+         "default_value": "ibm-ubuntu-24-04-3-minimal-amd64-4",
+         "description": "Teleport VSI image name. Use the IBM Cloud CLI command `ibmcloud is images` to see available images.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_license",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "The contents of the PEM license file",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "https_cert",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "The https certificate used by bastion host for teleport",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "https_key",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "The https private key used by bastion host for teleport",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_hostname",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "The name of the instance or bastion host",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_domain",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "The domain of the bastion host",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_version",
+         "type": "string",
+         "default_value": "7.1.0",
+         "description": "Version of Teleport Enterprise to use",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "message_of_the_day",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Banner message that is exposed to the user at authentication time",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "teleport_admin_email",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "Email for teleport vsi admin.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "skip_all_s2s_auth_policies",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Whether to skip the creation of all of the service-to-service authorization policies. If setting to true, policies must be in place on the account before provisioning.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "skip_kms_block_storage_s2s_auth_policy",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Whether to skip the creation of a service-to-service authorization policy between block storage and the key management service.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "override",
+         "type": "boolean",
+         "default_value": false,
+         "description": "Override default values with custom JSON template. This uses the file `override.json` to allow users to create a fully customized environment. You can use the landing zone configuration tool to customize your override.json file.",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "override_json_string",
+         "type": "string",
+         "default_value": "",
+         "description": "Override default values with a JSON object. Any JSON other than an empty string overrides other configuration changes. You can use the [landing zone configuration tool](https://terraform-ibm-modules.github.io/landing-zone-config-tool/#/home) to create the JSON.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "existing_vpc_cbr_zone_id",
+         "type": "string",
+         "default_value": "__NULL__",
+         "description": "ID of the existing CBR (Context-based restrictions) network zone, with context set to the VPC. This zone is used in a CBR rule, which allows traffic to flow only from the landing zone VPCs to specific cloud services. [Learn more](https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone/blob/main/patterns/DA-cbr-tutorial.md).",
+         "required": false,
+         "hidden": false
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1f878ca9-069f-42ca-9ed9-5b461d4d5231-global",
+   "name": "ibm-fortigate-terraform-deploy",
+   "label": "Fortinet FortiGate VM NGFW (BYOL) - Single",
+   "short_description": "FortiGate delivers top-rated security in the cloud with complete network and application protection, VPN connectivity, SD-WAN.\n\n\n",
+   "tags": [
+    "security",
+    "ibm_third_party",
+    "target_terraform",
+    "terraform",
+    "support_third_party"
+   ],
+   "url": "https://cm.globalcatalog.cloud.ibm.com/api/v1-beta/catalogs/1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc/offerings/1f878ca9-069f-42ca-9ed9-5b461d4d5231-global",
+   "product_kind_label": "Software",
+   "kinds": [
+    {
+     "format_kind": "terraform",
+     "install_kind": "terraform",
+     "target_kind": "terraform",
+     "versions": [
+      {
+       "version": "8.0.2",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.45d5e1e8-4edf-4fe5-860b-3ebb84086bec-global",
+       "deprecated": false,
+       "configuration": [
+        {
+         "key": "cluster_name",
+         "type": "string",
+         "default_value": "fortigate-terraform",
+         "description": "Cluster name will be appended by a random Suffix to prevent collisions and allow easier identification.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "ibmcloud_api_key",
+         "type": "string",
+         "default_value": "",
+         "description": "IBM Gen2 API key.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "profile",
+         "type": "string",
+         "default_value": "cx2-2x4",
+         "description": "VM size and family",
+         "required": true,
+         "hidden": false
+        }
+       ],
+       "licenses": [
+        {
+         "id": "eula",
+         "name": "EULA"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6f8340d8-d6ef-420e-b50e-e305099917c6-global",
+   "name": "ibm-fortigate-terraform-payg",
+   "label": "Fortinet FortiGate VM NGFW - Single (IBM reseller)",
+   "short_description": "FortiGate delivers top-rated cloud security with network and application protection, VPN connectivity, and SD-WAN, available through and supported by IBM.",
+   "tags": [
+    "security",
+    "ibm_third_party",
+    "target_terraform",
+    "terraform",
+    "support_third_party",
+    "free"
+   ],
+   "url": "https://cm.globalcatalog.cloud.ibm.com/api/v1-beta/catalogs/1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc/offerings/6f8340d8-d6ef-420e-b50e-e305099917c6-global",
+   "product_kind_label": "Software",
+   "kinds": [
+    {
+     "format_kind": "terraform",
+     "install_kind": "terraform",
+     "target_kind": "terraform",
+     "versions": [
+      {
+       "version": "8.0.2",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.47266aee-3853-45e9-a60f-8b698111e6b3-global",
+       "deprecated": false,
+       "configuration": [
+        {
+         "key": "TF_VERSION",
+         "type": "string",
+         "default_value": "1.6.6",
+         "description": "Terraform version to be used in validation",
+         "required": true,
+         "hidden": true
+        },
+        {
+         "key": "CATALOG_OFFERING_PLAN_CRN",
+         "type": "string",
+         "default_value": "crn:v1:bluemix:public:globalcatalog-collection:global::1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc:plan:sw.1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.8aca8249-18f1-4da7-bfb7-78fcccc1ed9e-global",
+         "description": "IBM Cloud Licensed Firewall Plan CRN",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "CATALOG_OFFERING_VERSION_CRN",
+         "type": "string",
+         "default_value": "crn:v1:bluemix:public:globalcatalog-collection:global::1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc:version:f8125c09-f837-4001-96b1-f14a66ff8092-global/c6c3f122-80be-4748-b53c-04ebeeca9755-global",
+         "description": "IBM Cloud Licensed Firewall Version CRN 8.0.2",
+         "required": true,
+         "hidden": true
+        }
+       ],
+       "licenses": [
+        {
+         "id": "eula",
+         "name": "EUlA"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3eea6646-9edc-4602-ac31-87fb61c37d24-global",
+   "name": "check-point-cloudguard-network-security-management",
+   "label": "Check Point Security Management",
+   "short_description": "Check Point Security Management for IBM Cloud VPC",
+   "tags": [
+    "security",
+    "ibm_third_party",
+    "target_terraform",
+    "terraform",
+    "support_third_party"
+   ],
+   "url": "https://cm.globalcatalog.cloud.ibm.com/api/v1-beta/catalogs/1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc/offerings/3eea6646-9edc-4602-ac31-87fb61c37d24-global",
+   "product_kind_label": "Software",
+   "kinds": [
+    {
+     "format_kind": "terraform",
+     "install_kind": "terraform",
+     "target_kind": "terraform",
+     "versions": [
+      {
+       "version": "v2.1.0",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.da5dd7c7-c066-4e78-bd47-4ecc289c99f9-global",
+       "deprecated": false,
+       "configuration": [
+        {
+         "key": "CP_Type",
+         "type": "string",
+         "default_value": "Management",
+         "description": "(HIDDEN) Gateway or Management",
+         "required": false,
+         "hidden": true
+        },
+        {
+         "key": "CP_Version",
+         "type": "string",
+         "default_value": "R8120",
+         "description": "The version of Check Point to deploy. R8120, R8110",
+         "required": true,
+         "hidden": false
+        }
+       ],
+       "licenses": [
+        {
+         "id": "end_user_license_agreement",
+         "name": "End User License Agreement"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "d33f1544-e938-478a-b0dd-d883370f08d0-global",
+   "name": "ibmcloud_schematics_bigip_multinic_declared-1.0",
+   "label": "F5 BIG-IP Virtual Edition for VPC",
+   "short_description": "Ensure your apps are fast, available, and secure with the BIG-IP Virtual Edition.",
+   "tags": [
+    "network_vpc",
+    "ibm_third_party",
+    "fs_ready",
+    "target_terraform",
+    "terraform",
+    "support_third_party"
+   ],
+   "url": "https://cm.globalcatalog.cloud.ibm.com/api/v1-beta/catalogs/1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc/offerings/d33f1544-e938-478a-b0dd-d883370f08d0-global",
+   "product_kind_label": "Software",
+   "kinds": [
+    {
+     "format_kind": "terraform",
+     "install_kind": "terraform",
+     "target_kind": "terraform",
+     "versions": [
+      {
+       "version": "1.2.0-draft",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.04297ac7-e649-45e0-8701-8c44fbdd51b1-global",
+       "deprecated": false,
+       "configuration": [
+        {
+         "key": "TF_VERSION",
+         "type": "string",
+         "default_value": "0.13",
+         "description": "terraform version required for schematics",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "app_id",
+         "type": "string",
+         "default_value": "undefined",
+         "description": "The terraform application id for phone_home_url_metadata",
+         "required": false,
+         "hidden": false
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "9aa6135e-75d5-467e-9f4a-ac2a21c069b8-global",
+   "name": "deploy-arch-ibm-pvs-sap",
+   "label": "Power Virtual Server for SAP HANA",
+   "short_description": "Deploy SAP systems on Power Virtual Server with VPC landing zone",
+   "tags": [
+    "ibm_created",
+    "virtualservers",
+    "platform_engineering",
+    "sap_certified",
+    "TIM",
+    "target_terraform",
+    "terraform",
+    "reference_architecture",
+    "solution",
+    "support_ibm"
+   ],
+   "url": "https://cm.globalcatalog.cloud.ibm.com/api/v1-beta/catalogs/1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc/offerings/9aa6135e-75d5-467e-9f4a-ac2a21c069b8-global",
+   "product_kind_label": "Deployable architecture",
+   "kinds": [
+    {
+     "format_kind": "terraform",
+     "install_kind": "terraform",
+     "target_kind": "terraform",
+     "versions": [
+      {
+       "version": "v6.1.1",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.0dc8780a-92b7-4e62-90ff-761f10e9259c-global",
+       "deprecated": false,
+       "flavor": {
+        "name": "sap-s4hana-bw4hana",
+        "label": "SAP S/4HANA or BW/4HANA"
+       },
+       "configuration": [
+        {
+         "key": "powervs_zone",
+         "type": "string",
+         "default_value": "",
+         "description": "IBM Cloud data center location where IBM PowerVS infrastructure will be created.",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "powervs_resource_group_name",
+         "type": "string",
+         "default_value": "",
+         "description": "Existing IBM Cloud resource group name.",
+         "required": true,
+         "hidden": false
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "d8528634-156a-4f27-899e-ff4ab5c79653-global",
+   "name": "vizivault-platform",
+   "label": "AnonTech ViziVault for IKS (Self-Managed)",
+   "short_description": "Manage personal information as-a-service safely, securely, and in compliance with data privacy regulations using ViziVault",
+   "tags": [
+    "security",
+    "ibm_third_party",
+    "target_iks",
+    "helm",
+    "support_third_party"
+   ],
+   "url": "https://cm.globalcatalog.cloud.ibm.com/api/v1-beta/catalogs/1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc/offerings/d8528634-156a-4f27-899e-ff4ab5c79653-global",
+   "product_kind_label": "Software",
+   "kinds": [
+    {
+     "format_kind": "helm",
+     "install_kind": "helm",
+     "target_kind": "iks",
+     "versions": [
+      {
+       "version": "0.1.0",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.b7e86778-7674-4e12-8bb1-7a1729f3538c-global",
+       "deprecated": false,
+       "configuration": [
+        {
+         "key": "cluster",
+         "type": "string",
+         "default_value": "",
+         "description": "",
+         "required": true,
+         "hidden": false
+        },
+        {
+         "key": "namespace",
+         "type": "string",
+         "default_value": "",
+         "description": "",
+         "required": true,
+         "hidden": false
+        }
+       ],
+       "licenses": [
+        {
+         "name": "Software License Agreement"
+        },
+        {
+         "name": "Apache 2.0"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1fd41e29-5a36-42ab-81a9-99e4b452f4f3-global",
+   "name": "content-ibm-backup-recovery-ds-connector-7",
+   "label": "Backup and Recovery Data Source Connector",
+   "short_description": "Transfer data securely between customer workloads and IBM Cloud Backup and Recovery for seamless, reliable data protection.",
+   "tags": [
+    "virtualservers",
+    "ibm_created",
+    "target_vpc-x86",
+    "vsi_image",
+    "support_ibm",
+    "free"
+   ],
+   "url": "https://cm.globalcatalog.cloud.ibm.com/api/v1-beta/catalogs/1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc/offerings/1fd41e29-5a36-42ab-81a9-99e4b452f4f3-global",
+   "product_kind_label": "Software",
+   "kinds": [
+    {
+     "format_kind": "vsi-image",
+     "install_kind": "instance",
+     "target_kind": "vpc-x86",
+     "versions": [
+      {
+       "version": "7.2.17",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.496a5297-dd96-4781-80c2-bfa6525d079a-global",
+       "deprecated": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "1a04ac82-7daf-404b-b4e0-ca73e2bcea91-global",
+   "name": "all-deprecated-example",
+   "label": "All deprecated example",
+   "short_description": "Deliver high-performance web apps on your classic virtual server that is configured with the LAMP stack.",
+   "tags": [
+    "compute",
+    "target_terraform",
+    "terraform",
+    "support_community"
+   ],
+   "url": "https://cm.globalcatalog.cloud.ibm.com/api/v1-beta/catalogs/1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc/offerings/1a04ac82-7daf-404b-b4e0-ca73e2bcea91-global",
+   "product_kind_label": "Software",
+   "kinds": [
+    {
+     "format_kind": "terraform",
+     "install_kind": "terraform",
+     "target_kind": "terraform",
+     "versions": [
+      {
+       "version": "2.0.0",
+       "version_locator": "1082e7d2-5e2f-0a11-a3bc-f88a8e1931fc.295722ea-3b08-4522-8e11-7965651865fa-global",
+       "deprecated": true,
+       "configuration": [
+        {
+         "key": "TF_VERSION",
+         "type": "string",
+         "default_value": "1.0",
+         "description": "The version of the Terraform engine that's used in the Schematics workspace.",
+         "required": false,
+         "hidden": false
+        },
+        {
+         "key": "cores",
+         "type": "string",
+         "default_value": "1",
+         "description": "Enter the number of CPU cores that you want to allocate to your classic infrastructure virtual server instance. For supported cores, run `ibmcloud sl vs options",
+         "required": false,
+         "hidden": false
+        }
+       ],
+       "licenses": [
+        {
+         "id": "LICENSE",
+         "name": "LICENSE"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

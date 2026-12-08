@@ -1,0 +1,500 @@
+@use '@carbon/react' with (
+  $font-path: '@ibm/plex'
+);
+@use '@carbon/react/scss/breakpoint' as *;
+@use '@carbon/react/scss/colors';
+@use '@carbon/react/scss/spacing' as *;
+@use '@carbon/react/scss/theme' as *;
+@use '@carbon/react/scss/type' as *;
+
+body {
+  margin: 0;
+  background: $background;
+}
+
+.app-theme {
+  min-height: 100vh;
+  background: $background;
+  color: $text-primary;
+}
+
+.signin {
+  display: flex;
+  justify-content: center;
+  padding: $spacing-10 $spacing-05;
+
+  &__form {
+    width: 100%;
+    max-width: 28rem;
+
+    // The key fields are plain text inputs (so browsers do not offer to save them as
+    // passwords); this masks what is typed.
+    input[data-masked='true'] {
+      -webkit-text-security: disc;
+    }
+  }
+
+  &__title {
+    @include type-style('productive-heading-04');
+  }
+}
+
+.shell {
+  // Carbon's Content leaves room for the side navigation at wide widths; the pages bring their own padding.
+  &__content {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 3rem);
+    padding: 0;
+    overflow: hidden;
+  }
+
+  // From 1056px the navigation stays open beside the page; below it, it is a drawer over the page.
+  // (Carbon sets a narrower margin with a selector this one has to outrank.)
+  @media (min-width: 66rem) {
+    .cds--side-nav ~ &__content {
+      margin-inline-start: 16rem;
+    }
+  }
+
+  &__bar {
+    align-items: center;
+    gap: $spacing-05;
+    padding-right: $spacing-05;
+
+    input[data-masked='true'] {
+      -webkit-text-security: disc;
+    }
+  }
+
+  &__side-title {
+    @include type-style('label-01');
+    color: $text-secondary;
+    list-style: none;
+    margin: $spacing-05 $spacing-05 $spacing-03;
+
+    // The title of the navigation itself, like "Billing and usage" in the console.
+    &--nav {
+      @include type-style('productive-heading-02');
+      color: $text-primary;
+      margin-top: $spacing-05;
+    }
+  }
+
+  // The navigation items are buttons (they change the page without changing the address); show them as Carbon links.
+  .cds--side-nav__link {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: start;
+    cursor: pointer;
+  }
+}
+
+.conversation {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+
+  &__scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: $spacing-05;
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-04;
+
+    // Items keep their full height and the list scrolls as one. Without this, an answer box (which scrolls sideways
+    // for wide tables) is squeezed to a sliver with its own scroll bar once the conversation is taller than the screen.
+    > * {
+      flex-shrink: 0;
+    }
+  }
+
+  &__empty {
+    color: $text-secondary;
+  }
+
+  &__footer {
+    padding: $spacing-05;
+    border-top: 1px solid $border-subtle-01;
+  }
+
+  &__cost {
+    @include type-style('label-01');
+    color: $text-secondary;
+    margin-bottom: $spacing-03;
+  }
+
+  &__input {
+    display: flex;
+    gap: $spacing-03;
+    align-items: flex-end;
+
+    .cds--form-item {
+      flex: 1;
+    }
+  }
+}
+
+.msg {
+  @include type-style('body-01');
+
+  &--user {
+    align-self: flex-end;
+    max-width: 70%;
+    background: $layer-02;
+    padding: $spacing-03 $spacing-05;
+  }
+
+  &--assistant {
+    background: $layer-01;
+    border-left: 3px solid $border-interactive;
+    padding: $spacing-04 $spacing-05;
+    overflow-x: auto;
+
+    p {
+      margin-bottom: $spacing-03;
+    }
+
+    ul,
+    ol {
+      margin: 0 0 $spacing-03 $spacing-06;
+      list-style: revert;
+    }
+
+    table {
+      border-collapse: collapse;
+      margin-bottom: $spacing-03;
+    }
+
+    th,
+    td {
+      border: 1px solid $border-subtle-01;
+      padding: $spacing-02 $spacing-04;
+      text-align: left;
+    }
+
+    code {
+      font-family: 'IBM Plex Mono', monospace;
+    }
+  }
+}
+
+.tool {
+  background: $layer-01;
+  padding: $spacing-03 $spacing-05;
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $spacing-03;
+  }
+
+  &__name {
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  &__status {
+    @include type-style('label-01');
+    color: $text-secondary;
+  }
+
+  &__unchecked {
+    color: $text-primary;
+  }
+
+  &__calls {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    @include type-style('code-01');
+    word-break: break-all;
+  }
+}
+
+.audit {
+  background: $layer-01;
+  border-left: 3px solid $border-interactive;
+  padding: $spacing-05;
+
+  &__headline {
+    @include type-style('productive-heading-03');
+    margin-bottom: $spacing-05;
+  }
+
+  &__tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: $spacing-03;
+    margin-bottom: $spacing-05;
+  }
+
+  &__tile {
+    background: $layer-02;
+  }
+
+  &__value {
+    @include type-style('productive-heading-04');
+  }
+
+  &__label {
+    @include type-style('body-compact-01');
+  }
+
+  &__source {
+    @include type-style('label-01');
+    color: $text-secondary;
+  }
+
+  &__partial {
+    @include type-style('label-01');
+    color: $text-primary;
+  }
+
+  &__unchecked {
+    color: $text-primary;
+    margin-bottom: $spacing-05;
+
+    ul {
+      margin-left: $spacing-05;
+      list-style: disc;
+    }
+  }
+
+  &__note {
+    @include type-style('body-compact-01');
+    color: $text-secondary;
+    margin-bottom: $spacing-05;
+  }
+
+  &__downloads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-03;
+  }
+}
+
+.approval__value { min-width: 0; overflow-wrap: anywhere; }
+.approval__label { color: $text-secondary; }
+.approval__inputs h4 { margin: $spacing-04 0 $spacing-02; }
+.approval__input { display: flex; gap: $spacing-04; }
+.approval__input dt { flex: 0 0 16rem; overflow-wrap: anywhere; }
+.approval__input dd { margin: 0; min-width: 0; }
+.approval__input pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 12rem; overflow: auto; }
+.approval__lines { padding-left: 1.25rem; }
+.approval__line {
+  margin: 0;
+  max-width: 100%;
+  max-height: 24rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  code { white-space: inherit; overflow-wrap: inherit; }
+}
+.approval__line-result pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow: auto; }
+
+.approval {
+  border: 1px solid $border-subtle-01;
+  background: $layer-01;
+  padding: $spacing-05;
+  margin-block: $spacing-05;
+  max-width: 40rem;
+
+  &__title {
+    @include type-style('heading-02');
+    margin-bottom: $spacing-04;
+  }
+
+  &__fields {
+    margin-bottom: $spacing-05;
+  }
+
+  &__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-03;
+  }
+
+  &__result {
+    @include type-style('body-compact-01');
+    margin-top: $spacing-04;
+  }
+}
+
+.page {
+  flex: 1;
+  padding: $spacing-06;
+  overflow: auto;
+
+  &__row {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: $spacing-04;
+    margin-block: $spacing-04;
+  }
+
+  &__table {
+    overflow-x: auto;
+
+    th,
+    td {
+      text-align: start;
+      padding: $spacing-03 $spacing-05 $spacing-03 0;
+    }
+  }
+}
+
+.document__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-03;
+  margin-block: $spacing-03;
+}
+
+.document__body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-05;
+  align-items: flex-start;
+}
+
+.document__comments {
+  flex: 1 1 18rem;
+  max-width: 24rem;
+  max-height: calc(100vh - 12rem);
+  overflow-y: auto;
+
+  li {
+    margin-block-end: $spacing-05;
+    overflow-wrap: anywhere;
+  }
+}
+
+.document__frame {
+  flex: 3 1 24rem;
+  min-width: 0;
+  width: 100%;
+  height: calc(100vh - 12rem);
+  border: 1px solid $border-subtle-01;
+  background: colors.$white; // A document is white paper in both themes.
+}
+
+.conversation__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-03;
+  margin-top: $spacing-04;
+}
+
+.help__sections {
+  margin-bottom: $spacing-05;
+
+  h2 { font-size: inherit; font-weight: inherit; }
+  ul { padding-left: $spacing-05; list-style: disc; }
+  li { margin-bottom: $spacing-02; }
+}
+
+.help__examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-03;
+  margin-top: $spacing-04;
+}
+
+.tool__commands code { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.data-table-view__none {
+  @include type-style('body-compact-01');
+  padding: $spacing-05;
+}
+
+// Page header and grid. The page keeps its own padding, so the grid inside it adds none.
+.page-header {
+  margin-bottom: $spacing-05;
+
+  // The heading starts on the page padding edge, the same as the tables, tabs and toolbars under it.
+  .cds--css-grid {
+    padding-inline: 0;
+  }
+
+  .cds--css-grid-column {
+    margin-inline: 0;
+  }
+
+  &__title {
+    @include type-style('productive-heading-05');
+  }
+
+  &__description {
+    @include type-style('body-compact-01');
+    color: $text-secondary;
+    margin-top: $spacing-03;
+  }
+
+  .cds--breadcrumb {
+    margin-bottom: $spacing-03;
+  }
+}
+
+.page__grid {
+  .cds--css-grid {
+    padding-inline: 0;
+  }
+
+  .cds--css-grid-column {
+    margin-inline: 0;
+  }
+}
+
+.settings__section {
+  margin-bottom: $spacing-05;
+}
+
+.settings__heading {
+  @include type-style('productive-heading-03');
+  margin-bottom: $spacing-05;
+}
+
+.deployment-detail__documents {
+  flex-wrap: wrap;
+  gap: $spacing-03;
+  margin-block: $spacing-04;
+}
+
+.example-question {
+  min-inline-size: 0;
+  max-inline-size: 28rem;
+  flex: 1 1 14rem;
+}
+
+// Below 672px (the Carbon medium breakpoint) rows that sit side by side stack.
+@include breakpoint-down('md') {
+  .conversation__input {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .approval__fields {
+    grid-template-columns: 1fr;
+  }
+
+  .document__comments {
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .document__frame {
+    height: 60vh;
+  }
+}
+
+.toasts {
+  position: fixed;
+  top: 3rem;
+  right: 0;
+  z-index: 9100;
+}

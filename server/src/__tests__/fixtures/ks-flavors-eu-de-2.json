@@ -1,0 +1,467 @@
+[
+  {
+    "id": "bx2.16x64",
+    "name": "bx2.16x64",
+    "provider": "vpc-gen2",
+    "memory": "64GB",
+    "networkSpeed": "24Gbps",
+    "cores": 16,
+    "vcpus": 16,
+    "os": "UBUNTU_24_64",
+    "serverType": "virtual",
+    "primaryStorage": {
+      "Count": 1,
+      "Size": 100,
+      "DeviceType": "BLOCK",
+      "RAIDConfiguration": "none"
+    },
+    "secondaryStorage": {
+      "Count": 0,
+      "Size": 0,
+      "DeviceType": "",
+      "RAIDConfiguration": ""
+    },
+    "secondaryStorageOptions": [
+      {
+        "name": "300gb.5iops-tier",
+        "Count": 1,
+        "Size": 300,
+        "DeviceType": "BLOCK",
+        "RAIDConfiguration": "none",
+        "profile": "5iops-tier"
+      },
+      {
+        "name": "300gb.10iops-tier",
+        "Count": 1,
+        "Size": 300,
+        "DeviceType": "BLOCK",
+        "RAIDConfiguration": "none",
+        "profile": "10iops-tier"
+      },
+      {
+        "name": "600gb.5iops-tier",
+        "Count": 1,
+        "Size": 600,
+        "DeviceType": "BLOCK",
+        "RAIDConfiguration": "none",
+        "profile": "5iops-tier"
+      },
+      {
+        "name": "600gb.10iops-tier",
+        "Count": 1,
+        "Size": 600,
+        "DeviceType": "BLOCK",
+        "RAIDConfiguration": "none",
+        "profile": "10iops-tier"
+      },
+      {
+        "name": "900gb.5iops-tier",
+        "Count": 1,
+        "Size": 900,
+        "DeviceType": "BLOCK",
+        "RAIDConfiguration": "none",
+        "profile": "5iops-tier"
+      },
+      {
+        "name": "900gb.10iops-tier",
+        "Count": 1,
+        "Size": 900,
+        "DeviceType": "BLOCK",
+        "RAIDConfiguration": "none",
+        "profile": "10iops-tier"
+      },
+      {
+        "name": "1200gb.5iops-tier",
+        "Count": 1,
+        "Size": 1200,
+        "DeviceType": "BLOCK",
+        "RAIDConfiguration": "none",
+        "profile": "5iops-tier"
+      },
+      {
+        "name": "1200gb.10iops-tier",
+        "Count": 1,
+        "Size": 1200,
+        "DeviceType": "BLOCK",
+        "RAIDConfiguration": "none",
+        "profile": "10iops-tier"
+      },
+      {
+        "name": "1600gb.5iops-tier",
+        "Count": 1,
+        "Size": 1600,
+        "DeviceType": "BLOCK",
+        "RAIDConfiguration": "none",
+        "profile": "5iops-tier"
+      },
+      {
+        "name": "1600gb.10iops-tier",
+        "Count": 1,
+        "Size": 1600,
+        "DeviceType": "BLOCK",
+        "RAIDConfiguration": "none",
+        "profile": "10iops-tier"
+      },
+      {
+        "name": "2400gb.10iops-tier",
+        "Count": 1,
+        "Size": 2400,
+        "DeviceType": "BLOCK",
+        "RAIDConfiguration": "none",
+        "profile": "10iops-tier"
+      },
+      {
+        "name": "3000gb.10iops-tier",
+        "Count": 1,
+        "Size": 3000,
+        "DeviceType": "BLOCK",
+        "RAIDConfiguration": "none",
+        "profile": "10iops-tier"
+      },
+      {
+        "name": "4000gb.10iops-tier",
+        "Count": 1,
+        "Size": 4000,
+        "DeviceType": "BLOCK",
+        "RAIDConfiguration": "none",
+        "profile": "10iops-tier"
+      }
+    ],
+    "additionalStorage": null,
+    "secondaryStorageEncrypted": false,
+    "sgxEnabled": false,
+    "gpus": null,
+    "deprecated": false,
+    "ocp_unsupported": false,
+    "supported_isolation": [
+      "public",
+      "private"
+    ],
+    "flavor_class": "bx2",
+    "supportedOperatingSystems": {
+      "kubernetes": [
+        {
+          "name": "UBUNTU_24_64",
+          "isDefault": true,
+          "isDeprecated": false
+        }
+      ],
+      "openshift": [
+        {
+          "name": "REDHAT_8_64",
+          "isDefault": false,
+          "isDeprecated": false
+        },
+        {
+          "name": "RHEL_9_64",
+          "isDefault": true,
+          "isDeprecated": false
+        },
+        {
+          "name": "RHCOS",
+          "isDefault": false,
+          "isDeprecated": false
+        }
+      ]
+    },
+    "architecture": "x86-64",
+    "tags": [
+      "balanced"
+    ]
+  },
+  {
+    "id": "bx2d.metal.96x384",
+    "name": "bx2d.metal.96x384",
+    "provider": "vpc-gen2",
+    "memory": "384GB",
+    "networkSpeed": "100Gbps",
+    "cores": 48,
+    "vcpus": 96,
+    "os": "UBUNTU_24_64",
+    "serverType": "physical",
+    "primaryStorage": {
+      "Count": 1,
+      "Size": 960,
+      "DeviceType": "SSD",
+      "RAIDConfiguration": "none"
+    },
+    "secondaryStorage": {
+      "Count": 0,
+      "Size": 0,
+      "DeviceType": "",
+      "RAIDConfiguration": ""
+    },
+    "secondaryStorageOptions": null,
+    "additionalStorage": [
+      {
+        "Count": 1,
+        "Size": 3200,
+        "DeviceType": "SSD",
+        "RAIDConfiguration": "none"
+      },
+      {
+        "Count": 1,
+        "Size": 3200,
+        "DeviceType": "SSD",
+        "RAIDConfiguration": "none"
+      },
+      {
+        "Count": 1,
+        "Size": 3200,
+        "DeviceType": "SSD",
+        "RAIDConfiguration": "none"
+      },
+      {
+        "Count": 1,
+        "Size": 3200,
+        "DeviceType": "SSD",
+        "RAIDConfiguration": "none"
+      },
+      {
+        "Count": 1,
+        "Size": 3200,
+        "DeviceType": "SSD",
+        "RAIDConfiguration": "none"
+      },
+      {
+        "Count": 1,
+        "Size": 3200,
+        "DeviceType": "SSD",
+        "RAIDConfiguration": "none"
+      },
+      {
+        "Count": 1,
+        "Size": 3200,
+        "DeviceType": "SSD",
+        "RAIDConfiguration": "none"
+      },
+      {
+        "Count": 1,
+        "Size": 3200,
+        "DeviceType": "SSD",
+        "RAIDConfiguration": "none"
+      }
+    ],
+    "secondaryStorageEncrypted": false,
+    "sgxEnabled": false,
+    "gpus": null,
+    "deprecated": false,
+    "ocp_unsupported": false,
+    "supported_isolation": [
+      "private"
+    ],
+    "flavor_class": "",
+    "supportedOperatingSystems": {
+      "kubernetes": [
+        {
+          "name": "UBUNTU_24_64",
+          "isDefault": true,
+          "isDeprecated": false
+        }
+      ],
+      "openshift": [
+        {
+          "name": "RHCOS",
+          "isDefault": true,
+          "isDeprecated": false
+        }
+      ]
+    },
+    "architecture": "x86-64",
+    "tags": [
+      "balanced",
+      "openshift-vs"
+    ]
+  },
+  {
+    "id": "cx2.metal.96x192",
+    "name": "cx2.metal.96x192",
+    "provider": "vpc-gen2",
+    "memory": "192GB",
+    "networkSpeed": "100Gbps",
+    "cores": 48,
+    "vcpus": 96,
+    "os": "UBUNTU_24_64",
+    "serverType": "physical",
+    "primaryStorage": {
+      "Count": 1,
+      "Size": 960,
+      "DeviceType": "SSD",
+      "RAIDConfiguration": "none"
+    },
+    "secondaryStorage": {
+      "Count": 0,
+      "Size": 0,
+      "DeviceType": "",
+      "RAIDConfiguration": ""
+    },
+    "secondaryStorageOptions": null,
+    "additionalStorage": null,
+    "secondaryStorageEncrypted": false,
+    "sgxEnabled": false,
+    "gpus": null,
+    "deprecated": false,
+    "ocp_unsupported": false,
+    "supported_isolation": [
+      "private"
+    ],
+    "flavor_class": "",
+    "supportedOperatingSystems": {
+      "kubernetes": [
+        {
+          "name": "UBUNTU_24_64",
+          "isDefault": true,
+          "isDeprecated": false
+        }
+      ],
+      "openshift": [
+        {
+          "name": "RHCOS",
+          "isDefault": true,
+          "isDeprecated": false
+        }
+      ]
+    },
+    "architecture": "x86-64",
+    "tags": [
+      "compute",
+      "openshift-vs"
+    ]
+  },
+  {
+    "id": "mx3.metal.16x128",
+    "name": "mx3.metal.16x128",
+    "provider": "vpc-gen2",
+    "memory": "128GB",
+    "networkSpeed": "100Gbps",
+    "cores": 8,
+    "vcpus": 16,
+    "os": "UBUNTU_24_64",
+    "serverType": "physical",
+    "primaryStorage": {
+      "Count": 1,
+      "Size": 480,
+      "DeviceType": "SSD",
+      "RAIDConfiguration": "none"
+    },
+    "secondaryStorage": {
+      "Count": 0,
+      "Size": 0,
+      "DeviceType": "",
+      "RAIDConfiguration": ""
+    },
+    "secondaryStorageOptions": null,
+    "additionalStorage": null,
+    "secondaryStorageEncrypted": false,
+    "sgxEnabled": false,
+    "gpus": null,
+    "deprecated": false,
+    "ocp_unsupported": false,
+    "supported_isolation": [
+      "private"
+    ],
+    "flavor_class": "",
+    "supportedOperatingSystems": {
+      "kubernetes": [
+        {
+          "name": "UBUNTU_24_64",
+          "isDefault": true,
+          "isDeprecated": false
+        }
+      ],
+      "openshift": [
+        {
+          "name": "RHCOS",
+          "isDefault": true,
+          "isDeprecated": false
+        }
+      ]
+    },
+    "architecture": "x86-64",
+    "tags": [
+      "memory",
+      "openshift-vs"
+    ],
+    "insufficient_capacity": true
+  },
+  {
+    "id": "mx3d.metal.16x128",
+    "name": "mx3d.metal.16x128",
+    "provider": "vpc-gen2",
+    "memory": "128GB",
+    "networkSpeed": "100Gbps",
+    "cores": 8,
+    "vcpus": 16,
+    "os": "UBUNTU_24_64",
+    "serverType": "physical",
+    "primaryStorage": {
+      "Count": 1,
+      "Size": 480,
+      "DeviceType": "SSD",
+      "RAIDConfiguration": "none"
+    },
+    "secondaryStorage": {
+      "Count": 0,
+      "Size": 0,
+      "DeviceType": "",
+      "RAIDConfiguration": ""
+    },
+    "secondaryStorageOptions": null,
+    "additionalStorage": [
+      {
+        "Count": 1,
+        "Size": 7680,
+        "DeviceType": "SSD",
+        "RAIDConfiguration": "none"
+      },
+      {
+        "Count": 1,
+        "Size": 7680,
+        "DeviceType": "SSD",
+        "RAIDConfiguration": "none"
+      },
+      {
+        "Count": 1,
+        "Size": 7680,
+        "DeviceType": "SSD",
+        "RAIDConfiguration": "none"
+      },
+      {
+        "Count": 1,
+        "Size": 7680,
+        "DeviceType": "SSD",
+        "RAIDConfiguration": "none"
+      }
+    ],
+    "secondaryStorageEncrypted": false,
+    "sgxEnabled": false,
+    "gpus": null,
+    "deprecated": false,
+    "ocp_unsupported": false,
+    "supported_isolation": [
+      "private"
+    ],
+    "flavor_class": "",
+    "supportedOperatingSystems": {
+      "kubernetes": [
+        {
+          "name": "UBUNTU_24_64",
+          "isDefault": true,
+          "isDeprecated": false
+        }
+      ],
+      "openshift": [
+        {
+          "name": "RHCOS",
+          "isDefault": true,
+          "isDeprecated": false
+        }
+      ]
+    },
+    "architecture": "x86-64",
+    "tags": [
+      "memory",
+      "openshift-vs"
+    ]
+  }
+]

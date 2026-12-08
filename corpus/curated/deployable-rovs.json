@@ -1,0 +1,106 @@
+[
+  {
+    "id": "rovs:cluster",
+    "title": "Red Hat OpenShift Virtualization Service (ROVS) cluster",
+    "summary": "A managed OpenShift cluster on bare metal workers, made to run virtual machines, built on a VPC that is created first from the catalog.",
+    "when_to_use": "Use when someone wants to run virtual machines on OpenShift Virtualization on IBM Cloud, or to move VMs off VMware to a managed cluster. Needs a VPC deployment built first.",
+    "type": "deployable",
+    "tags": [
+      "rovs",
+      "openshift-virtualization",
+      "openshift",
+      "bare-metal",
+      "vpc"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**What it is.** Red Hat OpenShift Virtualization Service (ROVS) is a managed OpenShift cluster on IBM Cloud, made to run virtual machines on bare metal workers. IBM installs the virtualization add-on for you.\n\n**How the app builds it.** The cluster goes on a VPC. Build that VPC first from the catalog, then ask for the cluster and name that VPC deployment. The app then creates the cluster, waits for the workers, and turns on the storage add-on. IBM installs the virtualization add-on itself.\n\n**Regions:** us-south, us-east, ca-tor, ca-mon and eu-de.\n\n**Price.** Each bare metal worker costs an hourly server part plus the ROVS licence, charged per worker per hour (0.2965 USD on 2026-11-02). Example only, dated 2026-11-02: 3 workers of mx3.metal.16x128 come to about 14.56 USD an hour, licence included. ODF storage needs a server type with local disks, such as mx3d.metal.16x128, which costs more. The app reads the live price when it plans.\n\n**Build time.** Usually 30 to 45 minutes. It can take much longer, because bare metal is often short in a zone. If IBM cannot supply a server, the build fails and the answer is another zone or server type.\n\n**Limits.** The cluster needs at least 2 workers in each zone. ODF needs at least 3 workers in total.",
+    "references": [
+      {
+        "title": "About Red Hat OpenShift Virtualization Service",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-overview"
+      },
+      {
+        "title": "Creating a ROVS cluster",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-cluster-create"
+      },
+      {
+        "title": "Managing a ROVS cluster",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-manage"
+      }
+    ],
+    "deploys_with": "kubernetes-service",
+    "regions": [
+      "us-south",
+      "us-east",
+      "ca-tor",
+      "ca-mon",
+      "eu-de"
+    ],
+    "licence": [
+      "OpenShift Virtualization Engine licence, charged per bare metal worker per hour"
+    ],
+    "flavors": [
+      {
+        "name": "rovs",
+        "label": "ROVS cluster",
+        "version": "1",
+        "version_locator": "",
+        "inputs": [
+          {
+            "name": "vpc_deployment_id",
+            "type": "string",
+            "default": null,
+            "required": true,
+            "description": "The VPC deployment the cluster goes on. Build the VPC first from the catalog."
+          },
+          {
+            "name": "zones",
+            "type": "array",
+            "default": null,
+            "required": true,
+            "description": "A list of zone names, for example eu-de-1."
+          },
+          {
+            "name": "worker_flavor",
+            "type": "string",
+            "default": null,
+            "required": true,
+            "description": "The bare metal server type for the workers, for example mx3.metal.16x128."
+          },
+          {
+            "name": "workers_per_zone",
+            "type": "number",
+            "default": 3,
+            "required": false,
+            "description": "Workers in each zone. At least 2."
+          },
+          {
+            "name": "openshift_version",
+            "type": "string",
+            "default": "",
+            "required": false,
+            "description": "Empty means the newest version the API offers for ROVS."
+          },
+          {
+            "name": "storage",
+            "type": "string",
+            "default": "odf",
+            "required": false,
+            "description": "odf or vpc-file. ODF needs at least 3 workers in total."
+          },
+          {
+            "name": "subnets",
+            "type": "array",
+            "default": [],
+            "required": false,
+            "description": "Subnet names. Only needed when a zone has more than one subnet."
+          }
+        ]
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-11-02"
+  }
+]

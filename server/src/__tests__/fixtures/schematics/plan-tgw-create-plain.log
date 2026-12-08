@@ -1,0 +1,49 @@
+Starting plan
+Initializing the backend...
+Initializing provider plugins...
+- Using IBM-Cloud/ibm v1.84.0
+Terraform has been successfully initialized!
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # ibm_tg_gateway.this will be created
+  + resource "ibm_tg_gateway" "this" {
+      + created_at     = (known after apply)
+      + crn            = (known after apply)
+      + global         = false
+      + id             = (known after apply)
+      + location       = "eu-de"
+      + name           = "aa-dep1"
+      + resource_group = "0123456789abcdef0123456789abcdef"
+      + status         = (known after apply)
+      + tags           = [
+          + "aa-deployment:dep1",
+        ]
+    }
+
+  # ibm_tg_connection.vpc["crn:v1:bluemix:public:is:eu-de:a/3cf0f1c2d3e44a5b8c9d0e1f2a3b4c5d::vpc:r010-1111aaaa-2222-3333-4444-555566667777"] will be created
+  + resource "ibm_tg_connection" "vpc" {
+      + connection_id = (known after apply)
+      + gateway       = (known after apply)
+      + id            = (known after apply)
+      + name          = "aa-dep1-0"
+      + network_id    = "crn:v1:bluemix:public:is:eu-de:a/3cf0f1c2d3e44a5b8c9d0e1f2a3b4c5d::vpc:r010-1111aaaa-2222-3333-4444-555566667777"
+      + network_type  = "vpc"
+      + status        = (known after apply)
+    }
+
+  # ibm_tg_connection.vpc["crn:v1:bluemix:public:is:eu-de:a/3cf0f1c2d3e44a5b8c9d0e1f2a3b4c5d::vpc:r010-8888bbbb-9999-0000-1111-222233334444"] will be created
+  + resource "ibm_tg_connection" "vpc" {
+      + connection_id = (known after apply)
+      + gateway       = (known after apply)
+      + id            = (known after apply)
+      + name          = "aa-dep1-1"
+      + network_id    = "crn:v1:bluemix:public:is:eu-de:a/3cf0f1c2d3e44a5b8c9d0e1f2a3b4c5d::vpc:r010-8888bbbb-9999-0000-1111-222233334444"
+      + network_type  = "vpc"
+      + status        = (known after apply)
+    }
+
+Plan: 3 to add, 0 to change, 0 to destroy.

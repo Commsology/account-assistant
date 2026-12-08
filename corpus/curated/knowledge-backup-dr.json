@@ -1,0 +1,1169 @@
+[
+  {
+    "id": "kb:backup-dr:backup-options-on-ibm-cloud",
+    "title": "Which backup option to use on IBM Cloud",
+    "summary": "IBM Cloud has several things called backup. They are different products with different consistency and scope. Pick by workload and by what you need to restore.",
+    "when_to_use": "Questions such as: should I use Backup for VPC, IBM Cloud Backup and Recovery, Veeam or Cohesity; why does a database restore from VPC backup not start cleanly.",
+    "type": "doc",
+    "tags": [
+      "backup",
+      "vpc",
+      "brs",
+      "veeam",
+      "cohesity"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Say which product you mean. Four names get mixed up:\n\n- **Backup for VPC** (also called the VPC backup service or backup policies). It takes scheduled snapshots of tagged block volumes or file shares. Snapshots are crash-consistent. Use it for whole-volume protection and quick rollback inside IBM Cloud.\n- **IBM Cloud Backup and Recovery** (BRS, service name `backup-recovery`). An IBM-managed, agent-based service. It is application-aware for databases and files, and uses a connector. Use it when you need file-level or database-level restore.\n- **Veeam Backup & Replication**. Not an IBM catalog service. You run the backup server yourself, on Windows or as Veeam's Linux-based software appliance. You choose the repository, for example a file share, Object Storage or a hardened Linux repository.\n- **Cohesity or IBM Storage Defender Data Protect**. Self-managed software that you license and run on bare metal with KVM or on VMware. See the separate entries.\n\nCatches:\n- Do not expect Backup for VPC to give a consistent database restore. Do not expect Backup and Recovery to image a whole volume.\n- Only user tags put a volume in a backup policy. An access tag does not.\n- IBM's comparison chart for the backup options has lost its tick marks in the published page. Do not rely on it. Read the individual pages.\n\nThis entry owns the choice between products. For policy and tag rules see \"Set up Backup for VPC policies that actually back up your volumes\"; for job timing and deletion behaviour see \"Backup for VPC jobs: start time, naming and what a deletion keeps\".\n\nRule of thumb: crash-consistent whole-volume rollback means Backup for VPC. Application-consistent restore, with the vendor managing the platform, means Backup and Recovery. Existing Veeam or Cohesity skills and a need for one backup tool across on-premises and cloud means the self-managed products.",
+    "references": [
+      {
+        "title": "About Backup for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-backup-service-about"
+      },
+      {
+        "title": "About IBM Cloud Backup and Recovery",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-about-baas"
+      },
+      {
+        "title": "Backing up and restoring with Veeam on VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-using-veeam-backup-replication-software#backing-up-restoring-veeam-backup"
+      },
+      {
+        "title": "Veeam backup server system requirements",
+        "url": "https://helpcenter.veeam.com/docs/vbr/userguide/system_requirements_backup_server.html"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:backup-for-vpc-policies",
+    "title": "Set up Backup for VPC policies that actually back up your volumes",
+    "summary": "How backup policies select volumes and shares, what they guarantee, and the traps that make a policy silently skip a resource.",
+    "when_to_use": "Questions about scheduling snapshots of VPC volumes or file shares, why a volume is not in the policy, or what a restore gives you.",
+    "type": "practice",
+    "tags": [
+      "backup",
+      "vpc",
+      "snapshots",
+      "policy"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "A backup policy selects resources by **user tag**, then creates snapshots on a schedule (plans). Tag the volume, share or instance boot volume with the tag the policy matches, and check the job list after the first run.\n\nDesign rules:\n- Use user tags only. An access tag does not add a volume to a policy.\n- Give the backup service its authorization first. If you limited that authorization to chosen resources, newly tagged resources can be skipped without an error.\n- Treat the result as **crash-consistent**. For databases, quiesce or dump first, or use an application-aware product.\n- Keep more than one plan: a short-retention frequent plan and a longer-retention daily one.\n- For region loss, add a cross-region copy to the plan. A copy of a snapshot encrypted with your own key needs a key in the target region.\n- Use one storage generation per workload. Snapshots from the first-generation block profiles and the second-generation `sdp` profile cannot be mixed in one consistency group.\n\nCatches:\n- File share backup is tied to the share. The documentation contradicts itself on whether backups survive deletion of a share that has no replica. Do not rely on it.\n- New file shares should use security-group access mode. The older VPC access mode is deprecated and has no backup snapshots.\n- Snapshot counts per region are capped. Check the current limits before you design a high-frequency schedule.\n\nCheck after setup: list backup jobs and confirm each tagged resource has a recent successful snapshot.\n\n```\nibmcloud is backup-policy-jobs <policy-id>\n```",
+    "references": [
+      {
+        "title": "About Backup for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-backup-service-about"
+      },
+      {
+        "title": "Viewing backup jobs",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-backup-view-policy-jobs#backup-jobs-status"
+      },
+      {
+        "title": "Restoring from a backup",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-baas-vpc-restore"
+      },
+      {
+        "title": "About Block Storage snapshots",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-snapshots-vpc-about"
+      },
+      {
+        "title": "Remote region copies of snapshots",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-snapshots-vpc-remote-copy"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Counts and limits change. Check the current VPC limits page."
+    ]
+  },
+  {
+    "id": "kb:backup-dr:brs-what-it-is",
+    "title": "IBM Cloud Backup and Recovery: what it is and how it is built",
+    "summary": "IBM Cloud Backup and Recovery is an IBM-managed, agent-based backup service built on Cohesity technology. This entry names its parts and its naming traps.",
+    "when_to_use": "Questions on what BRS or Backup and Recovery is, how to start, what a connector is, and why docs use several names.",
+    "type": "doc",
+    "tags": [
+      "brs",
+      "backup-recovery",
+      "cohesity",
+      "connector"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "IBM Cloud Backup and Recovery is a regional service. You create an instance in a region and resource group, sign in through IBM Cloud IAM, and use a dashboard that is the Cohesity console under an IBM name. It has one paid plan, billed per GB-hour. The plan cannot be changed after creation.\n\nNames you will meet: Backup and Recovery (catalog), `backup-recovery` (IAM, CLI, Terraform, endpoints), BRS (IBM docs and Terraform module names), baas (file names and an older CLI plug-in), Data Source Connector (IBM's name for the connector). You may also see BARS. That is not a public IBM name.\n\nHow it is built:\n- **Connector**: a VM (a VSI built from an IBM catalog image on VPC, or an OVA on VMware) or a Helm chart in an IKS or ROKS cluster. It talks to the service and to your sources.\n- **Connector Agent**: a smaller agent on the source host that talks straight to the service, with no connector VM. It reached general availability in all regions in mid-2026.\n- **Agents**: installed on hosts for files, SQL Server and other workloads, then registered by address.\n- Automation: IBM Cloud CLI plug-in, Go SDK and `ibm_backup_recovery_*` Terraform resources. The API is the Cohesity v2 API behind an IBM hostname. Every call needs the tenant identifier in a header, and the tenant value needs its trailing slash.\n\nCatches:\n- \"Unauthorized\" or \"Nothing to show\" in the API usually means a wrong tenant value or the wrong service address for the instance, not a bad token.\n- Many IBM pages are Cohesity pages with names changed. Features listed there may not exist in the IBM service. Check the IBM page for your workload.\n\nTested in September and October 2026: Linux files, Windows files and SQL Server backup and restore passed, with content compared file by file and row by row.",
+    "references": [
+      {
+        "title": "About Backup and Recovery",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-about-baas"
+      },
+      {
+        "title": "Getting started",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-getting-started-backup-recovery"
+      },
+      {
+        "title": "Creating an instance",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-instance-creation"
+      },
+      {
+        "title": "Setting up the connector",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-instance-setup"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:brs-supported-workloads",
+    "title": "What IBM Cloud Backup and Recovery can protect",
+    "summary": "A table of workloads that IBM lists for Backup and Recovery, with the places where IBM's pages disagree.",
+    "when_to_use": "Questions about whether Oracle, Db2, SAP HANA, Kubernetes or VMs are supported on VPC.",
+    "type": "doc",
+    "tags": [
+      "brs",
+      "backup-recovery",
+      "oracle",
+      "sql-server",
+      "kubernetes"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "IBM's getting-started workload table lists:\n- Files and folders (Linux and Windows): VPC servers and VMware guests.\n- Microsoft SQL Server: VPC and VMware.\n- SAP HANA: VPC and VMware, with an extra HANA connector on the host.\n- Oracle: VMware only, per the same table.\n- Db2: Linux on VPC only.\n- Kubernetes and OpenShift: IKS and ROKS on VPC or Classic, through a Helm chart.\n- OpenShift Virtualization VMs on ROKS: see the separate entry. Not generally available.\n\n\"VMware\" here means a guest running the agent. It does not mean agentless whole-VM backup through vCenter.\n\nContradictions to expect:\n- The region page says Oracle is available in every region, while the workload table says no Oracle on VPC servers and the overview says VMware only. Treat Oracle on VPC as unsupported unless IBM confirms.\n- The FAQ's list of sources leaves out SAP HANA and Db2.\n- The two IAM pages describe the Operator and Manager roles differently.\n\nTested in October 2026: Oracle on a VPC server registered and the database was found, but the first backup stuck in a cancelling state and blocked later runs. The restore was never run. Do not promise Oracle on VPC.\n\nAlways check the backup, not the status line. See \"Check restores by data\".",
+    "references": [
+      {
+        "title": "Getting started",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-getting-started-backup-recovery"
+      },
+      {
+        "title": "Service availability",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-service-availability"
+      },
+      {
+        "title": "FAQ",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-faq"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:brs-private-endpoints-and-connector-network",
+    "title": "Connect Backup and Recovery privately: endpoints and security groups",
+    "summary": "How to reach the service over private endpoints from VPC, and the security group rule that makes a healthy-looking connector fail.",
+    "when_to_use": "Questions on private access, virtual private endpoint gateways, context-based restrictions, or a connector that says registered but shows not connected.",
+    "type": "doc",
+    "tags": [
+      "brs",
+      "vpe",
+      "private-endpoint",
+      "security-group",
+      "cbr"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Use the private endpoint from VPC. Create a virtual private endpoint gateway for the service in the connector's VPC, and bind a security group to it. You can also restrict access with context-based restrictions.\n\nCatches:\n- **The endpoint gateway's own security group must allow the connector's traffic.** Ports 443 and 29991 outbound from the connector are the ones to open. If they are blocked, setup helpers can print \"registered successfully\" while the service shows the connector as not connected.\n- A new security group allows nothing outbound. The connector also needs DNS and time sync, and matching rules on any stateless network ACL. A connector can show \"registered\" while a security group blocks its ports.\n- The IBM migration tool finds an existing private endpoint by name only. A VPC that already has one for the service can return an HTTP 409 conflict.\n- A tenant value without its trailing slash, or a service address that names another instance, gives \"unauthorized\" that looks like a token fault.\n- The Linux Connector Agent did not start by itself after a host reboot in testing. Backups then waited with zero bytes and no alert. Enable the service at boot and test a reboot.\n- A stuck run and a short agent outage raised no alert in testing. A failed restore did. Add your own check on bytes backed up.\n\nTested in October 2026: calls over the private endpoint passed once the endpoint had its own security group.\n\nCheck: from the connector, confirm name resolution of the private endpoint and an outbound TCP connection on 443 before you register anything.",
+    "references": [
+      {
+        "title": "Private endpoints",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-endpoints#private-endpoints"
+      },
+      {
+        "title": "Connecting through a virtual private endpoint",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-vpe-connection"
+      },
+      {
+        "title": "Context-based restrictions",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-cbr"
+      },
+      {
+        "title": "Troubleshooting the connector agent",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-connector-agent-setup-tutorial#connector-agent-troubleshooting"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:brs-iam-keys-datalock",
+    "title": "Backup and Recovery: access, your own keys and DataLock",
+    "summary": "How access roles, customer-managed keys and DataLock immutability work in Backup and Recovery, and what IBM leaves unclear.",
+    "when_to_use": "Questions on who can delete backups, bring-your-own-key, key rotation, or making backups immutable.",
+    "type": "doc",
+    "tags": [
+      "brs",
+      "iam",
+      "kms",
+      "datalock",
+      "immutability"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Access**: service roles are Reader (view), Writer (change groups, policies and sources, run restores, manage connectors) and Manager (also privileged actions such as changing DataLock and deleting snapshots). Give Manager to very few people. Scope access to one instance when you can.\n\n**Your own key**: set the key when you create the instance, by giving the root key of Key Protect. Create the IAM authorization first (source Backup and Recovery, target Key Protect, role Reader). IBM does not document changing the key, or adding one, later. Hyper Protect Crypto Services is offered in the overview, but its page is not in the published contents. Plan around Key Protect.\n\n**DataLock** is the immutability feature. It locks snapshots for a set period. Rules:\n- A lock can be raised but not shortened.\n- Only the Manager role can change it.\n- The vendor engine can hold archived data longer than the policy period. Read real dates before you plan clean-up.\n\nTested in October 2026: the key is bound to the instance. What happens to the data when the key is disabled was not tested.\n\nCatches:\n- Deleting a root key makes data unreadable within minutes. A deleted key can be restored for a limited time. Protect the key as much as the data.\n- The key text in IBM's pages is shared with Object Storage and refers to buckets you cannot see.",
+    "references": [
+      {
+        "title": "IAM roles for Backup and Recovery",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-iam"
+      },
+      {
+        "title": "Key Protect encryption",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-kp"
+      },
+      {
+        "title": "About DataLock",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-datalock#features_of_datalock"
+      },
+      {
+        "title": "DataLock constraints",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-data-source-connector-iks-roks-troubleshooting#data-lock-constraints"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:brs-roks-iks-and-openshift-virtualization",
+    "title": "Back up ROKS, IKS and OpenShift Virtualization VMs with Backup and Recovery",
+    "summary": "How the service protects Kubernetes and OpenShift, and why VM backup is not ready for production.",
+    "when_to_use": "Questions about backing up a ROKS or IKS cluster, or OpenShift Virtualization VMs, with IBM's service.",
+    "type": "doc",
+    "tags": [
+      "brs",
+      "roks",
+      "iks",
+      "openshift-virtualization",
+      "kubernetes"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Container backup (IKS and ROKS, VPC or Classic) is generally available. You create a data source connection from the instance dashboard (not from the Manager console), then deploy the connector with a Helm chart. Registration installs Velero and a Datamover. CSI snapshots are used if the storage supports them. Otherwise it copies file by file. Use the cluster's private endpoint where possible. For a private-only cluster, run the commands from Cloud Shell, a VPN or a bastion host.\n\n**OpenShift Virtualization VM backup is not generally available.** Both IBM VM pages describe it as for testing and proof of concept in one region only (Sydney), not for production.\n\nCatches:\n- Registration installs Velero. Removing the registration deleted all the `velero.io` custom resource definitions, including those the OADP operator owns. That broke ODF Regional DR metadata capture until the definitions were restored. Save them before you unregister a cluster that runs OADP.\n- A cluster registered to IBM's service cannot also be registered to a self-managed Cohesity cluster.\n- Upgrade Velero and Datamover by deleting them and refreshing the source. \"Edit Registration\" does not upgrade them.\n- You can restore to the same cluster or another cluster in the same region.\n\nTested in September and October 2026: VM backup passed but was slow. Full backup ran at about 53 MB per second and restore about 30 MB per second. Every backup read each disk in full. A VM backup and restore worked on test VMs. Treat these numbers as indicative only.",
+    "references": [
+      {
+        "title": "Protecting IKS and ROKS",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-data-source-connector-iks-roks"
+      },
+      {
+        "title": "Deploying the data source connector",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-deploy_data_source_connector"
+      },
+      {
+        "title": "Protecting OpenShift Virtualization VMs",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-protecting-namespace-ocpvirt-vm"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "OpenShift Virtualization VM backup is test-only and region-limited per IBM."
+    ]
+  },
+  {
+    "id": "kb:backup-dr:brs-classic-to-vpc-migration",
+    "title": "Move Classic backup protection to VPC with the IBM migration tool",
+    "summary": "What IBM's Classic-to-VPC migration tool for Backup and Recovery does, and the failures seen when using it.",
+    "when_to_use": "Questions on moving connectors and protection from Classic servers to VPC servers.",
+    "type": "doc",
+    "tags": [
+      "brs",
+      "classic",
+      "migration",
+      "connector-agent"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "The migration tool moves protection of a Classic server from a connector VM to the Connector Agent as part of a Classic-to-VPC move. Read the prerequisites page first, then run the migration script for Classic.\n\nCatches seen in testing:\n- Connectors never connect until the private endpoint's security group is fixed (ports 443 and 29991).\n- The tool finds an existing private endpoint by name only, so a VPC that already has one for the service can fail with a 409 conflict.\n- The tool cannot copy a second time. Plan one clean pass, and keep a rollback.\n- The helper VM it creates had a fixed sign-in. Change it or remove the VM after use.\n- Check that the migrated server has its first backup before you retire the Classic source.\n\nTested in October 2026: migration passed for Linux and Windows files after those fixes. Databases were not tested.",
+    "references": [
+      {
+        "title": "Migrating from Classic to VPC with the Connector Agent",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-migrate-classic-vpc-connector-agent"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:cohesity-defender-names-and-support",
+    "title": "Cohesity DataProtect and IBM Storage Defender Data Protect: how they relate",
+    "summary": "IBM Storage Defender Data Protect is Cohesity DataProtect resold under IBM. This entry gives the equivalences, the support dates and the answers people get wrong.",
+    "when_to_use": "Questions on whether Defender and Cohesity are the same, which version to run, support end dates, and how to get the images.",
+    "type": "doc",
+    "tags": [
+      "cohesity",
+      "defender",
+      "data-protect",
+      "lifecycle"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Treat IBM Storage Defender Data Protect and Cohesity DataProtect as the same software. The images are byte-identical: a 7.4.1 image downloaded from each vendor has the same checksum. Defender 2.2.1 equals DataProtect 7.4.1.\n\nDifferences that matter:\n- **Support dates follow the vendor you bought from.** IBM ended Data Protect 7.1.2 and 7.2.x support in June 2026, while Cohesity still lists 7.1 as long-term support. For Defender, IBM's dates apply. Only 7.3.x and 7.4.x are supported by IBM now.\n- **IBM Cloud Backup and Recovery is a different thing.** It is an IBM-managed service with Cohesity underneath. Do not describe it as Defender.\n- IBM's download links work from any address, including a cloud server. Only the IBM page that creates the link needs an IBM sign-in. Choose the plain HTTP method rather than Download Director, then copy the link. Cohesity's own artifact links are public. Images are about 45 GB, so pull them on a VSI in the same region as your target bucket, not on a laptop.\n- IBM's management service for Defender (Data Management Service) is the IBM instance of Cohesity's Helios console. Claim a cluster with a token from the console. On 7.3 and 7.4, try the cluster UI before the CLI flag.\n\nCatches:\n- Cohesity's own pages sometimes contradict each other, for example on OpenShift VM incremental backup and file restore. Say that they conflict instead of picking one.\n- A CLI sample tested on 7.1 shows the command shape only. Re-check it on the version you run.\n- Defender's host-side hard links bug: see \"Check restores by data\".",
+    "references": [
+      {
+        "title": "IBM Storage Defender documentation",
+        "url": "https://www.ibm.com/docs/en/storage-defender"
+      },
+      {
+        "title": "Cohesity supported software versions",
+        "url": "https://docs.cohesity.com/docs/dataprotect/7.4.1/Content/ReleaseNotes/SupportedVersions.htm"
+      },
+      {
+        "title": "Cohesity Virtual Edition",
+        "url": "https://docs.cohesity.com/docs/dataprotect/7.4.1/Content/Concepts/VirtualEdition.htm"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "checked_with": { "cli": "Cohesity CLI", "version": "7.1", "service": "Cohesity DataProtect" },
+    "retest": { "on_version_change": true }
+  },
+  {
+    "id": "kb:backup-dr:cohesity-cluster-on-ibm-cloud",
+    "title": "Can I run a Cohesity or Defender cluster on IBM Cloud?",
+    "summary": "A self-managed cluster is supported on VPC bare metal with KVM or on VMware, and not on VPC virtual servers.",
+    "when_to_use": "Questions on where Cohesity DataProtect or Defender Data Protect can run on IBM Cloud, and what happens on a VSI.",
+    "type": "doc",
+    "tags": [
+      "cohesity",
+      "defender",
+      "vpc",
+      "bare-metal",
+      "vmware"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Do not propose a cluster on VPC virtual servers.** Cohesity publishes Cloud Edition only for AWS, Azure, GCP and OCI. There is no IBM Cloud image and no IBM Cloud deployable architecture for Data Protect.\n\nSupported ways to host a cluster on IBM Cloud:\n1. **Virtual Edition on RHEL KVM, on a VPC bare metal server.** Single node (ROBO) or three nodes.\n2. **Virtual Edition on VMware**: VCF on Classic, VCF on VPC, or vCenter Server.\n3. Virtual Edition on OpenShift Virtualization is new in 7.4.1. Cohesity qualifies it. IBM ships no image for it and states nothing on ROVS. Treat it as \"check with the vendor\".\n\nCatches:\n- A multi-node cluster expects floating virtual IPs and multicast name discovery. VPC provides neither natively. Cohesity's own virtual IPs received no traffic on VPC in testing. Use a VPC load balancer for one shared address.\n- Losing one node of three left data safe but the API unavailable for about five minutes and NFS for eight to ten minutes.\n\nUnsupported but possible: Cohesity's OCI image, imported as a VPC custom image, booted on a VSI and formed a single-node cluster, but only through the Cloud Edition REST call. Do not present this as supported to a customer.\n\nTested in September and October 2026 on 7.4.1: single-node ROBO on VPC bare metal with KVM passed. Single-node Virtual Edition on OpenShift Virtualization passed. VSI-based clusters worked in the lab and are unsupported.",
+    "references": [
+      {
+        "title": "Cohesity Cloud Edition",
+        "url": "https://docs.cohesity.com/docs/dataprotect/7.4.1/Content/Doc/ngce.htm"
+      },
+      {
+        "title": "Cohesity Virtual Edition",
+        "url": "https://docs.cohesity.com/docs/dataprotect/7.4.1/Content/Concepts/VirtualEdition.htm"
+      },
+      {
+        "title": "About bare metal servers for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-bare-metal-servers"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "VSI-based clusters are not supported by Cohesity or IBM."
+    ]
+  },
+  {
+    "id": "kb:backup-dr:cohesity-ve-on-kvm-vpc-bare-metal",
+    "title": "Install a single-node Cohesity Virtual Edition on a VPC bare metal server",
+    "summary": "Steps and traps for a single-node ROBO cluster on RHEL KVM, hosted on VPC bare metal.",
+    "when_to_use": "Questions on building a Cohesity or Defender lab or small cluster on IBM Cloud bare metal.",
+    "type": "doc",
+    "tags": [
+      "cohesity",
+      "defender",
+      "kvm",
+      "bare-metal",
+      "vpc"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Host a single-node Virtual Edition (ROBO) as a KVM guest on a VPC bare metal server running RHEL. This is a supported layout.\n\nSteps:\n1. Provision a bare metal server and install RHEL with libvirt, `qemu-img`, `virt-install`, `virsh`, `bc` and `rsync`.\n2. Download the Virtual Edition KVM image for your version (7.4.1 as the baseline). Do this from a cloud server.\n3. Size the guest: small is 4 vCPU and 32 GB, with a 500 GB metadata disk and a 1 TB data disk at minimum. Metadata must be smaller than data.\n4. Run the vendor's `kvm_install.sh` as root, then create the cluster with the CLI `cluster virtual-robo-create`. Leave out the virtual IP for one node. The apps subnet must be an unused private range that clashes with nothing routed.\n5. Use `cluster status` to confirm all services run.\n\nCatches:\n- **VPC drops frames from a MAC address it did not assign.** The script starts the guest at once with a random MAC. Edit a local copy so the guest uses the MAC of a VPC virtual network interface you created, before you run it.\n- The script uses macvtap in bridge mode. VNC listens on the host interface address. With no host address there, use `virsh console`.\n- Thin-provisioned disks grow to full size and never shrink.\n- A fast storage profile matters. A slow volume tier capped restores at about 50 MB per second. Raising the profile on an attached volume took about a minute.\n- A single node has no fault tolerance for metadata.\n\nTested in September and October 2026 on 7.4.1: install, Linux files, Windows files, SQL Server, Oracle (after `rpcbind` was started on the Oracle host), restore to another server, host reboot and upgrade from 7.3.2 to 7.4.1 all passed. The upgrade took 15 minutes, with the single node unreachable for about nine minutes, though the package says no downtime.",
+    "references": [
+      {
+        "title": "Cohesity Virtual Edition",
+        "url": "https://docs.cohesity.com/docs/dataprotect/7.4.1/Content/Concepts/VirtualEdition.htm"
+      },
+      {
+        "title": "Initial Virtual Edition cluster setup",
+        "url": "https://docs.cohesity.com/docs/dataprotect/7.4.1/Content/Setup/VirtualEdition/InitialVEClusterSetup.htm"
+      },
+      {
+        "title": "About bare metal servers for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-bare-metal-servers"
+      },
+      {
+        "title": "About virtual network interfaces",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vni-about"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:defender-archive-to-cos-with-object-lock",
+    "title": "Archive Cohesity or Defender backups to IBM Object Storage with object lock",
+    "summary": "Which storage type to register, how locks behave, and why lock periods come out longer than the policy.",
+    "when_to_use": "Questions on using IBM Cloud Object Storage as an external or archive target with a lock for Cohesity or Defender.",
+    "type": "doc",
+    "tags": [
+      "cohesity",
+      "defender",
+      "cos",
+      "object-lock",
+      "archive"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Register the bucket as \"S3 Compatible\", with HMAC keys, and turn on object lock in the target.** The native \"IBM Cloud\" storage type uses IAM, and with object lock enabled it still reported itself as not WORM-capable in testing. The S3-compatible type reported WORM-capable.\n\nRules:\n- Use incremental-forever archive, and give the bucket **no default retention period**. Cohesity sets locks itself. A default retention on the bucket conflicts with it.\n- Register targets through the API using the models of the SDK `7.3` branch.\n- Use compliance mode for a cyber vault. Governance mode can be bypassed by a privileged key. Compliance mode cannot.\n- Start archive runs with the v1 `protectionJobs/run` call and explicit archive targets. The v2 run call silently skipped the archive.\n- If Cohesity manages the encryption keys, no other cluster can read the archive.\n- The listing call for external targets with no parameters returns null. Pass identifiers.\n\nCatches:\n- Locks come out longer than the policy. A one-day policy produced locks of 6 to 28 days on data chunks, and one run locked 18 days. Only metadata follows the retention. Read the real dates from Object Storage before planning clean-up. Compliance mode refused early delete even with the bypass header.\n- Restores prefer the local copy. Delete the local snapshot to test a true restore from Object Storage.\n- IBM's deployable architecture for a COS cyber vault enables object lock with a one-year default retention. That conflicts with the rule above. Check before you use it.\n\nTested in September and October 2026 on 7.4.1.",
+    "references": [
+      {
+        "title": "Immutable Object Storage",
+        "url": "https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-immutable"
+      },
+      {
+        "title": "Using HMAC credentials",
+        "url": "https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-uhc-hmac-credentials-main"
+      },
+      {
+        "title": "Object Storage deployable architecture for Defender",
+        "url": "https://github.com/terraform-ibm-modules/terraform-ibm-cos-storage-defender"
+      },
+      {
+        "title": "Cohesity Virtual Edition",
+        "url": "https://docs.cohesity.com/docs/dataprotect/7.4.1/Content/Concepts/VirtualEdition.htm"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:ibm-cloud-cyber-vault-beta",
+    "title": "IBM Cloud Cyber Vault: what it is and its beta status",
+    "summary": "The Cyber Vault is an IBM-managed, locked Object Storage bucket for backup copies. It is a beta with no SLA and is not for production.",
+    "when_to_use": "Questions on IBM's cyber vault, how it is built, whether to use it for production, and what to know before you create one.",
+    "type": "doc",
+    "tags": [
+      "cyber-vault",
+      "cos",
+      "defender",
+      "immutability",
+      "beta"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "IBM Cloud Cyber Vault is an IBM-managed, S3-compatible vault built on Object Storage. IBM states it is in **Beta**: no warranties, no SLA, no support, and not for production workloads. Request onboarding for your account before you create a vault.\n\nWhat a vault gives you (IBM's description):\n- **Compliance-mode Object Lock.** Every object is locked until its retention ends, and nobody, including an administrator, can shorten that. The default retention is set at creation (0 to 3,650 days). A value of 0 lets the backup software set retention per object.\n- **Encryption** at rest, with keys that IBM creates and rotates.\n- **Two scoped HMAC credential pairs**, one for writing and one for reading.\n- **Optional write window.** Writes are rejected outside a daily time window.\n- **Context-based restrictions.** Network isolation is required at creation, and only private and direct endpoints exist. No public endpoint is exposed.\n\nCatches:\n- Vault configuration cannot be changed after creation. Review every setting first.\n- A vault that still holds locked objects cannot be deleted, so plan the retention you can live with.\n- The beta is limited to one region (Dallas) and needs an Object Storage Standard plan instance there.\n- Creation is asynchronous. Poll until the status is active.\n\nUse it as a pre-production preview. For the design properties to look for in any vault, see \"Design a cyber vault: the properties that matter\".",
+    "references": [
+      {
+        "title": "Cyber Vault overview",
+        "url": "https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-cyber-vault-overview"
+      },
+      {
+        "title": "Onboarding to the Cyber Vault Beta program",
+        "url": "https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-cyber-vault-onboarding"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Beta. IBM states there are no warranties, no SLA and no support, and it is not for production use."
+    ]
+  },
+  {
+    "id": "kb:backup-dr:cyber-vault-design-principles",
+    "title": "Design a cyber vault: the properties that matter",
+    "summary": "A cyber vault is a separate, locked copy of backups that survives an attacker with valid credentials. These are the properties to design for.",
+    "when_to_use": "Questions on what makes a backup copy a cyber vault, logical air gap, and how to compare vault products.",
+    "type": "practice",
+    "tags": [
+      "cyber-vault",
+      "ransomware",
+      "immutability",
+      "air-gap"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "A cyber vault must survive three failures: backups deleted by someone with admin rights, backups that faithfully store already infected data, and recovery that was never tested. Locking solves the first, scanning the second, and a timed restore in a clean room the third.\n\nDesign rules:\n- **Separate account and identity.** Put the vault in a different cloud account with its own sign-ins. A hacker in production must not hold a key to it.\n- **Compliance-mode lock.** Nobody can shorten it, not even an admin. Governance locks can be bypassed.\n- **Pull or window, not open push.** Prefer a vault that starts the copy, or opens only in planned windows. Production should never hold wide trust into the vault.\n- **Keep keys apart.** Use a key service in the vault account. A vendor-held key can limit who can read data.\n- **Control plane in the blast radius.** If an attacker takes the backup manager, they control everything beneath it. The vault must keep its copy even then.\n- **Two-person approval** for a risky action, where the product allows it.\n- **Prove recovery.** Scanning and a clean-room restore are covered in \"Prove recovery after ransomware: scan, clean room and a timed drill\".\n- Set a lock length you can live with. You cannot delete locked data until the lock ends.\n\n\"Logical air gap\" means connected but separated by account and rules. A physical air gap means no cable. Be clear about which you offer.\n\nProduct examples differ in who runs the vault. Cohesity FortKnox is vendor-run. Several others are built and run by you from a reference design.",
+    "references": [
+      {
+        "title": "About Object Storage Cyber Vault",
+        "url": "https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-cyber-vault-overview#cyber-vault-what-is"
+      },
+      {
+        "title": "Secure data vault overview",
+        "url": "https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-secure-data-vault-backup#secure-vault-overview"
+      },
+      {
+        "title": "Immutable Object Storage",
+        "url": "https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-immutable"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:verified-cyber-recovery-clean-room",
+    "title": "Prove recovery after ransomware: scan, clean room and a timed drill",
+    "summary": "A reference pattern for backups, a locked vault, scanning and a clean-room restore, with a timed test. It is a design, not a tested product.",
+    "when_to_use": "Questions on cyber recovery architecture, clean room design, and how to give auditors evidence of recovery.",
+    "type": "practice",
+    "tags": [
+      "cyber-recovery",
+      "clean-room",
+      "vault",
+      "veeam",
+      "defender"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Goal: show on a schedule that critical applications can be recovered after an attack, and measure how long it takes.\n\nBuilding blocks:\n1. Backup software makes and restores backups (Veeam Backup & Replication, or Defender Data Protect).\n2. A locked vault holds an immutable copy (Object Storage with compliance lock).\n3. A scanner checks backup data and finds the **last known clean** recovery point.\n4. A clean room in a **separate cloud account** hosts the restore, with no network path to production.\n5. Servers in the clean room run the recovery tools and the restored workloads.\n\nLevels of proof: the copy is safe; the copy is clean; the application starts; the business tests pass. Only the last proves the business works.\n\nDrill rules:\n- Restore directory, DNS and key services first.\n- Record each timing and result as evidence for auditors and insurers.\n- Remove the clean room after each drill so that it holds no data between tests.\n- Plan for scanner blind spots: signature scans miss new malware. Add encryption detection.\n\nStatus: this is a reference design, not a tested product. The Cyber Vault is in beta. Defender's built-in clean-room recovery covers VMware VMs through vCenter only. In a cloud, isolate with separate accounts.\n\nContainer workloads on OpenShift need a different Veeam product than the VM backup server.",
+    "references": [
+      {
+        "title": "About Object Storage Cyber Vault",
+        "url": "https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-cyber-vault-overview#cyber-vault-what-is"
+      },
+      {
+        "title": "Designing resilience for VPC virtual servers",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-vpc-resiliency-design"
+      },
+      {
+        "title": "Veeam on VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-using-veeam-backup-replication-software#backing-up-restoring-veeam-backup"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Design only. The Cyber Vault it relies on is a closed beta."
+    ]
+  },
+  {
+    "id": "kb:backup-dr:check-restores-by-data",
+    "title": "Check restores by the data, not the job status",
+    "summary": "Several backup products report success when data is wrong. Verify a restore by comparing content.",
+    "when_to_use": "Questions on testing restores, silent backup failures and what to verify after a backup test.",
+    "type": "practice",
+    "tags": [
+      "backup",
+      "restore",
+      "verification",
+      "cohesity",
+      "brs"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Do not accept \"Succeeded\" as proof. Compare restored content with the source: file counts and checksums for files, row counts for databases, and a boot test for VMs.\n\nFailures found in testing of Cohesity-based products (Defender Data Protect, Cohesity, Backup and Recovery):\n- **File-based Linux backups lose hard-linked files.** Every hard link after the first came back as an empty file, and the restore still said \"Succeeded\". Tens of thousands of files were affected in two separate restores. A volume backup of the same data did not have this problem. If a Linux server holds hard links, check a restore file by file or use a volume backup.\n- A stopped agent gave \"SucceededWithWarning\" with one file missing and not named.\n- A protected database that was dropped and restored silently left its protection group. Add it back.\n- On Windows, the restore path is written in the product's form such as `/C/data/docs`, not `C:\\data\\docs`.\n- A restore of a database to another server needs its own check for startup, not only a row count.\n- The Linux connector did not restart after a reboot, and backups waited with no alert.\n\nPractice: after each new protection group, restore a sample to another server and compare. After each reboot, upgrade or key change, check that the next backup moved data. Alert on bytes backed up, not on status text.\n\nTested in September and October 2026 on 7.4.1 and on IBM's service.",
+    "references": [
+      {
+        "title": "Backup and Recovery alert troubleshooting",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-data-source-connector-iks-roks-troubleshooting#alert-troubleshooting"
+      },
+      {
+        "title": "Connector agent troubleshooting",
+        "url": "https://cloud.ibm.com/docs/backup-recovery?topic=backup-recovery-connector-agent-setup-tutorial#connector-agent-troubleshooting"
+      },
+      {
+        "title": "Cohesity supported versions",
+        "url": "https://docs.cohesity.com/docs/dataprotect/7.4.1/Content/ReleaseNotes/SupportedVersions.htm"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:cohesity-openshift-oadp",
+    "title": "Protect OpenShift or OpenShift Virtualization with Cohesity or Defender",
+    "summary": "Cohesity installs the Red Hat OADP operator in its own namespace when you register an OpenShift cluster. That can break clusters that already run OADP, including ODF Regional DR.",
+    "when_to_use": "Questions on backing up ROKS, ROVS or OpenShift Virtualization VMs with Cohesity or Defender, and OADP conflicts.",
+    "type": "doc",
+    "tags": [
+      "cohesity",
+      "defender",
+      "openshift",
+      "oadp",
+      "openshift-virtualization"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Never register a cluster that already runs OADP.** On OpenShift, Cohesity deploys Red Hat's OADP operator (stable-1.4 channel, OpenShift 4.17 or later) into a namespace of its own. Cohesity documents a second OADP on the cluster as not supported, and its fix is to delete the existing Velero custom resource definitions. That breaks ODF Regional DR, which uses OADP.\n\nSupport: Cohesity supports KubeVirt VM backup on OpenShift 4.17 to 4.22 depending on the release. Check the software matrix for your Data Protect version.\n\nPlan:\n- The cluster needs a service account with cluster-admin and a long-lived token.\n- Cohesity nodes reach the Kubernetes API and the worker nodes on a port range starting at 32000. The cluster reaches the Cohesity virtual addresses on TCP 3000.\n- Only user namespaces are protected.\n- Register the cluster with a host name on the Cohesity side. A cluster created with only an IP address could not protect OpenShift VMs.\n\nCatches:\n- Cohesity's OpenShift VM pages contradict each other on incremental backup, file-level restore and quiescing. Newer pages describe incremental runs and file restore through the guest agent.\n- Every backup read each disk in full in testing.\n- Restoring files into a running VM did not work in testing.\n- IBM's Backup and Recovery has the same effect when unregistered. See that entry.\n\nTested in September and October 2026 on 7.4.1: backup and restore of OpenShift VMs passed, except file restore into a running VM.",
+    "references": [
+      {
+        "title": "OpenShift Virtualization planning",
+        "url": "https://docs.cohesity.com/docs/dataprotect/7.4.1/Content/Container/rhov-plan-prepare.htm"
+      },
+      {
+        "title": "Register an OpenShift Virtualization cluster",
+        "url": "https://docs.cohesity.com/docs/dataprotect/7.4.1/Content/Container/rhov-register.htm"
+      },
+      {
+        "title": "Kubernetes protection overview",
+        "url": "https://docs.cohesity.com/docs/dataprotect/7.4.1/Content/Container/kubernetes-overview.htm"
+      },
+      {
+        "title": "Configuring ODF disaster recovery",
+        "url": "https://docs.redhat.com/en/documentation/red_hat_openshift_data_foundation/4.18/html/configuring_openshift_data_foundation_disaster_recovery_for_openshift_workloads/index"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:veeam-kubevirt-plugin-on-roks",
+    "title": "Back up OpenShift Virtualization VMs with the Veeam Plug-in for KubeVirt on IBM Cloud",
+    "summary": "Veeam Backup & Replication 13.1 protects OpenShift Virtualization VMs through the Plug-in for KubeVirt. This entry gives the layout for ROKS and the OpenShift Virtualization Service on VPC.",
+    "when_to_use": "Questions on Veeam for Red Hat OpenShift Virtualization Service or ROKS VMs, where to run the backup server, which repository to use and what to install. For what the plug-in cannot back up, see the limits entry.",
+    "type": "doc",
+    "tags": [
+      "veeam",
+      "kubevirt",
+      "openshift-virtualization",
+      "roks",
+      "vpc"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Layout:\n- A **Veeam Backup & Replication 13.1** server on a VPC virtual server in the cluster's VPC. Veeam documents both Windows-based and Linux-based (software appliance) backup servers. Confirm on the plug-in installation page which one the plug-in supports for your version.\n- The **Veeam KubeVirt Proxy** (VKP) installed in the cluster with Helm, one proxy per cluster. It runs a temporary data mover pod for each job.\n- A **repository**: an IBM Cloud VPC file share over NFS 4.1, or Object Storage. See \"Choose a Veeam repository on IBM Cloud: file share, Object Storage or hardened Linux\".\n- Install the plug-in on the backup server. Register the cluster and create jobs in the console.\n\nPrerequisites on the cluster (from Veeam's system requirements):\n- OpenShift Virtualization 4.20, 4.21 or 4.22.\n- At least one block-mode volume with a snapshot-capable CSI driver, and a VolumeSnapshotClass configured for the proxy. If there are several snapshot classes, annotate the one that matches the VM storage class.\n- A route served with a publicly trusted certificate.\n\nRegister the cluster in the console under Managed Servers, Virtualization Platforms, Red Hat OpenShift Virtualization. Enter host and port, and use the proxy's secret token as the credential.\n\nCatches:\n- **The data mover pod connects back to the backup server.** Open the Veeam data ports from the worker subnet to the backup server's security group (Veeam publishes the list on its ports page). Without them the first job fails with a connection error to the backup server.\n- The plug-in backs up VMs only. Secrets and other objects in the namespace are not included, and a restore to the original place fails if the namespace is gone.\n- Check the limits entry before you promise protection for VMs with a persistent vTPM or Filesystem-mode volumes.",
+    "references": [
+      {
+        "title": "Veeam Plug-in for KubeVirt overview",
+        "url": "https://helpcenter.veeam.com/docs/vbr/userguide/vkp_overview.html"
+      },
+      {
+        "title": "System requirements",
+        "url": "https://helpcenter.veeam.com/docs/vbr/userguide/vkp_sys_req.html"
+      },
+      {
+        "title": "Installing the KubeVirt Proxy",
+        "url": "https://helpcenter.veeam.com/docs/vbr/userguide/vkp_install_proxy.html"
+      },
+      {
+        "title": "Installing the plug-in",
+        "url": "https://helpcenter.veeam.com/docs/vbr/userguide/vkp_install_plugin.html"
+      },
+      {
+        "title": "Backing up VMs",
+        "url": "https://helpcenter.veeam.com/docs/vbr/userguide/vkp_backup.html"
+      },
+      {
+        "title": "Considerations and limitations",
+        "url": "https://helpcenter.veeam.com/docs/vbr/userguide/vkp_limitations.html"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:veeam-kubevirt-known-issues",
+    "title": "Veeam Plug-in for KubeVirt: limits and what it does not back up",
+    "summary": "The limits Veeam documents for the Plug-in for KubeVirt: what it cannot back up, storage rules and infrastructure rules.",
+    "when_to_use": "Questions on why a Veeam backup of an OpenShift Virtualization VM is refused or fails, what the plug-in does not protect, and whether a VM with a vTPM or Filesystem-mode volume can be backed up.",
+    "type": "doc",
+    "tags": [
+      "veeam",
+      "kubevirt",
+      "openshift-virtualization",
+      "troubleshooting"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Check these Veeam-documented limits before you promise a backup of a VM or a cluster (Veeam Backup & Replication 13.1).\n\n**Backup infrastructure**\n- One OpenShift Virtualization cluster connects to one backup server. One backup server can serve several clusters, with one Veeam KubeVirt Proxy per cluster.\n- The backup server reaches the proxy through HTTP-based routes. The connection needs a certificate from a trusted authority.\n- Do not delete the proxy's namespace or change its service account. The backup server then loses the cluster and you must add it again.\n- A cluster can be protected by both the plug-in and Veeam Kasten, but never protect the same VM with both.\n\n**Storage**\n- Only persistent volumes in Block mode. Filesystem mode is not supported.\n- The CSI driver must support snapshots of block-mode volumes. The proxy selects storage classes and snapshot classes by annotation.\n\n**VMs that cannot be backed up**\n- VMs with TPM or EFI persistence enabled, and VMs in UEFI mode with secure boot active.\n- VMs with shared volumes, or with PVC names longer than 128 characters.\n- Data on volumes attached as CD-ROM or with the ReadOnlyMany access mode.\n- Guest processing (application-aware backup) is not supported.\n- Attached resources such as service accounts, secrets and config maps are not backed up. A restore to the original place needs its namespace.\n- Only clusters installed with the OpenShift Virtualization operator are supported.\n\n**Restore**\n- A VM restored from another platform has its SCSI disk controllers changed to SATA. Install and enable VirtIO drivers in Windows guests and in minimal Linux guests.\n- Labels and annotations are not restored to clusters of other platforms.\n\nIf your cluster uses ODF Regional DR or OADP-based tools, check Veeam's current release notes for conflicts before you deploy.",
+    "references": [
+      {
+        "title": "Considerations and limitations",
+        "url": "https://helpcenter.veeam.com/docs/vbr/userguide/vkp_limitations.html"
+      },
+      {
+        "title": "Veeam Plug-in for KubeVirt overview",
+        "url": "https://helpcenter.veeam.com/docs/vbr/userguide/vkp_overview.html"
+      },
+      {
+        "title": "System requirements",
+        "url": "https://helpcenter.veeam.com/docs/vbr/userguide/vkp_sys_req.html"
+      },
+      {
+        "title": "Architecture",
+        "url": "https://helpcenter.veeam.com/docs/vbr/userguide/vkp_architecture.html"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Limits change with each Veeam release. Check Veeam's considerations and limitations page for your version."
+    ]
+  },
+  {
+    "id": "kb:backup-dr:veeam-repository-on-ibm-cloud",
+    "title": "Choose a Veeam repository on IBM Cloud: file share, Object Storage or hardened Linux",
+    "summary": "Options and catches for Veeam backup repositories on VPC, including immutability.",
+    "when_to_use": "Questions on where Veeam should write backups on IBM Cloud and how to make them immutable.",
+    "type": "practice",
+    "tags": [
+      "veeam",
+      "repository",
+      "cos",
+      "file-storage",
+      "immutability"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Options:\n- **VPC file share over NFS 4.1.** Create it in security-group access mode, with a mount target on a virtual network interface in the subnet, and allow TCP 2049 from the backup server's security group. Set transit encryption to none, since Veeam has its own NFS mover. Use a file share profile your region offers (for example `dp2`). It is zonal.\n- **Object Storage.** Enable versioning and object lock on the bucket, and **do not set a default retention**, because Veeam sets it. Add the bucket in Veeam as \"IBM Cloud\" under additional providers. Use the direct endpoint from a gateway server if you can.\n- **Hardened Linux repository** on a VSI with striped block volumes, XFS created with the reflink options, and a dedicated non-root user. The minimum immutability on the performance tier is 7 days. Veeam needs temporary SSH access while it adds the server.\n\nCatches:\n- A gateway server for Object Storage needs enough network bandwidth for the job count. Size it from Veeam's guidance.\n- A zonal file share is not region-resilient. Add a replica share, or copy the backups to Object Storage.\n- Veeam is not in the IBM Cloud catalog. The backup server, on Windows or as Veeam's Linux-based appliance, is yours to patch and license.",
+    "references": [
+      {
+        "title": "Backup repositories",
+        "url": "https://helpcenter.veeam.com/docs/vbr/userguide/backup_repository.html"
+      },
+      {
+        "title": "Object storage repositories",
+        "url": "https://helpcenter.veeam.com/docs/vbr/userguide/object_storage_repository.html"
+      },
+      {
+        "title": "About hardened repository",
+        "url": "https://helpcenter.veeam.com/docs/vbr/userguide/hardened_repository_about.html"
+      },
+      {
+        "title": "Ports used by Veeam",
+        "url": "https://helpcenter.veeam.com/docs/vbr/userguide/used_ports.html"
+      },
+      {
+        "title": "Immutable Object Storage",
+        "url": "https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-immutable"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:dr-patterns-hot-warm-pilot-light",
+    "title": "Hot, warm, pilot light and cold: what each DR pattern means",
+    "summary": "Definitions that keep cost and recovery time honest, and the point that the pattern does not set the data loss.",
+    "when_to_use": "Questions on what 'hot', 'warm', 'pilot light' or 'cold' mean, what each costs, and why the pattern does not set the data loss. For RPO and RTO targets and defaults, see the tier entry.",
+    "type": "practice",
+    "tags": [
+      "dr",
+      "hot",
+      "warm",
+      "pilot-light",
+      "cold",
+      "rpo",
+      "rto"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Use these definitions and state them in every proposal. Vendors use the words differently.\n\n| Pattern | In the DR site before a disaster | At failover |\n|---|---|---|\n| Hot | A full-size copy runs all the time, with current data | Seconds to minutes |\n| Warm | A smaller copy runs, or a full copy exists but is off | Scale up or power on |\n| Pilot light | Data is replicated and current, no machine exists | Machines are built and data written |\n| Cold | Only backups exist | Build and restore everything |\n\nRules:\n- **The pattern does not set the RPO.** How data is copied does. A hot target fed by a copy every hour has a one-hour RPO.\n- Cost: hot pays for full-size machines all the time. Warm pays for smaller ones. Pilot light pays only for stored data. Cold is lowest.\n- **Check that a warm target can sit off.** Some replication tools cannot power on a stopped target on your platform. If so, warm costs the same as hot. See the RackWare entry.\n- A tool's own words may differ. RackWare's manuals describe only two kinds of target: created by the tool, or built by you.\n- Choose the pattern per application, from its recovery targets. See \"Pick a disaster recovery tier from RPO, RTO and cost\" for the tiers and defaults.\n- Decide failback at design time. Many tools reuse the same copy and change what versions mean.\n- Test every pattern. See the DR testing entry.\n\nFor VPC servers, IBM's guidance covers zone and region resilience, remote snapshot copies and backup policies as building blocks for cold and warm recovery.",
+    "references": [
+      {
+        "title": "Understanding disaster recovery",
+        "url": "https://cloud.ibm.com/docs/resiliency?topic=resiliency-understanding-dr"
+      },
+      {
+        "title": "Designing resilience for VPC virtual servers",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-vpc-resiliency-design"
+      },
+      {
+        "title": "Disaster recovery for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-responsibilities-vpc#disaster-recovery"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:dr-testing-without-disturbing-production",
+    "title": "Test disaster recovery without disturbing production",
+    "summary": "Techniques for a bubble test, a test failover and isolating the DR site, measured with RackWare on ROVS and VPC.",
+    "when_to_use": "Questions on how to rehearse a DR failover, what a test failover really does, and how to hide the DR site.",
+    "type": "practice",
+    "tags": [
+      "dr",
+      "testing",
+      "bubble-test",
+      "transit-gateway",
+      "rackware"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Plan test types:\n1. **Test failover** (the tool's own). It brings up a copy while replication continues. Check what it does on your target kind. RackWare's test failover did nothing on a hot target that was already current.\n2. **Bubble test.** Boot the DR copy on an isolated network, on a snapshot or clone, while the real target is untouched. It held on a busy target and with two copies.\n3. **Isolation by routing.** Hide the DR subnet with a transit gateway prefix filter. One prefix was hidden in under a minute, while the replication manager still reached both sides.\n4. **Selective failover with host routes.** In a same-CIDR design with two VPCs, you can advertise /32 routes for chosen servers so only those answer from DR, and roll back by withdrawing them.\n\nRules:\n- Write the pass criteria first: time to boot, time to usable, data age, address, and application check.\n- Measure with realistic size. Single small servers flatter the result.\n- Record the RPO and RTO each run. Typical figures (RackWare 7.7.4 build 19, ROVS): hot with stage 2 at failover about 2 minutes; 35 GB onto an empty target about 6 minutes; 256 GB Linux whole-disk recovery 26 to 90 minutes; Windows first recovery onto an empty target about 12 minutes.\n- Test failback. A Windows failback hung for an hour until the address was set by hand.\n- Never change DR cluster networking while a DR sync runs. A test that changed it broke the live DR sync once.\n\nTested in September and October 2026.",
+    "references": [
+      {
+        "title": "Transit Gateway prefix filtering",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-about#prefix-filtering"
+      },
+      {
+        "title": "Overlapping VPC prefixes",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-overlapping-vpc-prefixes-and-classic-subnets"
+      },
+      {
+        "title": "FAQs for disaster recovery",
+        "url": "https://cloud.ibm.com/docs/resiliency?topic=resiliency-dr-faq"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:odf-regional-dr-on-openshift-virtualization",
+    "title": "ODF Regional DR for OpenShift Virtualization: build the three-cluster setup and protect VMs",
+    "summary": "A hub, a primary and a DR cluster with ODF Regional DR protect VMs by block replication. This entry covers the build traps and what blocks VM protection and failover.",
+    "when_to_use": "Questions on storage-level DR for ROKS or Red Hat OpenShift Virtualization Service VMs with ODF, ACM and Submariner, or when a DR placement stays Protected=False or a relocate hangs.",
+    "type": "doc",
+    "tags": [
+      "odf",
+      "regional-dr",
+      "acm",
+      "submariner",
+      "openshift-virtualization"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Shape: an ACM hub cluster plus a primary and a DR cluster, each with ODF, linked by Submariner and an ODF Multicluster Orchestrator mirror peer. VM disks replicate asynchronously by RBD mirroring.\n\n**Build rules and catches**\n- **Plan non-overlapping CIDRs up front.** Pod and service ranges must differ on every cluster.\n- **Submariner GlobalCIDR cannot be added later.** Enabling global networking after the broker exists breaks existing connections. Set it when you create the broker.\n- A mirror peer cannot own a DR cluster that another peer owns. Removing the owner reference briefly works around it but is fragile.\n- If you recreate the NooBaa object store, old credentials become invalid. Update the hub's secrets.\n- Do not change DR cluster networking later. That broke Submariner in a rebuild.\n- OADP-based backup products conflict. Cohesity and Backup and Recovery registration removed the Velero definitions the DR metadata relies on. See also \"Veeam Plug-in for KubeVirt: limits and what it does not back up\".\n- Pick your KMS plan early. A shared master key between primary and DR was a blocker.\n- Create clusters with at least two workers. Teardown has finalizer traps, so remove DR wiring before operators.\n\n**What blocks VM protection and failover**\n1. **Snapshot-cloned disks cannot be protected.** The Ceph CSI log says the parent image is not enabled for mirroring, and the DR placement control stays `Protected=False`. A disk imported from a registry was protected within two minutes.\n2. **At Failover and at Relocate the controller waits until you delete the VM on the cluster you are leaving.**\n3. **Protect a VM only after its first boot has settled** and the guest has run `sync`. A VM protected 3 minutes after first boot lacked first-boot files on the replica.\n4. **A stuck delete** of a DR placement control whose volume group never started can only be freed by removing finalizers by hand, which skips the controller's cleanup.\n5. **Network identity.** A protected VM keeps its pinned MAC at the other site, but the DR site's VNI has a different MAC. After failover a DHCP VM got no address. A VM with its own MAC and a static address, on a DR VNI holding the same IP in a same-range subnet, worked unchanged.\n6. **Do not trust the status.** \"Protected\" stayed true for 5 hours with no replication in one test. Read the last sync time and the Submariner tunnel state.\n\nUpdate both sites in the same window. An ODF Regional DR upgrade has its own IBM page.\n\nTested in October 2026 across two ROVS 4.21 clusters in different regions, with one protected VM per scenario.",
+    "references": [
+      {
+        "title": "Configuring ODF disaster recovery",
+        "url": "https://docs.redhat.com/en/documentation/red_hat_openshift_data_foundation/4.18/html/configuring_openshift_data_foundation_disaster_recovery_for_openshift_workloads/index"
+      },
+      {
+        "title": "Disaster recovery for ROKS",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-responsibilities_iks#disaster-recovery"
+      },
+      {
+        "title": "Deploying ODF on VPC clusters",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-deploy-odf-vpc"
+      },
+      {
+        "title": "Upgrading your ODF Regional Disaster Recovery environment",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-openshift_odf_rdr_upgrade"
+      },
+      {
+        "title": "Why is Submariner connectivity lost or gateway labels missing after an upgrade?",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-ts-odf-rdr-submariner"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Built on OpenShift 4.19 to 4.21 (VM tests on 4.21). Re-check before reuse."
+    ]
+  },
+  {
+    "id": "kb:backup-dr:rackware-read-the-job-log",
+    "title": "RackWare RMM: read the job log, because commands report success while doing nothing",
+    "summary": "A rw command that returns cleanly does not prove anything happened. Read the job log after every state-changing command.",
+    "when_to_use": "Questions on why a RackWare failover is stuck, how to check a command worked, or before filing a defect.",
+    "type": "practice",
+    "tags": [
+      "rackware",
+      "rmm",
+      "dr",
+      "troubleshooting"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "A `rw` command that returns cleanly does not prove anything happened. In RackWare RMM, several state-changing commands print success and do nothing. A failover group can sit at `Pndng FlOvr` while the work failed in the first second.\n\nAfter any state-changing command, read the log. The command prints its path:\n\n```\nJobid file: /var/log/rackware/by-jobid/<jobid>.log\n```\n\nGrep the state machine for a timeline (deploying, rebooting, syncing, preparing, end):\n\n```\ngrep -a 'SyncState change' /var/log/rackware/by-jobid/<jobid>.log\n```\n\nThe real outcome is usually an `ERROR` line from a `.cpp` source file. The state where it stopped tells you which half failed.\n\nBefore you write a defect report, rule out prerequisites and say that you did:\n- Every Windows origin needs RackWare's own SSH service installed.\n- Linux origins need the RMM's public key in `authorized_keys`, and LVM volume groups need free extents for snapshots.\n- The RMM itself needs Secure Boot off. That applies to the RMM only, not to protected machines.\n\nSkipping a documented prerequisite produces failures that look exactly like product defects. Offer causes as things to rule out, with the log line that would confirm each. Do not blame the setup before the log is read.\n\nA good report has the exact command, the verbatim output and the expected result.\n\nTested in October 2026 on RMM 7.7.4 build 19: hung failovers cleared themselves after 25 to 30 minutes, so do not wait. A direct sync that fails part way can hang and cannot be cancelled either.",
+    "references": [
+      {
+        "title": "FAQ for RackWare",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-rackware-faqs"
+      },
+      {
+        "title": "On-premises to IBM Cloud VPC migration with RMM",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-migrating-on-prem-cloud-vpc"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:rackware-cli-traps",
+    "title": "RackWare rw CLI: option placement, reserved names and state rules",
+    "summary": "Option placement, reserved names, state rules and cleanup behaviour that differ from what the help suggests.",
+    "when_to_use": "Questions on rw command errors, failover group states, profiles and what complete-failover does.",
+    "type": "doc",
+    "tags": [
+      "rackware",
+      "rmm",
+      "cli",
+      "failover-group"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Measured on RMM 7.7.4 build 19:\n\n- **Put `-j` before the command**: `rw -j host show <name>`. Not `--json` after it. Plain `rw host show` omits autoprovision settings, so a missing setting may just be hidden.\n- **`default` is a reserved word, not a profile.** `rw syncprofile show default` answers `SYNC_PROFILE_ERROR_NOT_FOUND` and nothing is wrong. A profile that really was deleted while a failover group still names it makes every failover fail in under a second while reporting success. Check every profile a group names except `default`.\n- **Option names are inconsistent.** `rw failover-group modify-host` takes `--origin`, not `--host`. `--event-script-arguments` works on `host config-stage2` and is rejected by `syncprofile create`, which documents it.\n- **A failover group must be Idle before you change its hosts**, or you get \"not in valid state for adding a host\". Run `complete-failover` first.\n- **`complete-failover` leaves the recovered machine running** and ends the failover without reverse syncs. You delete the machine. `fallback` runs reverse syncs and will disrupt the original.\n- **`failover-group add-host --image` ignored the image named**, and `image sync --target` quietly changed the source's own target. Re-read the host after changing either.\n- **A failover reads its sync profile and target from the image's old copy of the source settings.** If settings changed, it can fail silently. Re-sync first.\n- **`image delete-version` destroyed a version's data but left it listed as Complete.**\n- A DR policy schedules syncs. A failover group performs failovers. `rw drpolicy failover` does not work on a flex policy.\n- A policy-level failover hook was accepted and never ran. The host's stage 2 hook ran.\n\nAfter each of these, read the job log.",
+    "references": [
+      {
+        "title": "FAQ for RackWare",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-rackware-faqs"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:rackware-image-model-and-failback",
+    "title": "RackWare RMM model: origin, image, target, versions and failback",
+    "summary": "How RackWare copies a machine through an image, and what that means for versions, stage 1, stage 2 and failback.",
+    "when_to_use": "Questions on RackWare stages, recovery points, DR policies versus failover groups, and failback behaviour.",
+    "type": "doc",
+    "tags": [
+      "rackware",
+      "rmm",
+      "dr",
+      "image",
+      "failback"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "RackWare does not copy machine to machine by default. It goes through an **image** on the RMM's ZFS pool.\n\n- **Stage 1**: origin to image (the capture).\n- **Stage 2**: image to target (the write, also called an Assign).\n- **Version**: one point-in-time copy inside an image. These are your recovery points.\n\nA DR policy schedules syncs. A failover group performs failovers.\n\n**Failback reverses the flow.** Stage 1 goes from the recovered machine into the image, then stage 2 goes back onto the original. It reuses the same image, so the image ends up holding the recovered machine's content. Anyone treating versions as recovery points must know that.\n\nOther behaviour found on RMM 7.7.4 build 19:\n- Without LVM, RackWare silently copies the live file system for DR and records that nowhere. Use LVM, with free extents in the volume group, for consistent snapshots.\n- Application pauses (\"quiesce hooks\") run before the snapshot on manual and scheduled syncs. On Windows a pause uses VSS. A failed vital pause on Windows did not stop the sync and left an incomplete image.\n- Recovering from an image held on a second sync node works. A sync node enabled for a passthrough direct sync can be picked and then fail, stranding the target.\n- Direct Assign is meant for one-time migration, not as the DR design.\n- Snapshot restore took 17 seconds, and failback of a Pilot Light machine took 39 seconds plus under two minutes.\n- A recovery needs a restore point the target can take. A copy cannot be smaller than its source disk.\n\nCapacity: about five concurrent syncs per sync machine in testing. Licences count source servers.",
+    "references": [
+      {
+        "title": "FAQ for RackWare",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-rackware-faqs"
+      },
+      {
+        "title": "On-premises to IBM Cloud VPC migration with RMM",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-migrating-on-prem-cloud-vpc"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:rackware-how-it-writes-a-disk",
+    "title": "How RackWare writes a disk, and why that decides which DR patterns work",
+    "summary": "RackWare boots the target into a second environment to overwrite it. Which one depends on whether the target already has an OS.",
+    "when_to_use": "Questions on RackWare failure on a new platform, neoramfs, WinPE, rescue image, and why pre-built targets work when created ones fail.",
+    "type": "doc",
+    "tags": [
+      "rackware",
+      "rmm",
+      "neoramfs",
+      "winpe",
+      "dr"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "To overwrite a disk, RackWare must boot the target into something that is not the target's own OS. Three paths:\n\n| Target | Boot environment | Needs |\n|---|---|---|\n| Already runs Linux | `neoramfs`, built on the spot from the target's own kernel and installed into its `/boot` | SSH only |\n| Already runs Windows | WinPE, shipped with the product | SSH and SMB |\n| Empty, just created by RackWare | A rescue CD image uploaded into the hypervisor or cloud | The platform's image upload |\n\nThe third row is where platform problems live. If a platform's image upload is awkward, every pattern where RackWare creates the target is blocked, while pre-built targets work. The pattern that looks cheapest on paper is the one that breaks.\n\nMeasured on RMM 7.7.4 build 19 for a small RHEL 9 machine: build the environment about 6 seconds, reboot into it 6 to 7 seconds, write a small delta about 12 seconds, rebuild the initramfs and fix the bootloader about 55 seconds, reboot back about 20 seconds. Nothing is uploaded. The files `grub.cfg.rw_backup` and `/etc/default/grub.rw_backup` stay behind and show a machine was recovered onto at least once.\n\nMeasured failover: about 2 minutes with a target you built, about 5.5 minutes and more moving parts when RackWare creates it.\n\nTo tell which path ran, grep the job log for state changes. `DEPLOYING_MICROKERNEL` means neoramfs. An upload error naming an ISO means the rescue image. Nothing from the Linux timings carries over to Windows.\n\nRackWare's installation guide says the rescue ISO is needed when it autoprovisions Linux into vCenter, OCVS, OLVM or OpenShift. Check the upload path early on any new platform.",
+    "references": [
+      {
+        "title": "FAQ for RackWare",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-rackware-faqs"
+      },
+      {
+        "title": "On-premises to IBM Cloud VPC migration with RMM",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-migrating-on-prem-cloud-vpc"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:rackware-warm-target-powered-off",
+    "title": "RackWare: can a Warm target sit powered off?",
+    "summary": "Do not confirm a powered-off Warm target without a test. On RMM 7.7.4 build 19 against OpenShift Virtualization, RackWare could not start a stopped target.",
+    "when_to_use": "Questions on Warm or pilot light costs with RackWare, and whether storage-only DR targets are possible.",
+    "type": "practice",
+    "tags": [
+      "rackware",
+      "rmm",
+      "warm",
+      "pilot-light",
+      "cost",
+      "dr"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Warm is often sold as a target that sits off so the customer pays only for storage. Check this before you quote it.\n\n**On RMM 7.7.4 build 19 against OpenShift Virtualization (ROVS), RackWare did not start a stopped target.** The failover returned `No syncs were started`, never contacted the machine and left the group stuck. There is no power control for OpenShift or IBM Cloud VPC targets, even with a linked cloud account. Where that holds, Warm and Hot are the same build and differ only in sync frequency, so the saving does not exist.\n\nWorking pattern: start the switched-off machine yourself before the failover, with a runbook or automation. Then failover works.\n\nWhether it holds elsewhere is unknown, and cheap to find out. Build one target, stop it, run one failover, read the job log. Say so in the answer.\n\nRelated options:\n- A target you build yourself, which RackWare calls an Existing System, is found by its address and needs no cloud credentials. This is not the same as `--target-ap-type pre`, which still has RackWare create the machine.\n- Stage 2 onto a warm target once removed its root partition and failed to recreate it, leaving no root. Test before relying on it.\n- Keep a warm target as large as its source. Grow it with the source.\n- Pilot light onto a VPC server worked (about 10 minutes including creating the server).\n\nPilot light cost is the stored image only until a failover.",
+    "references": [
+      {
+        "title": "FAQ for RackWare",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-rackware-faqs"
+      },
+      {
+        "title": "On-premises to IBM Cloud VPC migration with RMM",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-migrating-on-prem-cloud-vpc"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Seen on one RackWare build and one platform. Test on yours."
+    ]
+  },
+  {
+    "id": "kb:backup-dr:rackware-sync-engines-rpo-and-sizing",
+    "title": "RackWare RWSync, TNG and how to measure RPO",
+    "summary": "What RackWare's two sync engines do and how to measure RPO honestly.",
+    "when_to_use": "Questions on RackWare RPO, TNG change tracking, sync period and how to size the number of RMMs.",
+    "type": "doc",
+    "tags": [
+      "rackware",
+      "rmm",
+      "rpo",
+      "tng",
+      "sizing"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**RWSync** is the default and agentless. It finds changes by scanning the filesystem. **TNG** is optional, Beta and Windows in practice. An agent records writes so a sync ships the recorded changes.\n\nTNG facts:\n- It shortens a delta sync only, never an initial one.\n- It never applies to stage 2, whatever the GUI shows.\n- It cannot beat the schedule. RackWare does not replicate continuously. RPO equals sync period plus sync duration.\n- Rebooting the source, or the tracker database being trimmed, silently turns the next TNG sync into a full one. Patching a Windows estate resets your RPO on every machine you reboot.\n\nTested in October 2026 on RMM 7.7.4 build 19: on Linux, TNG never worked. On Windows, recover from a version made without TNG, because Windows TNG images held registry hives that could not be brought up to date. A Windows source held a 5 minute sync period for 12 cycles, with and without TNG (about 3 minutes and about 1.5 minutes per sync).\n\nTo measure RPO: grow the source to a realistic size. Change a known number of megabytes. Run one stage 1 and record duration and bytes sent. Include a zero-change sync, which isolates the fixed cost (about 20 seconds on an all-LVM machine).\n\n**Sizing the number of RMMs.** Do not quote a servers-per-RMM figure from memory. Take the sizing guidance from RackWare's current planning guide, and test with the full host count syncing at once. Each RMM needs a ZFS volume sized to the used space of everything it protects.",
+    "references": [
+      {
+        "title": "FAQ for RackWare",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-rackware-faqs"
+      },
+      {
+        "title": "On-premises to IBM Cloud VPC migration with RMM",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-migrating-on-prem-cloud-vpc"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:rackware-windows-prerequisites",
+    "title": "RackWare on Windows: the SSH service, ports and install trap",
+    "summary": "Every Windows origin needs RackWare's own SSH service. Skipping it produces failures that look like product defects.",
+    "when_to_use": "Questions on adding a Windows server to RackWare, discovery errors, ports, and TNG on Windows.",
+    "type": "doc",
+    "tags": [
+      "rackware",
+      "rmm",
+      "windows",
+      "ssh",
+      "prerequisites"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Measured on RMM 7.7.4 build 19 with Windows Server 2022.\n\n**Install RackWare's SSH service (`RWSSHDService_x64.msi`, shipped on the RMM) on every Windows origin.** Against Microsoft's OpenSSH instead, discovery fails with \"does not appear to be a Windows host\".\n\nInstall trap: **run `msiexec` from `cmd.exe`, not PowerShell.** PowerShell's argument quoting mangles the long public key and returns 1639 with no log. Leave out the service account arguments entirely, so the service runs as SYSTEM:\n\n```\nmsiexec /quiet /i C:\\Windows\\Temp\\RWSSHDService_x64.msi TARGETDIR=\"C:\\Program Files\\\" PORT=\"22\" RMMSSHKEY=\"<rmm-public-key>\" /l*v C:\\Windows\\Temp\\rw-msi.log\n```\n\nOrdering trap: RackWare's service wants port 22, so Microsoft OpenSSH must stop. Do both steps in one script from the console, never over SSH, or you lock yourself out.\n\nPorts: open 22 and 445 inbound from the RMM. 445 (SMB) copies `wmi.vbs`. A fresh Windows Server blocks ping, so a healthy machine looks dead.\n\nDiscover with no user name and no sign-in secret supplied. It runs as SYSTEM, which is correct. Command:\n\n```\nrw host discover <address> -n <name> --os windows --type source --ssh-only\n```\n\n\"The agent\" means three different things: the SSH service (a prerequisite), the management framework `winutil` (copied per operation, needs SMB), and the TNG tracker (a separate installer, service `rwchangesvc`).\n\nOn generalized golden images, the answer file must be named `unattend.xml`, and `ComputerName` belongs in the `specialize` pass.\n\nA Windows recovery to an empty target crashed at first boot when the image came from TNG. Use a non-TNG version, or a filter file.",
+    "references": [
+      {
+        "title": "FAQ for RackWare",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-rackware-faqs"
+      },
+      {
+        "title": "On-premises to IBM Cloud VPC migration with RMM",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-migrating-on-prem-cloud-vpc"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:rackware-on-openshift-virtualization-network",
+    "title": "RackWare with OpenShift Virtualization: where the RMM lives and how recovered VMs get an address",
+    "summary": "Where to place the RMM relative to a ROVS or ROKS cluster, and four ways to give a recovered VM a reachable address.",
+    "when_to_use": "Questions on RackWare placement for ROVS DR, recovered VM networking, UDN, localnet and bindings.",
+    "type": "doc",
+    "tags": [
+      "rackware",
+      "rmm",
+      "openshift-virtualization",
+      "udn",
+      "networking"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Measured on RMM 7.7.4 build 19 and OpenShift Virtualization 4.21 on IBM Cloud.\n\n**Where the RMM lives.** For targets RackWare creates, put it inside the cluster, with a pod-network card. The recovered machine's only address is a pod address. Without the card the failover reports progress for 25 to 30 minutes and then gives up with no error. For targets you build, the RMM needs no pod-network card.\n\nWith two cards, add explicit routes for the pod and service ranges on the NetworkManager connection profile. A better-metric default route from DHCP steals cluster traffic. Read the ranges with `oc get network.config cluster`.\n\n**Address options for a recovered VM:**\n| Option | Cost per machine | Reachable from outside |\n|---|---|---|\n| Pod network only | none | No |\n| Localnet on a VPC subnet | one virtual network interface | Yes |\n| Secondary layer 2 behind a router pod | one interface, once | Via router |\n| Primary user-defined network plus one static route | none | Yes, via a worker |\n\nA plain secondary layer 2 network has no path out of the cluster. The primary UDN option needs a `RouteAdvertisements` object selecting it. It programs the nodes even with BGP dead. The static route in the cloud names one node, and it stayed reachable across live migration with zero packet loss.\n\nPrefer a binding without NAT (`bridge` or `l2bridge`) for recovered machines.\n\nCatches:\n- `oc delete vmi` does not restart a RackWare-created VM (runStrategy RerunOnFailure). Use `virtctl restart`.\n- A disk copy cannot be smaller than its source. The reason shows only in `oc describe dv`.\n- Reference a network by plain name, not `namespace/name`.\n- Attach virtual network interfaces with the cluster option, not a single worker. The MAC exists only after attach.\n- Worker security groups allow ICMP from anywhere but other protocols only from private ranges. A management network outside them can ping and not connect.",
+    "references": [
+      {
+        "title": "FAQ for RackWare",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-rackware-faqs"
+      },
+      {
+        "title": "Deploying OpenShift Virtualization on ROKS",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-cl-add-ons-openshift-virtualization"
+      },
+      {
+        "title": "Disaster recovery for ROKS",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-responsibilities_iks#disaster-recovery"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:backup-dr:rackware-pilot-light-on-rovs-certificate",
+    "title": "RackWare Pilot Light onto OpenShift Virtualization: the upload certificate problem",
+    "summary": "On IBM Cloud, the CDI upload proxy presents a certificate its own published authorities do not sign, which blocks RackWare-created targets.",
+    "when_to_use": "Questions on RackWare autoprovisioning onto ROVS failing, image upload certificate errors, and what to do.",
+    "type": "doc",
+    "tags": [
+      "rackware",
+      "rmm",
+      "pilot-light",
+      "rovs",
+      "cdi"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "On RMM 7.7.4 build 19 against ROKS clusters on IBM Cloud (OpenShift 4.21), the CDI upload proxy's published authority bundle (the upload proxy CA field in the CDI config status) does not include the authority behind the proxy's own certificate. Any documented-path image upload fails verification. **On an unmodified RMM that blocks every pattern where RackWare creates the target.**\n\nCheck a cluster early:\n\n```\noc get cdiconfig config -o jsonpath='{.status.uploadProxyCA}' > ca.crt\nH=$(oc get cdiconfig config -o jsonpath='{.status.uploadProxyURL}')\necho | openssl s_client -connect $H:443 -servername $H 2>/dev/null | openssl x509 -noout -subject -issuer\n```\n\nIf the issuer is not in `ca.crt`, autoprovisioning onto that cluster needs a fix from RackWare. Contact RackWare support with the output of the check and ask for a build that verifies the upload against the cluster's own authority. Do not change files on the RMM yourself. Until it is fixed, plan around pre-built targets.\n\nEven when the upload works, Pilot Light on ROVS is not simple: a machine RackWare creates always lands on the pod network, whatever network you name. So the RMM must run inside the DR cluster, and the machine needs its network card swapped after recovery. An RMM outside the cluster gives up after 25 minutes with \"Failed to find reachable IP addresses for new VM\".\n\nPilot Light onto a VPC server worked without these problems.",
+    "references": [
+      {
+        "title": "FAQ for RackWare",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-rackware-faqs"
+      },
+      {
+        "title": "On-premises to IBM Cloud VPC migration with RMM",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-migrating-on-prem-cloud-vpc"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Seen on IBM Cloud ROKS clusters with RMM 7.7.4 build 19. Re-test on other builds."
+    ]
+  },
+  {
+    "id": "kb:backup-dr:rackware-recovery-onto-vpc-servers",
+    "title": "Recover onto IBM Cloud VPC servers with RackWare: speed, volume profiles and large disks",
+    "summary": "What affects recovery time onto a VPC server, which volume profile RackWare asks for, and how to handle large disks.",
+    "when_to_use": "Questions on RackWare recovery time to VPC, sdp versus general-purpose volumes, boot disks over 250 GB, and failback from VPC.",
+    "type": "doc",
+    "tags": [
+      "rackware",
+      "rmm",
+      "vpc",
+      "sdp",
+      "storage",
+      "dr"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Measured on RMM 7.7.4 build 19 on IBM Cloud.\n\n- **RackWare asks IBM for the `sdp` volume profile for every volume it creates**, boot and data, at every size tested. No setting changes it. If your account cannot use `sdp`, autoprovisioning fails. Check with `ibmcloud is volume-profiles` in your region.\n- **Speed is limited by the disk, not the CPU.** A larger server profile with an `sdp` data disk recovered about twice as fast. A faster disk alone gained about 10%. A larger profile with a `general-purpose` disk gained nothing, and target CPU stayed at 6 to 20%. An `sdp` boot disk gained nothing, because recovery writes most data to the data disk (33 GB to data and 4 GB to boot in one test). A `general-purpose` volume capped near 3,000 IOPS.\n- Times: 35 GB onto an empty target about 6 minutes. 256 GB Linux and 134 GB Windows whole-disk recoveries took 26 to 90 minutes. A bx2-8x32 profile recovered 256 GB in about 60 minutes with a standard disk. With an `sdp` data disk a smaller test took 7.6 minutes.\n- **Large boot disks.** With only `general-purpose` available, the boot limit is 250 GB. Linux works with Convert to LVM plus Provision Disks. Windows works while used space on C: fits under about 249 GB, with Right Size plus a boot disk set by hand. At 252 GB used the copy failed at 99%. A 300 GiB Windows data disk worked, since the limit is for boot only.\n- Databases need `--in-place`.\n- Failback from a VPC server at 256 GB took about 14 minutes with no manual step, and changes made on the VPC server came back.\n- RackWare's default target name is invalid on IBM Cloud. Override it or autoprovisioning to VPC fails.\n\nTested in October 2026.",
+    "references": [
+      {
+        "title": "FAQ for RackWare",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-rackware-faqs"
+      },
+      {
+        "title": "On-premises to IBM Cloud VPC migration with RMM",
+        "url": "https://cloud.ibm.com/docs/infrastructure-hub?topic=infrastructure-hub-migrating-on-prem-cloud-vpc"
+      },
+      {
+        "title": "About Block Storage for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-storage-overview"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  }
+]

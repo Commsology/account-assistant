@@ -1,0 +1,35 @@
+ 2026/11/04 10:12:33 Terraform plan | Starting plan
+ 2026/11/04 10:12:33 Terraform plan | Initializing the backend...
+ 2026/11/04 10:12:33 Terraform plan | Initializing provider plugins...
+ 2026/11/04 10:12:33 Terraform plan | - Using IBM-Cloud/ibm v1.84.0
+ 2026/11/04 10:12:33 Terraform plan | Terraform has been successfully initialized!
+ 2026/11/04 10:12:33 Terraform plan | Terraform used the selected providers to generate the following execution
+ 2026/11/04 10:12:33 Terraform plan | plan. Resource actions are indicated with the following symbols:
+ 2026/11/04 10:12:33 Terraform plan |   + create
+ 2026/11/04 10:12:33 Terraform plan | 
+ 2026/11/04 10:12:33 Terraform plan | Terraform will perform the following actions:
+ 2026/11/04 10:12:33 Terraform plan | 
+ 2026/11/04 10:12:33 Terraform plan |   # ibm_tg_connection.vpc["crn:v1:bluemix:public:is:eu-de:a/3cf0f1c2d3e44a5b8c9d0e1f2a3b4c5d::vpc:r010-1111aaaa-2222-3333-4444-555566667777"] will be created
+ 2026/11/04 10:12:33 Terraform plan |   + resource "ibm_tg_connection" "vpc" {
+ 2026/11/04 10:12:33 Terraform plan |       + connection_id = (known after apply)
+ 2026/11/04 10:12:33 Terraform plan |       + gateway       = (known after apply)
+ 2026/11/04 10:12:33 Terraform plan |       + id            = (known after apply)
+ 2026/11/04 10:12:33 Terraform plan |       + name          = "aa-dep1-0"
+ 2026/11/04 10:12:33 Terraform plan |       + network_id    = "crn:v1:bluemix:public:is:eu-de:a/3cf0f1c2d3e44a5b8c9d0e1f2a3b4c5d::vpc:r010-1111aaaa-2222-3333-4444-555566667777"
+ 2026/11/04 10:12:33 Terraform plan |       + network_type  = "vpc"
+ 2026/11/04 10:12:33 Terraform plan |       + status        = (known after apply)
+ 2026/11/04 10:12:33 Terraform plan |     }
+ 2026/11/04 10:12:33 Terraform plan | 
+ 2026/11/04 10:12:33 Terraform plan |   # ibm_tg_connection.vpc["crn:v1:bluemix:public:is:eu-de:a/3cf0f1c2d3e44a5b8c9d0e1f2a3b4c5d::vpc:r010-8888bbbb-9999-0000-1111-222233334444"] will be created
+ 2026/11/04 10:12:33 Terraform plan |   + resource "ibm_tg_connection" "vpc" {
+ 2026/11/04 10:12:33 Terraform plan |       + connection_id = (known after apply)
+ 2026/11/04 10:12:33 Terraform plan |       + gateway       = (known after apply)
+ 2026/11/04 10:12:33 Terraform plan |       + id            = (known after apply)
+ 2026/11/04 10:12:33 Terraform plan |       + name          = "aa-dep1-1"
+ 2026/11/04 10:12:33 Terraform plan |       + network_id    = "crn:v1:bluemix:public:is:eu-de:a/3cf0f1c2d3e44a5b8c9d0e1f2a3b4c5d::vpc:r010-8888bbbb-9999-0000-1111-222233334444"
+ 2026/11/04 10:12:33 Terraform plan |       + network_type  = "vpc"
+ 2026/11/04 10:12:33 Terraform plan |       + status        = (known after apply)
+ 2026/11/04 10:12:33 Terraform plan |     }
+ 2026/11/04 10:12:33 Terraform plan | 
+ 2026/11/04 10:12:33 Terraform plan | Plan: 2 to add, 0 to change, 0 to destroy.
+ 2026/11/04 10:12:33 Terraform plan | 

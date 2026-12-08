@@ -1,0 +1,26 @@
+[
+  {
+    "name": "ibm-storage-operator",
+    "version": "1.0",
+    "healthState": "normal",
+    "healthStatus": "Addon Ready. For more info: http://ibm.biz/addon-state (H1500)"
+  },
+  {
+    "name": "openshift-data-foundation",
+    "version": "4.21.0",
+    "healthState": "normal",
+    "healthStatus": "Addon Ready. For more info: http://ibm.biz/addon-state (H1500)"
+  },
+  {
+    "name": "openshift-virtualization",
+    "version": "4.21",
+    "healthState": "normal",
+    "healthStatus": "Addon Ready. For more info: http://ibm.biz/addon-state (H1500)"
+  },
+  {
+    "name": "vpc-file-csi-driver",
+    "version": "2.0",
+    "healthState": "normal",
+    "healthStatus": "Addon Ready. For more info: http://ibm.biz/addon-state (H1500)"
+  }
+]
