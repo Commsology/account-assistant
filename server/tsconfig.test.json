@@ -1,0 +1,32 @@
+{
+  // Type-checks the server tests too (tsconfig.json leaves them out because they must not be built).
+  // The files named in "exclude" below already had type errors before plan 8 (loose mocks and
+  // optional-field accesses). They run under vitest; fix them one by one, delete the line, and keep this list shrinking.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true, "rootDir": "src" },
+  "include": ["src"],
+  "exclude": [
+    "dist",
+    "node_modules",
+    "src/__tests__/claude.test.ts",
+    "src/__tests__/client.test.ts",
+    "src/__tests__/corpus-builtin.test.ts",
+    "src/__tests__/corpus-catalog.test.ts",
+    "src/__tests__/corpus-curated.test.ts",
+    "src/__tests__/corpus-live.test.ts",
+    "src/__tests__/corpus-refarch.test.ts",
+    "src/__tests__/corpus-search.test.ts",
+    "src/__tests__/corpus-service.test.ts",
+    "src/__tests__/custom-fix.test.ts",
+    "src/__tests__/custom-plan.test.ts",
+    "src/__tests__/deploy-asbuilt.test.ts",
+    "src/__tests__/deploy-cluster-plan.test.ts",
+    "src/__tests__/deploy-comments.test.ts",
+    "src/__tests__/deploy-placement.test.ts",
+    "src/__tests__/deploy-projects.test.ts",
+    "src/__tests__/logShipper.test.ts",
+    "src/__tests__/openrouter.test.ts",
+    "src/__tests__/routes-approve-deploy.test.ts",
+    "src/__tests__/tools-corpus.test.ts"
+  ]
+}

@@ -1,0 +1,68 @@
+[
+  {
+    "id": "pattern:transit-gateway",
+    "title": "Transit Gateway joining VPCs",
+    "summary": "One Transit Gateway with a connection to each of 2 to 10 VPCs, so they can reach each other privately.",
+    "when_to_use": "Use when someone wants two or more VPCs to talk to each other over private addresses, in one region or across regions.",
+    "type": "pattern",
+    "tags": [
+      "transit-gateway",
+      "vpc",
+      "network",
+      "schematics",
+      "terraform"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**What it builds.** One IBM Cloud Transit Gateway, with one connection to each VPC you name, so the VPCs can reach each other over private addresses. The VPCs are not changed: only the gateway and its connections are new, and removing the build removes only those.\n\n**How the app builds it.** The app writes the Terraform, plans it in IBM Cloud Schematics, shows you what will be created and what price applies, and applies it only after you approve the plan.\n\n**Routing input.** The one input that sets routing is `routing`, with the value auto, local or global. `global` is a value of `routing`, not an input. (The Terraform variable named `global` is set by the app from `routing`; you never give it.)\n\n**Regions.** The gateway is created in eu-de. Local routing joins VPCs in the same region as the gateway. Global routing lets it join VPCs in other regions.\n\n**Price.** Priced per gateway, per connection, and per GB of data transfer. The app reads the current price before you approve.\n\n**Limits.** Join 2 to 10 VPCs. Address ranges of the joined VPCs must not overlap. A VPC outside the app's own resource group can be joined only if its group is on the list the owner set up for the app (the first is aa-test-rg); a VPC in any other group is refused before any design is shown.\n\n**Status.** Not yet built for real.",
+    "references": [
+      {
+        "title": "About IBM Cloud Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-about"
+      },
+      {
+        "title": "Adding a VPC connection to a Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-adding-vpc-connections"
+      }
+    ],
+    "deploys_with": "schematics",
+    "regions": [
+      "eu-de"
+    ],
+    "flavors": [
+      {
+        "name": "vpc-join",
+        "label": "Join VPCs with a Transit Gateway",
+        "version": "1",
+        "version_locator": "",
+        "inputs": [
+          {
+            "name": "name",
+            "type": "string",
+            "default": null,
+            "required": true,
+            "description": "A name for the gateway. Connections are named after it."
+          },
+          {
+            "name": "vpc_crns",
+            "type": "array",
+            "default": null,
+            "required": true,
+            "description": "The CRNs of the VPCs to join. Between 2 and 10."
+          },
+          {
+            "name": "routing",
+            "type": "string",
+            "default": "auto",
+            "required": false,
+            "description": "The routing mode: auto, local or global. Auto picks global when the VPCs are in different regions. This is the only routing input; there is no input named global."
+          }
+        ]
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-11-04",
+    "terraform_file": "terraform/transit-gateway.tf.json"
+  }
+]

@@ -1,0 +1,16 @@
+.env
+.env.*
+.git
+.gitignore
+node_modules
+.superpowers
+/docs
+/deploy
+dist
+server/dist
+**/__tests__
+audit/tests
+__pycache__
+**/__pycache__
+*.pyc
+.DS_Store

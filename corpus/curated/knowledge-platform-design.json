@@ -1,0 +1,1380 @@
+[
+  {
+    "id": "kb:platform-design:compute-profile-selection",
+    "title": "Choose a VPC virtual server profile family",
+    "summary": "A short rule set for picking a virtual server profile family, sizing floor and when to leave virtual servers for bare metal or containers.",
+    "when_to_use": "Questions such as which profile suits a database, a web tier or a batch job, or when bare metal is justified.",
+    "type": "practice",
+    "tags": [
+      "compute",
+      "vsi",
+      "profiles",
+      "sizing",
+      "design-rules"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Start with the balanced family and move away only when the workload gives a reason. Choose the smallest profile that meets sustained demand with headroom, and never recommend a production server below 2 vCPU and 4 GB.\n\n**Family rules**\n- Web and application tiers, general utility servers, dev and test: balanced (bx).\n- Production databases and in-memory work: memory-heavy (mx). Memory-bound is the usual database case.\n- CPU-bound batch, analytics and build farms: compute-heavy (cx).\n- Local NVMe (the \"d\" variants): only when the workload really needs fast ephemeral disk, such as database redo logs, temp space or a cache. It costs more, so do not apply it by default.\n- Burstable or flexible profiles: only for low-average, occasionally busy servers. Not for steady-state production databases.\n- Very large memory (SAP HANA scale) and confidential computing are separate choices. Pick them because the workload or the customer requirement says so.\n- Bare metal: only for stacking a hypervisor, a licence that needs physical cores, or specialised hardware. Containerised workloads belong on a managed Kubernetes or OpenShift cluster, not on hand-built virtual servers.\n\n**Sizing rules**\n- Classify each server first (database, web, analytics, general, dev/test, DR replica, containerised, unknown). Ask about the unknowns.\n- Boot volume: most stock images need 100 GB. Give each source data disk its own data volume rather than merging them.\n- Check the operating system and boot mode against the profile generation before you commit.\n\n**Catches**\n- Profile names, generations and vCPU options change. List profiles from the CLI or API for the target region instead of quoting them from memory.\n- The VPC API changed how vCPU counts are returned from API version 2026-09-01 (an array of supported values, not one fixed number). Scripts that read the old field break if they pin the new version.\n- A reservation discount does not apply to managed cluster worker pools (see the cost entries).",
+    "references": [
+      {
+        "title": "Designing compute for IBM Cloud VPC virtual servers",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-compute-design-overview"
+      },
+      {
+        "title": "About Bare Metal Servers for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-bare-metal-servers"
+      },
+      {
+        "title": "x86 virtual server images",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-images"
+      },
+      {
+        "title": "Updating to the 2026-09-01 version (instance profile vCPU count change)",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-2026-09-01-instance-profile-vcpu-count-change"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:rightsizing-vmware-workloads",
+    "title": "Rightsize VMware workloads: the vCPU and memory rules",
+    "summary": "How to turn a source virtual machine's configured size into a target vCPU and memory figure without copying over-provisioning.",
+    "when_to_use": "Questions about the rule for turning a source VM's vCPU and memory into a target figure, what to cut, and what to do with no utilisation data. For VPC overcommit and burstable profiles, see the VPC sizing entry in the VMware migration area.",
+    "type": "practice",
+    "tags": [
+      "compute",
+      "sizing",
+      "vmware",
+      "migration",
+      "rightsizing"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Do not copy the source specification. VMware estates are usually over-provisioned, so a like-for-like copy raises cost without improving service. Rightsize by default and turn it off only when the customer says so.\n\n**vCPU**\n- With peak utilisation data: target vCPU = source vCPU x peak utilisation, rounded up.\n- With average utilisation only: target vCPU = source vCPU x average utilisation x 2 (a headroom factor), rounded up.\n- With no data: use a planning ratio by workload class. A divisor of about 2.5 for general workloads is a reasonable planning default. It is an assumption, not an IBM figure, so state it as one.\n\n**Memory**\n- Be gentle. Servers sit closer to their allocated memory than to their allocated CPU. Use source memory x 1.1, then round up to the next profile.\n\n**Then**\n1. Round both numbers up to a real profile. If the memory forces a bigger profile, take the bigger one and say the vCPU is higher than needed.\n2. Pick the family from the workload class (see the profile-family entry).\n3. Flag licence-sensitive software (per-core database or middleware licences) for a licensing review. Fewer vCPU can lower a licence bill, and a bigger profile can raise it.\n\n**What to tell the customer**\n- Show the sizing as a table: source size, utilisation used, target profile, reason.\n- Say which numbers are measured and which are assumed.\n- Expect a compute saving against a straight copy when real utilisation data exists. Do not quote a percentage without that data.\n\n**Catches**\n- Peak data from a quiet month hides month-end or batch peaks. Ask for the busiest period.\n- A target profile with more memory than the source is correct when the memory rule says so. Explain it before the customer asks why the price rose.",
+    "references": [
+      {
+        "title": "Planning IBM Cloud VPC pre-migration design",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-premigration"
+      },
+      {
+        "title": "Designing compute for IBM Cloud VPC virtual servers",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-compute-design-overview"
+      },
+      {
+        "title": "Migration decisions for compute",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-vpc-decisions-for-compute"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:storage-type-and-profile-selection",
+    "title": "Choose block, file or object storage and the right performance profile",
+    "summary": "Which storage service fits which workload on IBM Cloud VPC, and how to pick a block profile and object storage class.",
+    "when_to_use": "Questions about block versus file versus object storage, which block profile to choose, and storage classes for backups and archives. For mapping migrated VMs to profiles, see the migration storage entry.",
+    "type": "practice",
+    "tags": [
+      "storage",
+      "block",
+      "file",
+      "cos",
+      "design-rules"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Pick the type by the access pattern**\n- One server owns the data (databases, application servers, boot disks): Block Storage for VPC. This is the default.\n- Several servers share one file system: File Storage for VPC (managed NFS). Do not run your own NFS server on a virtual server unless a feature forces it.\n- Backups, archives, logs kept beyond the hot window, media and large datasets: Cloud Object Storage. It is far cheaper per GB and built for this.\n- Stateful containers: the block CSI driver for simple cases. Add a software-defined layer such as OpenShift Data Foundation only for shared (RWX) volumes, VM live migration, or cross-cluster replication.\n\n**Pick the lowest profile that meets sustained demand**\nMatch measured IOPS, not the tier of the source array. The tiered profiles (general purpose at 3 IOPS per GB, 5 and 10 IOPS per GB tiers) and the custom profile are available in every region and are the default choice. The second-generation SSD Defined Performance profile (sdp) sets capacity, IOPS (up to 64,000 per volume) and throughput (125 to 1024 MBps) separately, and allows changes when the volume is not attached. **IBM restricts sdp to allowlisted accounts**, so check `ibmcloud is volume-profiles` in your region before you design around it. Boot volumes and low-IOPS data can sit on the lowest tier. Generation rules and snapshot behaviour are in \"VPC block storage: two generations that do not mix\".\n\n**Object storage**\n- Storage class: smart tier when access is unpredictable, standard for frequent access, vault for backups and logs, cold vault for long-term archive (90-day minimum retention, highest retrieval cost).\n- Resilience is a separate choice: cross-region for critical backups and DR copies, regional (three zones) as the default, single site only when residency forces it.\n\n**Catches**\n- Block capacity can grow but not shrink. Size with headroom, not with a guess you cannot undo.\n- Limits: one boot volume and up to 12 data volumes per instance, and 300 block volumes per account per region unless you raise the quota.\n- For databases, give data, redo and archive their own volumes.\n- Every block volume is encrypted at rest with provider-managed keys by default. Customer root keys are an option (see the key management entry).",
+    "references": [
+      {
+        "title": "About Block Storage for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-block-storage-about"
+      },
+      {
+        "title": "About IBM Cloud VPC storage services",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-storage-overview"
+      },
+      {
+        "title": "File Storage for VPC profiles",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-file-storage-profiles"
+      },
+      {
+        "title": "Understanding high availability and disaster recovery for IBM Cloud Object Storage",
+        "url": "https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-cos-ha-dr"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:network-design-rules",
+    "title": "Network design rules for an IBM Cloud VPC solution",
+    "summary": "The default topology, addressing, segmentation and connectivity choices to apply before any detailed VPC build.",
+    "when_to_use": "Questions about how many VPCs to build, how to segment tiers, security groups versus ACLs, and how to connect to on-premises. For address prefix and subnet mechanics, see the VPC layout entry.",
+    "type": "practice",
+    "tags": [
+      "network",
+      "vpc",
+      "design-rules",
+      "segmentation",
+      "connectivity"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Topology**\n- One application set in one region: a single VPC across zones.\n- Several environments or teams: separate VPCs (production, non-production, shared services, edge) joined by Transit Gateway.\n- Several accounts: the same hub-and-spoke, with cross-account Transit Gateway connections.\n- Cross-region DR: a second VPC in the paired region, joined by Transit Gateway.\n- Use Transit Gateway even for two VPCs. Peering does not scale and the extra cost is small.\n\n**Addressing**\n- Plan the whole address space first: every VPC, every DR VPC, on-premises and any partner network. A /16 per VPC and a /24 per tier per zone is a sound default, with about double the current need for growth. The prefix and subnet mechanics are in \"Lay out a VPC: address prefixes, subnets and zones\".\n\n**Segmentation**\n- Subnets by tier (edge, web, application, database, management) and by zone. Three zones for production, two for non-production.\n- Security groups are the main control: stateful, attached to the network interface, one per tier and role. Let groups reference other groups instead of address ranges so rules do not drift.\n- Network ACLs are a coarse, stateless backstop at the subnet edge. Do not build policy there.\n- Do not use the default security group for workloads. Open management ports only from the management tier.\n\n**Private by default**\n- No public gateway or floating IP unless a workload truly needs it. Put internet-facing apps behind a load balancer, and Cloud Internet Services in front of that for DDoS, WAF and caching.\n- Patch through a proxy, mirror or private path instead of giving every subnet a public gateway.\n\n**Connectivity and DNS**\n- Production hybrid links: Direct Link, dual circuits, ending in an edge VPC. Small, lab or backup paths: site-to-site VPN.\n- Plan DNS in the design: private zones, split-horizon with on-premises, and certificate names that resolve from where users sit.\n\n**Catches**\n- Order Direct Link early. A planning figure is 4 to 12 weeks, depending on the provider.\n- East-west inspection by an appliance inside one VPC is hard to run. Inspect north-south traffic at an edge VPC unless a requirement says otherwise.",
+    "references": [
+      {
+        "title": "Designing an addressing plan for a VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpc-addressing-plan-design"
+      },
+      {
+        "title": "About IBM Cloud Flow Logs for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-flow-logs"
+      },
+      {
+        "title": "Securing IBM Cloud VPC virtual servers",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-security-design-overview"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:account-structure-resource-groups-iam",
+    "title": "Structure an account: resource groups, access groups and trusted profiles",
+    "summary": "How to organise resources and access in an IBM Cloud account so permissions stay few, auditable and easy to change.",
+    "when_to_use": "Questions about resource group layout, who gets which role, access groups versus direct policies, and break-glass accounts.",
+    "type": "practice",
+    "tags": [
+      "iam",
+      "access-groups",
+      "resource-groups",
+      "account",
+      "design-rules"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Resource groups**\n- Use one resource group per project environment (for example app-dev, app-test, app-prod). Give developers wide access to the dev group and little or none to production.\n- Decide the groups before you build. A resource's group is set when it is created, and IBM's own guidance is to create groups first. Classic infrastructure is not IAM-enabled, so it cannot sit in a resource group.\n\n**Access**\n- Attach every policy to an access group, never to a person. People join groups, and membership changes are audited.\n- A workable starting set: platform admins, network engineers, compute engineers, database admins, security engineers, developers, read-only observers, auditors, and a break-glass group. Keep platform admins a small named list with MFA.\n- Break-glass: two local accounts with MFA, time-limited use, every action audited.\n- Federate the company identity provider so staff sign in with company credentials. Keep local IBM Cloud users for break-glass and outside collaborators.\n\n**Non-human identity**\n- Automation uses service IDs, one per application (not per server), each in groups scoped to least privilege.\n- Workloads running inside IBM Cloud should use trusted profiles so no long-lived key exists at all (see the workload identity entry).\n- Rotate any API key you cannot avoid, and store it in a secrets manager.\n\n**Catches**\n- Policy count grows fast when policies go to individuals. Audit fails on it first.\n- Access to tag resources and service IDs is its own permission. Plan it, or tagging jobs fail with confusing errors.",
+    "references": [
+      {
+        "title": "Best practices for organizing resources and assigning access",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-account_setup"
+      },
+      {
+        "title": "Use access groups for role-based access",
+        "url": "https://cloud.ibm.com/docs/iam?topic=iam-least-privilege#access-groups-strategy"
+      },
+      {
+        "title": "Managing IBM Cloud resource groups for your account",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-rgs"
+      },
+      {
+        "title": "Understanding security best practices for API keys",
+        "url": "https://cloud.ibm.com/docs/iam?topic=iam-manapikey#apikey-security-practices"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:workload-identity-trusted-profiles",
+    "title": "Give workloads an identity: trusted profiles before service ID keys",
+    "summary": "The order to prefer when an application on or off IBM Cloud must call IBM Cloud services.",
+    "when_to_use": "Questions about how an app, pipeline or script should authenticate, and how to avoid long-lived API keys.",
+    "type": "practice",
+    "tags": [
+      "iam",
+      "trusted-profiles",
+      "service-ids",
+      "workload-identity",
+      "api-keys"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Order of preference**\n1. **Trusted profile** for anything running inside IBM Cloud: a virtual server, a cluster workload, a Code Engine app. The workload gets short-lived credentials from its own identity, so no key is stored or rotated.\n2. **Service ID with an API key** for things outside IBM Cloud: scripts on a laptop or build server, third-party tools, legacy systems that need a static credential.\n3. **Identity federation for external workloads** (another cloud, on-premises) where the platform supports it. Treat it as a growing area and check what is supported now.\n\n**Service ID key hygiene**\n- One service ID per application, in access groups scoped to the least privilege that works.\n- Rotate on a fixed cadence (90 days is a common default), and set expiry where the platform allows it.\n- Keep the key in Secrets Manager, not in code, pipeline settings or config files.\n- Watch use through audit events.\n\n**Catches**\n- A trusted profile needs a compute resource that can prove its identity. Check the specific service (virtual server, cluster, Code Engine) supports it before you design around it.\n- Keys created for a person's own login are the wrong tool for automation. They die when the person leaves.\n- Deleting a service ID breaks everything using its keys. Search for use before you remove one.\n\n**Cluster workloads**\nMap a Kubernetes service account to a trusted profile where the cluster integration supports it. Do not mount an account-wide key into pods.",
+    "references": [
+      {
+        "title": "Managing access for apps in compute resources",
+        "url": "https://cloud.ibm.com/docs/iam?topic=iam-trustedprofile-compute-tutorial"
+      },
+      {
+        "title": "Creating and working with service IDs",
+        "url": "https://cloud.ibm.com/docs/iam?topic=iam-serviceids"
+      },
+      {
+        "title": "API key expiration",
+        "url": "https://cloud.ibm.com/docs/iam?topic=iam-manapikey#apikey-expiration"
+      },
+      {
+        "title": "Configuring a trusted profile for cluster components",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-configure-trusted-profile"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:end-user-identity-and-mfa",
+    "title": "Choose identity for application users and set an MFA rule",
+    "summary": "How to decide between IBM Cloud App ID and an existing identity provider for the users of an application, and what MFA to require.",
+    "when_to_use": "Questions about sign-in for a new application, federating a workforce directory, or which MFA method to require.",
+    "type": "practice",
+    "tags": [
+      "identity",
+      "app-id",
+      "mfa",
+      "federation",
+      "design-rules"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Keep three things apart: who manages the cloud (platform identity), how workloads authenticate (workload identity), and how an application's own users sign in (end-user identity). This entry covers the last one and the MFA rule.\n\n**End-user identity**\n- Existing company or customer identity platform in place: integrate the application with it using OIDC or SAML. Do not add a second identity store.\n- No existing service: IBM Cloud App ID is the native option. It federates workforce directories, supports social sign-in or local sign-up, and issues OIDC tokens.\n- Needs beyond App ID (complex consent, deep customer identity features): use the customer's own platform.\n\n**MFA rule**\n- Platform administrators: always.\n- Workforce users of internal applications, including dev and test: yes. A weaker rule in test teaches weaker habits.\n- Customers using self-service portals: recommended, and required for sensitive functions such as financial or health data.\n- Service identities: not applicable. They do not sign in interactively.\n- Prefer authenticator apps or hardware tokens (FIDO2) over SMS. SMS alone is a weak factor.\n\n**Tokens and sessions**\n- Access tokens short (15 to 60 minutes) with refresh tokens that can be revoked and rotated.\n- Session lifetime by sensitivity: 15 minutes for high sensitivity, about 8 hours for normal workforce use, longer only with written acceptance.\n- Logout must end the session at the identity provider, not only clear a browser cookie.\n\n**Privileged access**\nPrefer just-in-time elevation with an approver and a time limit (1 to 8 hours) over standing admin rights. Add a privileged access tool only when the customer needs session recording.",
+    "references": [
+      {
+        "title": "About App ID",
+        "url": "https://cloud.ibm.com/docs/appid?topic=appid-about"
+      },
+      {
+        "title": "Account-based MFA options",
+        "url": "https://cloud.ibm.com/docs/iam?topic=iam-legacy-mfa#account-based"
+      },
+      {
+        "title": "Best practices for organizing resources and assigning access",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-account_setup"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Check the current lifecycle status of App ID in IBM's documentation before recommending it for a new build."
+    ]
+  },
+  {
+    "id": "kb:platform-design:context-based-restrictions-design",
+    "title": "Design context-based restrictions as a second layer after IAM",
+    "summary": "When and how to apply context-based restrictions so stolen credentials cannot be used from outside approved networks.",
+    "when_to_use": "Questions about locking services to corporate or private networks, or what a regulated workload must restrict.",
+    "type": "practice",
+    "tags": [
+      "cbr",
+      "security",
+      "network-zones",
+      "iam",
+      "design-rules"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "IAM says who may act. Context-based restrictions (CBR) say from where. A valid credential used from an unapproved network is still refused. That limits the damage from a leaked key.\n\n**Where to enforce**\n- Regulated or financial-services workloads: on every service that holds sensitive data, limited to approved address ranges and private endpoints only.\n- Other production workloads: at least on key management, object storage (especially backup or vault buckets), audit routing, secrets management and anything with sensitive data.\n- Non-production: recommended, but do not enforce until the rules have been proven.\n\n**How to build it**\n1. Define network zones once (corporate egress ranges, the private IBM Cloud network, specific VPCs, specific services). Reuse them in many rules.\n2. Create each rule in report-only mode first. Read the would-be denials for a week or more.\n3. Move to enforced mode service by service, starting with the least critical.\n4. Keep one tested admin path (a named zone) so you cannot lock yourself out.\n\n**Catches**\n- Automation that runs from a build agent or from another IBM Cloud service has a source too. Add an allowed zone for it, or deployments fail after enforcement.\n- Rules cover the service endpoints you name. A public endpoint left open defeats a private-only goal, so disable it as well.\n- Deny messages often look like permission errors. Check CBR before you rewrite IAM policies.\n- Test in non-production first and write down the zones. They are easy to forget and hard to rebuild from memory.",
+    "references": [
+      {
+        "title": "Context-based restrictions CLI plug-in",
+        "url": "https://cloud.ibm.com/docs/cli?topic=cli-cbr-plugin"
+      },
+      {
+        "title": "Context-based restrictions Management API and SDK reference",
+        "url": "https://cloud.ibm.com/docs/apis/context-based-restrictions"
+      },
+      {
+        "title": "Protecting resources with context-based restrictions (Transit Gateway)",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-cbr"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:key-management-choice",
+    "title": "Choose a key management service and a rotation rule",
+    "summary": "How to choose between Key Protect and other key services, and why Hyper Protect Crypto Services is no longer a safe default.",
+    "when_to_use": "Questions about customer-managed keys, FIPS 140 levels, single-tenant HSMs, or what to use for a regulated design.",
+    "type": "practice",
+    "tags": [
+      "kms",
+      "key-protect",
+      "hpcs",
+      "encryption",
+      "security"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Default**\nUse Key Protect for customer-managed root keys. It integrates with block storage, object storage, databases and secrets management. Pick one key service per environment and use it everywhere. Mixing services works but doubles the operating work.\n\n**Single-tenant or keep-your-own-key needs**\nKey Protect Dedicated is the single-tenant option and supports keep-your-own-key. It is available in selected regions, so check the region before you design around it.\n\n**Hyper Protect Crypto Services is deprecated**\nIBM's deprecation notice says new instances cannot be created from 28 March 2026, existing premium instances are supported until late March 2027, and anything left then is deleted with its key material. IBM's page gives two different days in March 2027 (the 20th and the 28th), so treat the date as March 2027 and confirm with IBM. Older design guidance that names it for FIPS 140-2 level 4 or for financial-services requirements is out of date. Check the current requirement and the migration guides before any new design uses it, and plan a move for any existing one.\n\nFor Financial Services designs, see \"Key management for IBM Cloud Framework for Financial Services workloads\".\n\n**Rotation**\n- Rotate root keys at least yearly; quarterly if the customer policy says so.\n- Use the service's rotation policy instead of a calendar task.\n- Data encryption keys follow the service defaults. Nothing to design.\n\n**Catches**\n- Every block volume is encrypted already with provider-managed keys. Customer root keys are a choice, not a precondition for encryption.\n- Deleting a root key makes the data it protects unreadable. Restrict who can delete keys, and put the key service behind context-based restrictions.\n- A key service instance cannot be removed while keys remain in it. Plan the clean-up order (see the resource group clean-up entry).",
+    "references": [
+      {
+        "title": "About Standard and Dedicated Key Protect",
+        "url": "https://cloud.ibm.com/docs/key-protect?topic=key-protect-about"
+      },
+      {
+        "title": "Deprecation (Hyper Protect Crypto Services)",
+        "url": "https://cloud.ibm.com/docs/hs-crypto?topic=hs-crypto-deprecation"
+      },
+      {
+        "title": "Migrating from Hyper Protect Crypto Services to Key Protect Dedicated",
+        "url": "https://cloud.ibm.com/docs/key-protect?topic=key-protect-migrate-st"
+      },
+      {
+        "title": "Manually rotating keys",
+        "url": "https://cloud.ibm.com/docs/key-protect?topic=key-protect-rotate-keys"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Hyper Protect Crypto Services is deprecated; do not use it in a new design."
+    ]
+  },
+  {
+    "id": "kb:platform-design:secrets-and-certificates",
+    "title": "Handle secrets and certificates without long-lived credentials",
+    "summary": "Rules for storing, rotating and delivering secrets and TLS certificates on IBM Cloud.",
+    "when_to_use": "Questions about where passwords, API keys and certificates should live, and how to renew them.",
+    "type": "practice",
+    "tags": [
+      "secrets-manager",
+      "certificates",
+      "security",
+      "rotation",
+      "design-rules"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Use Secrets Manager as the default store. Include it in every design, because someone always needs a place for a database password.\n\n**Rules**\n- No secrets in code repositories or in plain text pipeline settings. Pipelines read from Secrets Manager with a read-only identity scoped to the secrets they need.\n- No long-lived application API keys. Use trusted profiles inside IBM Cloud and a rotating service ID key elsewhere.\n- Turn on automatic rotation wherever the secret type supports it (cloud database credentials, IBM Cloud API keys).\n- Third-party keys and integration credentials go in the same store with a named owner.\n\n**Certificates**\n- Internet-facing: public certificates ordered through the Secrets Manager integration with a public certificate authority, with automatic renewal. Renewal is the point; a manual process will lapse.\n- Internal: a private certificate authority in Secrets Manager, not a self-managed one and not one certificate generated per application.\n- Load balancers and ingress controllers should read certificates from Secrets Manager, not carry copies.\n- Every certificate name must resolve from where the client sits, including private names used over a private link.\n\n**Catches**\n- Reaching Secrets Manager privately needs the private endpoint or a VPN path. Plan it before locking down public access.\n- Rotation changes the secret, not the application using it. Test that the application rereads it.\n- Lock important secrets so they cannot be deleted by mistake, and use event notifications for expiry warnings.",
+    "references": [
+      {
+        "title": "Getting started with Secrets Manager",
+        "url": "https://cloud.ibm.com/docs/secrets-manager?topic=secrets-manager-getting-started"
+      },
+      {
+        "title": "Best practices for rotating and locking secrets",
+        "url": "https://cloud.ibm.com/docs/secrets-manager?topic=secrets-manager-best-practices-rotate-secrets"
+      },
+      {
+        "title": "Using service endpoints to privately connect to Secrets Manager",
+        "url": "https://cloud.ibm.com/docs/secrets-manager?topic=secrets-manager-service-connection"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:observability-design-rules",
+    "title": "Design logs, metrics, traces and alerts for a new solution",
+    "summary": "What to include for observability in every solution design, where to send the data, and how long to keep it.",
+    "when_to_use": "Questions about logging and monitoring choices, retention periods, forwarding to a customer tool, or alert coverage.",
+    "type": "practice",
+    "tags": [
+      "observability",
+      "logging",
+      "monitoring",
+      "alerts",
+      "design-rules"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "A design with no logs, metrics and audit is incomplete. Cost can lower the depth (retention, verbosity, resolution) but not whether observability exists.\n\n**Where the data goes**\n- Customer has no strategic platform: use IBM Cloud Logs and IBM Cloud Monitoring as the primary tools.\n- Customer has a strong existing platform and operations teams on it: keep IBM Cloud as the source and forward to their platform. Keep IBM-specific audit data in IBM tools if useful.\n- Choose one primary home per signal. Writing the same data to two systems of record causes arguments about which is right.\n\n**Signals**\n- Logs: platform logs and application logs into IBM Cloud Logs. Containers write to standard output, structured (JSON) where possible. Virtual servers need an agent.\n- Metrics: IBM Cloud Monitoring for host and service metrics. Application metrics via Prometheus-style endpoints.\n- Traces: not a day-one need for most lift-and-shift estates. Plan OpenTelemetry instrumentation so it can be added later. Use deep tracing where services are many and small.\n- Audit: see the audit entry.\n\n**Retention (starting points to confirm with the customer)**\n- Logs: 30 days searchable, then archive to object storage for 90 days to a year, then colder storage for any regulatory period. Some rules need one year online and several years total.\n- Metrics: about 15 days at full resolution, then reduced resolution for 90 days to a year.\n\n**Alerts are part of the design**\nCover infrastructure health, application health (health checks, error rate, latency), security signals (failed sign-ins, unexpected IAM changes, restriction violations), unexpected resource creation, and backup or replication failures. Route critical alerts to an on-call tool, warnings to a team channel and a ticket, information to a dashboard. Version the alert definitions with the design.\n\n**Keep cost in check**\nProduction log level at INFO, debug by exception only. Limit metric labels that have one value per user or request. Sample traces.",
+    "references": [
+      {
+        "title": "Release notes for IBM Cloud Logs",
+        "url": "https://cloud.ibm.com/docs/cloud-logs?topic=cloud-logs-logs-release-notes"
+      },
+      {
+        "title": "Getting started with IBM Cloud Monitoring",
+        "url": "https://cloud.ibm.com/docs/monitoring?topic=monitoring-getting-started"
+      },
+      {
+        "title": "IBM Cloud VPC monitoring dashboards",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-ibm-monitoring"
+      },
+      {
+        "title": "Understanding high availability and disaster recovery for IBM Cloud Logs",
+        "url": "https://cloud.ibm.com/docs/cloud-logs?topic=cloud-logs-cloud-logs-ha-dr"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "IBM has renamed its logging products more than once. Use the current service, IBM Cloud Logs, and confirm any older product name before you cite it."
+    ]
+  },
+  {
+    "id": "kb:platform-design:audit-and-flow-logs",
+    "title": "Turn on audit events and flow logs and decide how long to keep them",
+    "summary": "Minimum audit and network-logging settings for a production design, with retention and cost notes.",
+    "when_to_use": "Questions about Activity Tracker, flow logs, audit retention, or sending audit data to a SIEM.",
+    "type": "practice",
+    "tags": [
+      "audit",
+      "activity-tracker",
+      "flow-logs",
+      "retention",
+      "security"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Audit events**\n- IBM Cloud Activity Tracker Event Routing sends auditing events (in the CADF standard format) to targets you define. Configure it in every region the customer uses, plus the global events.\n- Route to an object storage bucket for long retention, to IBM Cloud Logs for search, and on to the customer's SIEM if there is one.\n- Retention comes from regulation, not from the tool. Many rules want one year online. Some financial and card-payment rules need longer. Use bucket retention (and object lock if tamper-proofing is required) for the archive.\n- Review with detection rules in the SIEM rather than by eye.\n\n**Flow logs**\n- Production VPCs: on, archived to object storage, kept per policy.\n- Non-production: switch on when troubleshooting. The cost is mostly storage and transfer into the bucket.\n- Regulated workloads: on for every VPC, always.\n- Move older logs to a cheaper storage class on a lifecycle rule.\n\n**Catches**\n- If events do not arrive at a target, check the authorisation between the audit service and that target first.\n- Put the audit bucket behind context-based restrictions and keep it in a separate resource group, ideally a separate account for the highest-risk cases, so an attacker with production admin rights cannot erase the trail.\n- Flow logs show allowed and denied traffic at the interface. They do not carry payloads.\n- Check that every region in use has a route and a target. A region with none has no routed audit trail.",
+    "references": [
+      {
+        "title": "About IBM Cloud Activity Tracker Event Routing",
+        "url": "https://cloud.ibm.com/docs/atracker?topic=atracker-about"
+      },
+      {
+        "title": "Managing targets (Activity Tracker Event Routing)",
+        "url": "https://cloud.ibm.com/docs/atracker?topic=atracker-target_v2"
+      },
+      {
+        "title": "About IBM Cloud Flow Logs for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-flow-logs"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:dr-tier-selection",
+    "title": "Pick a disaster recovery tier from RPO, RTO and cost",
+    "summary": "A four-tier scheme for matching recovery targets to topology and cost, with defaults by workload class and a test schedule.",
+    "when_to_use": "Questions about what RPO and RTO to design for, which tier fits a workload, active-active versus warm standby, and how often to test DR. For the meaning and cost of hot, warm, pilot light and cold, see the DR patterns entry.",
+    "type": "practice",
+    "tags": [
+      "dr",
+      "rpo",
+      "rto",
+      "resilience",
+      "design-rules"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Treat resilience (surviving a zone or hardware failure inside a region) and disaster recovery (recovering from outside the primary) as separate parts of the design. Resilience is how the primary is built. DR is what exists outside it.\n\n**Tiers (planning targets, agree the real numbers with the customer).** For what hot, warm, pilot light and cold mean, see \"Hot, warm, pilot light and cold: what each DR pattern means\".\n| Tier | RPO | RTO | Shape |\n|---|---|---|---|\n| 1 | 5 minutes or less | 1 hour or less | Cross-region active-active, automated failover. Highest cost. |\n| 2 | 1 hour or less | 4 hours or less | Cross-region warm standby, continuous data replication. |\n| 3 | 4 hours or less | 24 hours or less | Cross-region cold standby or backup-restore. Compute built at failover. |\n| 4 | 24 hours or less | 72 hours or less | Off-region backups only, rebuild on recovery. Lowest cost. |\n\n**Defaults when the customer states nothing**\n- Customer-facing production database or critical app: tier 2.\n- Internal production systems and stateless web tiers: tier 3 (the data tier sets the tier).\n- Analytics and batch: tier 3 or 4.\n- Dev, test, internal tools: tier 4.\n- Overall default: tier 3. Tier 1 only when the customer asks and accepts the cost. Many ask for active-active until they see the price, so revalidate.\n\n**Failover traffic**\nDecide how users reach the DR region: DNS or global load balancer failover (simple, bounded by TTL), BGP path change over Direct Link or Transit Gateway (faster, needs the network team), or application-level failover (usual for tier 1).\n\n**Testing is part of the design**\nTier 1 quarterly, tier 2 twice a year, tier 3 yearly, tier 4 restore test yearly. Runbooks are deliverables. An untested plan is a hope.\n\n**Catches**\n- Where both ends are IBM Cloud, use native replication and backup features before adding a product.\n- Data that must stay in one country can rule out cross-region copies. Fall back to multi-zone plus replicated backups and write down the remaining risk.\n- Operational DR does not protect against ransomware (see the cyber recovery entry).",
+    "references": [
+      {
+        "title": "High availability (VPC)",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-vpc#about-vpc-high-availability"
+      },
+      {
+        "title": "Best practices for backups (VPC)",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-backups-vpc-best-practices"
+      },
+      {
+        "title": "Understanding high availability and disaster recovery for IBM Cloud Object Storage",
+        "url": "https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-cos-ha-dr"
+      },
+      {
+        "title": "Understanding high availability and disaster recovery for IBM Cloud Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-ha-dr-transit-gateway"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:cyber-recovery-principles",
+    "title": "Decide when a design needs cyber recovery on top of disaster recovery",
+    "summary": "Why recovering from ransomware needs isolated, immutable, verified backups on top of normal DR, and what the building blocks are.",
+    "when_to_use": "Questions about whether to include ransomware recovery in a design, how it differs from DR, and what to tell a regulated customer. For the vault properties and the clean-room drill, see the two backup entries named in the body.",
+    "type": "practice",
+    "tags": [
+      "cyber-recovery",
+      "immutability",
+      "backup",
+      "dr",
+      "security"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Operational DR assumes the primary is healthy but unavailable. Cyber recovery assumes the primary may be compromised, including the DR copy. The goals differ: isolation, immutability and proof of a clean restore point come before speed.\n\n**Building blocks**\nIsolated account, immutable storage, restricted access, a clean-room restore and verified clean recovery points. The properties to design for are in \"Design a cyber vault: the properties that matter\". The scan, clean-room restore and timed drill are in \"Prove recovery after ransomware: scan, clean room and a timed drill\".\n\n**When to include it**\n- Always offer it. Include it by default for tier 1 and tier 2 workloads, and for any regulated customer. Mark it as an open question if the customer declines.\n- Regulations such as the EU digital operational resilience rules and similar US guidance increasingly expect a tested ability to recover from a destructive event.\n\n**Catches**\n- The vault is only as isolated as its weakest path. A shared administrator or a shared key service undoes the separation.\n- Immutability protects retention windows, so size the bucket and the cost for the full window.\n- Test a restore from the vault into the clean room at least yearly. A backup that has never been restored is unproven.\n- Backup product choice is separate from this design. The same principles apply to any backup tool that can write to immutable storage.",
+    "references": [
+      {
+        "title": "Understanding high availability and disaster recovery for IBM Cloud Object Storage",
+        "url": "https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-cos-ha-dr"
+      },
+      {
+        "title": "Best practices for backups (VPC)",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-backups-vpc-best-practices"
+      },
+      {
+        "title": "Context-based restrictions CLI plug-in",
+        "url": "https://cloud.ibm.com/docs/cli?topic=cli-cbr-plugin"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:region-pairs-and-data-residency",
+    "title": "Choose regions and a DR region that respect data residency",
+    "summary": "How data residency drives the choice of primary region, DR region, object storage placement and service availability.",
+    "when_to_use": "Questions about which region to use, which region pairs with it for DR, and what residency rules change.",
+    "type": "practice",
+    "tags": [
+      "regions",
+      "data-residency",
+      "dr",
+      "compliance",
+      "design-rules"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Ask for residency rules before choosing any region. They set the region, the DR pair, where backups may live and which services are usable.\n\n**Typical pairings (confirm against the customer's rule)**\n- UK: primary London, DR Frankfurt. Check whether the customer accepts EU, non-UK storage.\n- Continental EU: primary Frankfurt, DR Madrid or London, depending on residency.\n- US: US East and US South pair with each other.\n- Japan and Asia-Pacific: Tokyo with Osaka (inside Japan), or Sydney if data may leave Japan.\n\n**What residency changes**\n- **Region choice.** No workload outside the permitted area.\n- **DR.** Replicate only inside the permitted area. If nothing else is allowed, use several zones in one region plus backups replicated across zones, and record the residual risk: a regional event means a slow restore from backup.\n- **Object storage.** Cross-region resilience copies data across a geography. Regional or single-site may be the only allowed choice.\n- **Service availability.** Not every service runs in every region. Check each service's locations before you commit.\n- **Support and operations.** Staff access and telemetry destinations can also count as data movement for some rules.\n\n**Catches**\n- A DR pair that looks sensible on a map can break a rule. Confirm the pair in writing.\n- Global services (identity, billing, some routing) are not tied to one region. State which parts are global.\n- Keep the address plan non-overlapping across the primary and DR VPCs before any link between them.",
+    "references": [
+      {
+        "title": "High availability (VPC)",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-vpc#about-vpc-high-availability"
+      },
+      {
+        "title": "Understanding high availability and disaster recovery for IBM Cloud Object Storage",
+        "url": "https://cloud.ibm.com/docs/cloud-object-storage?topic=cloud-object-storage-cos-ha-dr"
+      },
+      {
+        "title": "Designing an addressing plan for a VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-vpc-addressing-plan-design"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:compliance-requirements-to-controls",
+    "title": "Turn compliance requirements into IBM Cloud controls",
+    "summary": "A method for mapping named frameworks (financial-services framework, CIS benchmark, ISO 27001, SOC 2, PCI DSS, HIPAA) to concrete design choices and open gaps.",
+    "when_to_use": "Questions about what a compliance requirement means for a design, or how to handle a requirement the platform cannot meet.",
+    "type": "practice",
+    "tags": [
+      "compliance",
+      "fs-cloud",
+      "pci",
+      "iso27001",
+      "design-rules"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Compliance is a set of constraints that touch every other domain, not a final checklist. Do two things: map each requirement to a specific configuration, and say plainly where one cannot be met.\n\n**Do not assume a framework**\nApply none unless the customer names it. \"Secure\" and \"compliant\" are not the same. Ask which frameworks, which workloads are in scope, and who the assessor is.\n\n**Map explicitly (examples)**\n- Financial-services framework: private endpoints only, context-based restrictions on sensitive services, audit in every region, flow logs on every VPC, customer-controlled keys, region chosen for residency, evidence from the Security and Compliance Center profile. Read the current control requirements for the key management specifics.\n- CIS IBM Cloud benchmark: MFA for all users, no account-owner API keys for apps, custom security groups (not the default), no wide-open ACLs, audit and flow logs on, storage encrypted, no public buckets.\n- ISO 27001 and SOC 2: the technical controls that fall in a solution design (access control, cryptography, logging, segmentation, continuity). Organisation and training controls stay with the customer. SOC 2 needs operating evidence over time, so record the settings you applied.\n- PCI DSS: isolate the card-data environment in its own VPC with explicit allow rules, TLS 1.2 or later, strong key protection, longer log retention, dedicated access groups with MFA and just-in-time access. A qualified assessor validates the result.\n- HIPAA: a signed business associate agreement and only services eligible for it.\n\n**When frameworks overlap**\nMeet the strictest control. Add the narrower rule (such as PCI segmentation) on top of the broader posture.\n\n**Gaps**\n1. Name the gap in the open questions and risks.\n2. Propose a compensating control where one exists.\n3. Get the customer's written acceptance.\nA silent gap is the worst outcome. Never imply compliance with a framework you have not mapped.",
+    "references": [
+      {
+        "title": "FAQs for IBM Cloud for Financial Services",
+        "url": "https://cloud.ibm.com/docs/framework-financial-services?topic=framework-financial-services-faqs-framework"
+      },
+      {
+        "title": "IBM Cloud Framework for Financial Services - Control Requirements",
+        "url": "https://cloud.ibm.com/docs/framework-financial-services-controls?topic=framework-financial-services-controls-overview"
+      },
+      {
+        "title": "Enabling Financial Services Validated for your account",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-enabling-fs-validated"
+      },
+      {
+        "title": "Security and Compliance Center API reference",
+        "url": "https://cloud.ibm.com/docs/apis/security-compliance"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Framework control lists change. Check the current control requirements, and confirm key management choices against the Hyper Protect Crypto Services deprecation."
+    ]
+  },
+  {
+    "id": "kb:platform-design:cost-estimate-method",
+    "title": "Build a cost estimate for an IBM Cloud solution",
+    "summary": "The categories to include, the price basis to use and the assumptions to make visible when estimating a design.",
+    "when_to_use": "Questions about how to price a design, what a complete estimate covers, and where cost surprises come from.",
+    "type": "practice",
+    "tags": [
+      "cost",
+      "estimate",
+      "pricing",
+      "egress",
+      "design-rules"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Cost is a design output, not a late adjustment. Estimate from list prices pulled from the public catalog, show on-demand first, and show commitments as alternatives. Customer discounts come later and belong in a separate column.\n\n**Categories to include, each on its own line**\nCompute (virtual servers, bare metal, cluster workers and any control plane fee); block, file and object storage (capacity, IOPS, requests, retrieval); network (cross-zone, cross-region and internet egress, floating IPs, load balancers, VPN, Direct Link, Transit Gateway, DNS, edge); managed databases; key management and secrets; observability (log ingestion, metric volume, audit archive, flow logs); backup and DR (licences, capacity, cross-region copies); container registry; support tier.\n\n**Method**\n- Hourly rate x 730 hours for a month. State 730 as an assumption.\n- Pin currency (US dollars is the usual base) and say so. Local currencies are published separately and mixing them silently gives wrong totals.\n- Check each rate with the pricing look-up entries. Do not rely on a spreadsheet snapshot if the live catalog is reachable.\n\n**Egress is the usual surprise**\nList it by type: inside a zone (no charge), between zones, between regions, to the internet, and over Direct Link (a lower rate than internet). Internet egress is tiered, so read every tier, not only the first. Write the traffic volume as an explicit assumption, because customers challenge it first.\n\n**Hidden costs people forget**\n- Observability and audit storage over the retention period.\n- Parallel running during a migration (old and new platforms both billing).\n- Backup copies in a second region.\n- Support, which should match the environment (production needs a response-time commitment).\n\n**Show the saving as well as the price**\nPresent the design with and without the cost levers in the next entry so the value is visible.",
+    "references": [
+      {
+        "title": "Estimating IBM Cloud service costs with the cost estimator",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-estimate-cost"
+      },
+      {
+        "title": "Getting dynamic pricing by using the global catalog API",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-getting-pricing-api"
+      },
+      {
+        "title": "Best practices for billing and usage",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-billing-best-practices"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:cost-reduction-levers",
+    "title": "Reduce the cost of a VPC design",
+    "summary": "The practical ways to lower a design's running cost, and when a commitment does or does not make sense.",
+    "when_to_use": "Questions about how to reduce the running cost of a VPC design: reservations, dev and test savings, rightsizing, storage tiers and observability spend.",
+    "type": "practice",
+    "tags": [
+      "cost",
+      "reservations",
+      "finops",
+      "optimisation",
+      "design-rules"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Commit only to steady load**\nIBM Cloud Reservations give a 1 or 3-year term on a chosen profile in a chosen zone. IBM's page states savings of up to 60% for virtual servers and up to 55% for bare metal against on-demand, plus capacity held for you. Reserved prices are a fixed discount on the on-demand rate. Worked rates read from the public catalog on 6 October 2026 for one balanced profile in one region were about 35% (one year) and 60% (three years) below on-demand.\n- Good fit: steady production servers the customer will keep for the term and has already proven on IBM Cloud.\n- Poor fit: pilots, workloads still being sized, and anything likely to change profile.\n- A reservation cannot be used as a discount on managed cluster worker nodes.\n- Default: on-demand for dev/test and pilots, one year for steady production, three years only with high confidence.\n\n**Other levers**\n- **Stop dev and test out of hours.** Twelve hours a day on weekdays is 60 of 168 hours, so about 64% fewer billed hours. Only the compute stops billing. Storage still bills.\n- **Rightsize** from measured use (see the rightsizing entry). It is usually the largest saving on a migrated estate.\n- **Match storage tier to measured IOPS** rather than to the source array.\n- **Object storage lifecycle rules** that move aging data to cheaper classes. Mind minimum retention periods on the cold classes.\n- **Observability discipline:** production log level at INFO, flow logs on only where policy needs them, limited metric labels, sampled traces.\n- **Burstable or flexible profiles** for low-average servers such as internal tools.\n- **Find idle resources** with the clean-up method before you pay for them for another year.\n\n**Catches**\n- Reservation terms are commitments. A server that is later resized or retired still bills unless it can be moved onto another matching server.\n- Savings quoted from a different region or profile do not carry over. Re-read the catalog rate for the target.\n- Egress and licence costs are not reduced by any of these levers.",
+    "references": [
+      {
+        "title": "About Reservations for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-reserved-virtual-servers-vpc"
+      },
+      {
+        "title": "Estimating IBM Cloud service costs with the cost estimator",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-estimate-cost"
+      },
+      {
+        "title": "Best practices for billing and usage",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-billing-best-practices"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:migration-approach-and-waves",
+    "title": "Choose a migration approach for each application",
+    "summary": "How to pick rehost, replatform, refactor, repurchase or retire per application, and the principles that decide when each application moves.",
+    "when_to_use": "Questions about migration strategy, which approach fits an application, pilot waves and when databases move. For the wave order of a VMware or Classic estate, see the wave planning entry in the VMware migration area.",
+    "type": "practice",
+    "tags": [
+      "migration",
+      "waves",
+      "rehost",
+      "planning",
+      "design-rules"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Choose the approach per application, not once for the estate.\n\n**Five approaches**\n- **Rehost** (lift and shift): the default for virtual machines that run unchanged. Fastest.\n- **Replatform:** gain a managed service without a code change, such as a managed database, object storage for file content, or a managed cluster instead of a self-run one.\n- **Refactor:** rearchitect (containers, services). Highest value, longest, riskiest. Only on a customer mandate.\n- **Repurchase:** replace with software as a service. Flag it, but it is outside an infrastructure design.\n- **Retire:** switch off. Require explicit confirmation from the application owner.\nA typical mix is mostly rehost, a smaller share of replatform, a few refactors and a few retirements. Report the mix you actually find.\n\n**When each application moves**\n- **Foundation first:** connectivity, identity, key management, shared services, observability. Nothing moves before these exist.\n- **Pilot wave:** one to three low-risk applications to prove tooling, runbooks and handover. Two to four weeks including stabilisation.\n- **Group by dependency:** applications that share databases, file shares or chatty services move together. A rough standard wave is 20 to 30 servers across a few applications; larger only when dependencies cluster.\n- **Databases with care:** replicate continuously, cut over in a short window, move the application tier after the data tier.\n- **Latency-sensitive applications late,** after their main consumers have moved. Decommission last, after a stability period (30 to 90 days is common).\nFor the order of infrastructure waves (network, storage, compute) in a VMware or Classic estate, see \"Plan migration waves and cutover for a VMware or Classic estate\".\n\n**Data**\nLarge first copies can be faster by physical transfer than by network. Encrypt all data in transit and prefer private links over the internet when the data is sensitive.\n\n**Catches**\n- Dependency mapping is the hard part. Waves built on a spreadsheet of server names fail at the first shared database.\n- A server is not migrated until operations has accepted it (see the cutover entry).",
+    "references": [
+      {
+        "title": "Planning IBM Cloud VPC pre-migration design",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-premigration"
+      },
+      {
+        "title": "Overview of Classic to VPC Migration",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-overview"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:cutover-rollback-handover",
+    "title": "Plan cutover, rollback and handover for each migration wave",
+    "summary": "What every wave needs written down before it starts: cutover steps, a tested rollback and an operations handover.",
+    "when_to_use": "Questions about what to write down before a wave: cutover steps, rollback, go/no-go points, handover and source retirement. For the order of the waves themselves, see the wave planning entry in the VMware migration area.",
+    "type": "practice",
+    "tags": [
+      "migration",
+      "cutover",
+      "rollback",
+      "handover",
+      "operations"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "A migration often fails at cutover, not at the copy. Cutover and rollback are design deliverables with the same weight as the target architecture.\n\n**Each wave needs**\n- **Pre-cutover checks:** workloads tested in the target, performance seen, integrations confirmed.\n- **Sequence:** what changes in what order (final data sync, source quiesced, target started, DNS or load balancer switched).\n- **Window:** a defined start and end, usually off-hours or a weekend.\n- **Go/no-go points** inside the window, with a named decider.\n- **Rollback:** how to return to the source, and the last point at which it is still possible. Past that point the migration is committed.\n- **Rollback test:** run it in the pilot wave. Do not rely on an untested rollback in production waves.\n\n**Handover is a completion criterion**\nA wave is done when operations has accepted it:\n- A runbook for start, stop, scale, monitor and troubleshoot.\n- Monitoring and alerts in place and tested.\n- Support tier confirmed.\n- The customer's team shown the differences from their old platform.\n\n**Source retirement**\nKeep the source for an agreed period (30 days is a common default) after stability is confirmed, then retire it deliberately. Billing for retired hardware or virtual machines continues until someone cancels it, so put the cancellation in the plan.\n\n**Catches**\n- Data sync choice (file copy, database replication, application sync) decides how short the window can be. Pick it per application.\n- DNS time-to-live must be lowered ahead of the window, or users keep reaching the source.\n- Nobody should be both the person who cuts over and the only person who can say stop.",
+    "references": [
+      {
+        "title": "Planning IBM Cloud VPC pre-migration design",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-premigration"
+      },
+      {
+        "title": "Overview of Classic to VPC Migration",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-overview"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:classic-to-vpc-resource-map",
+    "title": "Map Classic infrastructure resources to VPC equivalents",
+    "summary": "Which VPC construct replaces each common Classic resource, and what changes for the customer.",
+    "when_to_use": "Questions about what a Classic server, VLAN, firewall, gateway or storage volume becomes in VPC. For how much effort each Classic service needs and whether tools can move it, see the service tiers entry. For what has no VPC match at all, see the missing features entry.",
+    "type": "doc",
+    "tags": [
+      "classic",
+      "vpc",
+      "migration",
+      "mapping"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Classic and VPC are different architectures. Classic is per-resource, VLAN-based and hardware-anchored. VPC is software-defined and subnet-based. Substitute like for like where a clear equivalent exists, and design deliberately where none does.\n\n**Compute**\n- Bare metal as a workload host: a VPC bare metal profile of similar capacity, or (better if the customer allows) a right-sized virtual server.\n- Bare metal as a hypervisor host: migrate the hosted virtual machines first, then retire the metal.\n- Classic dedicated virtual servers: dedicated hosts in VPC. Classic public and private describe network attachment, not placement.\n- Classic \"cores\" are not always VPC vCPUs. A VPC vCPU is a hyperthread, so treat one Classic core as about two vCPU unless the Classic profile said otherwise.\n\n**Storage**\n- Endurance and performance block: a VPC block profile matched to measured IOPS.\n- File: File Storage for VPC.\n- Classic cross-datacentre block replication: no direct equivalent. Use backup with cross-region copies, application replication, or a replication product.\n- Classic snapshot schedules: VPC backup policies.\n- Old SoftLayer object storage is end of life. Move to Cloud Object Storage.\n\n**Network**\n- Private VLAN: a subnet. Public VLAN: a deliberate choice of public gateway or floating IP. Public by default becomes private by default.\n- Several VLANs on one server: one primary interface plus extra virtual network interfaces on chosen subnets.\n- Hardware firewalls: security groups and ACLs. Translate rule by rule and review the old and new rules side by side.\n- Vyatta-style gateways have no single equivalent. Split the function: routing to Transit Gateway, filtering to security groups, outbound NAT to a public gateway, inbound NAT to floating IPs, IPsec to VPN gateway. OSPF and traffic shaping need an appliance or a redesign.\n- Classic load balancers: VPC application or network load balancers. Classic Direct Link: Direct Link 2.0.\n\n**Identity and management**\nClassic per-resource permissions become IAM policies on access groups and resource groups. Classic sub-accounts can stay as sub-accounts or be folded into resource groups. Classic image templates must be rebuilt as custom images. Provisioning scripts become cloud-init user data.\n\n**Catches**\n- The firewall translation is the item most often under-scoped.\n- Auto scale groups, transient servers and billing reports do not map one to one. Tell the customer.",
+    "references": [
+      {
+        "title": "Overview of Classic to VPC Migration",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-overview"
+      },
+      {
+        "title": "Migration decisions for compute",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-vpc-decisions-for-compute"
+      },
+      {
+        "title": "Migrating an image template to VPC",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-migrate-image-template-to-vpc"
+      },
+      {
+        "title": "User data",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-user-data"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:classic-vacate-plan",
+    "title": "Plan a Classic vacate: parallel build, decommission and cost run-down",
+    "summary": "The default pattern for moving off Classic infrastructure, with the decommission and billing steps that are often missed.",
+    "when_to_use": "Questions about leaving Classic, how to cut over, how to avoid double billing and what to cancel when.",
+    "type": "practice",
+    "tags": [
+      "classic",
+      "vpc",
+      "migration",
+      "decommission",
+      "cost"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Default pattern: parallel build with DNS cutover**\nClassic and VPC often sit in the same datacentre area, so latency is low and data can move on the IBM network. Build the VPC equivalent next to the Classic original, sync data, validate, cut over, then decommission.\n1. Deploy the VPC foundation in the matching region.\n2. Per wave, build and configure the VPC servers and services.\n3. Sync data in the way each application supports: file copy, database replication or application sync.\n4. Validate function, performance and security in VPC.\n5. Cut over by DNS, route preference or an application-level switch.\n6. Decommission Classic after a stability period (30 days or more).\nStrength: independent validation and a natural rollback, because Classic is still running. Cost: both platforms bill during the move.\n\n**When to use a replication product instead**\nWhere parallel build is impractical: licences that forbid a second instance, workloads with no clean data sync, or one tool preferred across several sources. Image-based moves suit simple, stateless servers, but image conversion is brittle and often needs fixes after import.\n\n**Order the waves by cost, risk and dependency**\nFree the most expensive Classic billing items first, move resources at end of life or in exiting datacentres early, and keep dependency rules inside that order. Show the Classic bill falling and the VPC bill rising wave by wave. The in-flight peak is higher than the final cost, and a quote that shows only the end state hides it.\n\n**Decommission is a Classic account action**\nMoving a workload only frees the resource. Someone must cancel it, and bare metal usually bills monthly until cancelled. Line cancellations up with billing cycles. Put cancellation in the wave plan.\n\n**Connectivity and contracts**\nDirect Link takes the longest to arrange (4 to 12 weeks is a planning figure, depending on the provider). Run Classic and 2.0 circuits side by side, shift traffic with route preference, and retire the Classic circuit in the last wave. Review exit terms for circuits and dedicated firewalls at the start.\n\n**Catches**\n- Account model translation (permissions, sub-accounts, API keys) is required even for a like-for-like move.\n- Do not trust a server list alone. Ask for the billing items too.",
+    "references": [
+      {
+        "title": "Overview of Classic to VPC Migration",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-overview"
+      },
+      {
+        "title": "Migration solutions",
+        "url": "https://cloud.ibm.com/docs/classic-to-vpc?topic=classic-to-vpc-solutions"
+      },
+      {
+        "title": "Migrating a virtual server from the Classic infrastructure",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-migrate-vsi-to-vpc"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:cli-look-up-ids-and-call-rest",
+    "title": "Script the IBM Cloud CLI: look up IDs in JSON and fall back to the REST API",
+    "summary": "Patterns for finding resource IDs by name in scripts, and for the cases where the CLI cannot do the job.",
+    "when_to_use": "Questions about writing deployment scripts with ibmcloud and jq, parsing output, or calling the API directly.",
+    "type": "doc",
+    "tags": [
+      "cli",
+      "scripting",
+      "jq",
+      "api",
+      "automation"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Never parse the default human-readable output. Ask for JSON and select with jq.\n\n```bash\nVPC_ID=$(ibmcloud is vpcs --output json | jq -r \".[] | select(.name==\\\"${VPC_NAME}\\\") | .id\")\nDEFAULT_SG=$(ibmcloud is vpc \"$VPC_ID\" --output json | jq -r '.default_security_group.id')\nINSTANCE_GUID=$(ibmcloud resource service-instance \"$SVC_NAME\" --output json | jq -r '.[0].guid')\n```\n\n**Shapes differ.** `ibmcloud is` commands return a flat array. `ibmcloud resource` commands return an array whose first element holds the instance. Check the shape once, then script it.\n\n**Quote the jq expression correctly.** Without escaped inner quotes the shell strips them and jq fails on names with special characters.\n\n**When the CLI cannot do it**\nA few operations exist only in the REST API (for example creating a cluster across several zones, where the CLI takes one zone flag). Get a token from the CLI and call the API:\n\n```bash\nIAM_JWT=$(ibmcloud iam oauth-tokens --output json | jq -r '.iam_token')\nRG_ID=$(ibmcloud resource group \"$RESOURCE_GROUP\" --output json | jq -r '.[0].id // .id')\ncurl -s -X POST \"$API_BASE/<path>\" -H \"Authorization: $IAM_JWT\" -H \"X-Auth-Resource-Group: $RG_ID\" \\\n  -H \"Content-Type: application/json\" -d \"$(cat request.json)\"\n```\n\n**Catches**\n- The IAM token lasts about an hour. For long scripts fetch a fresh one before each major step.\n- Some cluster APIs are global and some regional, and a wrong path returns \"not found\" rather than \"wrong path\". Copy the path from the API reference.\n- The VPC API is versioned by a date parameter. From version 2026-09-01 an instance profile returns its vCPU options in one array field and the old field is gone. Pin the version you tested, and read the change notes before you move it.\n- Zsh does not split an unquoted variable into words. A `for r in $REGIONS` loop runs once with the whole string and calls every URL wrongly, with no error. Use arrays in zsh and bash alike.\n- Wrong region sweeps give empty but successful-looking results. Loop over all the regions in your estate, not a short list.",
+    "references": [
+      {
+        "title": "Working with resources and resource groups (ibmcloud resource)",
+        "url": "https://cloud.ibm.com/docs/cli?topic=cli-ibmcloud_commands_resource"
+      },
+      {
+        "title": "VPC CLI reference",
+        "url": "https://cloud.ibm.com/docs/vpc-infrastructure-cli-plugin?topic=vpc-infrastructure-cli-plugin-vpc-reference"
+      },
+      {
+        "title": "Updating to the 2026-09-01 version (instance profile vCPU count change)",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-2026-09-01-instance-profile-vcpu-count-change"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:cli-pin-account-and-region",
+    "title": "Pin the account and region in IBM Cloud CLI scripts",
+    "summary": "Why a script can run against the wrong account or region without any error, and how to stop it.",
+    "when_to_use": "Questions about ibmcloud login with several accounts, a resource created in the wrong region, running two CLI sessions at once, or isolating sessions with IBMCLOUD_HOME.",
+    "type": "doc",
+    "tags": [
+      "cli",
+      "scripting",
+      "login",
+      "region",
+      "safety"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Always pin the account at login, then read it back.**\nAn API key that can reach several accounts does not choose one for you. A plain login lands on the CLI's default.\n\n```bash\nibmcloud login --apikey \"$KEY_VAR\" -c \"$ACCOUNT_ID\" -r \"$REGION\"\nibmcloud target --output json | jq -e --arg a \"$ACCOUNT_ID\" '.account.guid == $a' >/dev/null || exit 1\n```\nRepeat the check after any forced re-login in a long script, because the session can expire and resume on the default account.\n\n**\"Not found\" on a delete has two meanings.**\nDeleting a resource group in the wrong account returns \"not found\", which reads exactly like \"already deleted\". If the same name exists in the account you landed on, the delete succeeds against the wrong resource. Confirm the target before you conclude anything.\n\n**The target is shared machine state, not session state.**\nRegion and resource group live in one config file shared by every process of that user. Another shell, script, agent or CI job can change them between two of your commands. A login without a region flag rewrites the file wholesale.\n\nFix: set region and resource group in the same shell invocation as the write, and pass the group explicitly.\n```bash\nibmcloud target -r \"$REGION\" -g \"$RESOURCE_GROUP\" >/dev/null\nibmcloud is key-create <name> \"$(cat key.pub)\" --resource-group-name \"$RESOURCE_GROUP\"\n```\n`ibmcloud is` commands have no region flag, so the config is the only control.\n\n**Check the result, not your intent.** The location is the sixth colon-separated field of a created resource's CRN. Compare it with the region you wanted. It is the cheapest post-condition.\n\n**Isolating sessions with IBMCLOUD_HOME**\nIBM's multiple-sessions page recommends setting this variable to a separate directory per session. Plug-ins are looked up inside that directory, so a fresh home has none: in testing, the VPC commands failed with \"is is not a registered command\". Install the plug-ins you need into each new home, or copy the plug-in folder in, and test a command before you rely on it. Linking the old plug-in folder did not fix it. If you cannot isolate sessions, coordinate who owns the CLI at a time, pin immediately before each write, and verify the CRN. This entry owns the topic; the VPC CLI entry only points here.",
+    "references": [
+      {
+        "title": "Working with multiple sessions with the IBM Cloud CLI",
+        "url": "https://cloud.ibm.com/docs/cli?topic=cli-ibmcloud-home"
+      },
+      {
+        "title": "Managing accounts and users (ibmcloud account)",
+        "url": "https://cloud.ibm.com/docs/cli?topic=cli-ibmcloud_commands_account"
+      },
+      {
+        "title": "Working with resources and resource groups (ibmcloud resource)",
+        "url": "https://cloud.ibm.com/docs/cli?topic=cli-ibmcloud_commands_resource"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:cli-wait-teardown-and-force-flags",
+    "title": "Write re-runnable IBM Cloud CLI scripts: polling, prompts and teardown",
+    "summary": "Patterns for waiting on slow resources, skipping interactive prompts, and tearing down safely more than once.",
+    "when_to_use": "Questions about waiting for a cluster or service to be ready, avoiding prompts in automation, or making a destroy script re-runnable.",
+    "type": "doc",
+    "tags": [
+      "cli",
+      "scripting",
+      "teardown",
+      "idempotent",
+      "automation"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Poll for state, with a limit.** Write one helper that takes a description, a command that prints the state, the target state, an interval and a maximum number of tries. Fail with a clear message when the limit is hit. Use it for clusters, service instances and add-ons.\n\n```bash\nwait_for_state() {  # desc  cmd  target  interval  max\n  local n=0\n  until [[ \"$(eval \"$2\" 2>/dev/null || true)\" == \"$3\" ]]; do\n    n=$((n+1)); [[ $n -ge ${5:-120} ]] && { echo \"ERROR: $1 never reached $3\"; return 1; }\n    sleep \"${4:-30}\"\n  done\n}\n```\nFor things that vanish, poll until the get command fails.\n\n**Prompts.** Most delete commands accept `-f`. A few have no force flag (a Transit Gateway connection create asks a question), and the answer can be piped in with `echo \"y\" |`. Scripts that ask their own confirmation can be fed the word they expect.\n\n**Teardown must be re-runnable.** A failure halfway must not block a second run.\n- Top-level steps: check the resource exists first and skip with a log line if it does not.\n- Steps inside a loop: add `|| true` to the delete so a missing item is not fatal.\n- Delete service instances with `--recursive` so bindings, keys and aliases do not block it.\n- Delete in dependency order, and re-read the state before each delete.\n\n**Naming makes teardown possible.** Build names from a prefix, a type and the zone, so a destroy script can rebuild names without a saved ID file.\n\n**Create-if-missing for resource groups.** Check `ibmcloud resource group <name>` and create it only if that fails, then target it.\n\n**Script skeleton.** Start with `set -euo pipefail`, one config block of tunables at the top, a logging helper, and the account and region pinning from the pinning entry. Use `${VAR:?message}` for required inputs so a missing value stops the script at once.\n\n**Catches**\n- Soft deletes: a removed resource may return success with a \"removed\" state instead of a not-found error. Test the state, not the status code.\n- Service instances deleted by the CLI go into a reclamation period (see the resource group clean-up entry).",
+    "references": [
+      {
+        "title": "Working with resources and resource groups (ibmcloud resource)",
+        "url": "https://cloud.ibm.com/docs/cli?topic=cli-ibmcloud_commands_resource"
+      },
+      {
+        "title": "Using resource reclamations",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-resource-reclamation"
+      },
+      {
+        "title": "VPC CLI reference",
+        "url": "https://cloud.ibm.com/docs/vpc-infrastructure-cli-plugin?topic=vpc-infrastructure-cli-plugin-vpc-reference"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:cli-bare-metal-lifecycle",
+    "title": "Script VPC bare metal servers: create-time flags, stop before delete",
+    "summary": "The lifecycle rules for bare metal servers in VPC that differ from virtual servers and break scripts.",
+    "when_to_use": "Questions about creating or deleting bare metal servers by CLI, user data not running, or a subnet that will not delete.",
+    "type": "doc",
+    "tags": [
+      "bare-metal",
+      "vpc",
+      "cli",
+      "teardown",
+      "troubleshooting"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Bare metal servers do not behave like virtual servers. Four rules.\n\n**1. Some settings exist only at create time.**\n- The metadata service must be switched on when you create the server. Without it, user data (for example a Windows first-boot tool) never runs.\n- The security group on the physical network interface is set at create time and cannot be added later.\n\n```bash\nibmcloud is bare-metal-server-create --name <name> --zone <zone> --profile <profile> \\\n  --image <image-id> --keys <key-id> --pnic-subnet <subnet-id> --pnic-name <nic-name> \\\n  --pnic-sgs <sg-id> --metadata-service true --user-data \"$USER_DATA\" \\\n  --resource-group-name \"$RG\" --output json\n```\n\n**2. Stop before delete.** Unlike virtual servers, bare metal must be stopped first. Stop with `--type hard`, wait for `stopped`, then delete.\n\n**3. Interfaces can outlive the server.** After a delete, a subnet delete may fail with an error that the subnet is in use by a network interface, naming interfaces whose parent no longer exists. Wait about two minutes after the delete is accepted, confirm the server is gone from the API, then retry. If it persists, list reserved IPs on the subnet and look for interfaces still attached to servers with names you did not expect. Servers left from earlier test runs hold interfaces too.\n\n**4. Never reinitialize.** The reinitialise operation (initialization replace) broke networking in testing, even on Ubuntu. Delete and create a fresh server instead.\n\n**Timing.** Provisioning takes roughly 10 to 15 minutes, against 2 to 5 for a virtual server. Bare metal bills continuously and has no suspend state.\n\n**Catch.** Do not conclude an interface \"is stuck\" in the first minutes. Propagation delay is the common cause.",
+    "references": [
+      {
+        "title": "About Bare Metal Servers for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-bare-metal-servers"
+      },
+      {
+        "title": "Creating Bare Metal Servers for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-creating-bare-metal-servers"
+      },
+      {
+        "title": "FAQ for bare metal servers",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-bare-metal-server-faq"
+      },
+      {
+        "title": "VPC CLI reference",
+        "url": "https://cloud.ibm.com/docs/vpc-infrastructure-cli-plugin?topic=vpc-infrastructure-cli-plugin-vpc-reference"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:resource-group-delete-fails",
+    "title": "Fix a resource group that will not delete",
+    "summary": "Why a resource group delete fails with active instances, and the order that clears Key Protect keys, reclamations and ghost VPC records.",
+    "when_to_use": "Questions about 'resource groups with active instances can't be deleted', 422 errors, or tearing down everything in a group.",
+    "type": "doc",
+    "tags": [
+      "resource-groups",
+      "cleanup",
+      "teardown",
+      "key-protect",
+      "troubleshooting"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Before anything: confirm the account.** Everything here is destructive. Log in with the account pinned, then read the target back. \"Resource group not found\" in the wrong account looks the same as \"already deleted\".\n\n**Delete in dependency order**\n1. Workloads and namespaces if the cluster is alive; cluster add-ons; the cluster (wait for it to disappear).\n2. VPC resources: subnets, public gateways, prefixes, the VPC.\n3. Service instances: object storage, monitoring, logging, secrets.\n4. Key Protect: every key, then the instance.\n5. IAM authorization policies.\n6. Ghost resource-controller records (below).\n7. The resource group.\n\n**Key Protect refuses with a 422 and \"instance contains active keys\".** Cluster storage encryption leaves many extra keys beyond the root key you made (about 25 in one case). Delete all of them, then the instance:\n```bash\nfor k in $(ibmcloud kp keys --instance-id <kp-guid> --output json | jq -r '.[].id'); do\n  ibmcloud kp key delete \"$k\" --instance-id <kp-guid> -f\ndone\nibmcloud resource service-instance-delete <name> -f --recursive\n```\n\n**Group delete fails but the VPC list is empty.** When a cluster delete cascades through VPC resources, the VPC objects are destroyed but their resource-controller records stay active. The CLI delete goes to the VPC broker, which answers 422 because the thing no longer exists. Check what blocks the group with `ibmcloud resource service-instances --type all -g <group>`, not with `ibmcloud is`. Then delete the records through the Resource Controller REST API with `recursive=true`, which bypasses the broker. Filter by CRN type (vpc, subnet, public gateway, security group, network ACL, endpoint gateway, floating IP) so you remove only the ghosts.\n\n**Reclamations.** A deleted service instance enters a reclamation period (seven days) and still references the group. Purging it is a hard delete with no undo, so it is the owner's decision. Delete is asynchronous: \"submitted\" is not \"done\". Re-list reclamations and require zero before deleting the group.\n\n**Bare metal leftovers** can hold interfaces on a subnet (see the bare metal entry).\n\nQuick map: \"active instances\" means ghost records; \"25 active keys\" means the key sweep; empty list but group still blocked means a pending reclamation.",
+    "references": [
+      {
+        "title": "Managing IBM Cloud resource groups for your account",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-rgs"
+      },
+      {
+        "title": "Using resource reclamations",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-resource-reclamation"
+      },
+      {
+        "title": "Resource Controller API and SDK reference",
+        "url": "https://cloud.ibm.com/docs/apis/resource-controller"
+      },
+      {
+        "title": "About Standard and Dedicated Key Protect",
+        "url": "https://cloud.ibm.com/docs/key-protect?topic=key-protect-about"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:which-api-to-trust-for-resource-facts",
+    "title": "Which IBM Cloud API to trust for who created a resource, tags and existence",
+    "summary": "The authoritative source for each resource fact, and the API behaviours that give a confident wrong answer.",
+    "when_to_use": "Questions about finding a resource's creator, reading tags, checking deletion, or building a full inventory.",
+    "type": "doc",
+    "tags": [
+      "inventory",
+      "resource-controller",
+      "tagging",
+      "global-search",
+      "api"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Behaviours below were checked against live APIs between 7 and 11 August 2026. If your observation differs, believe the API.\n\n| Question | Use | What misleads |\n|---|---|---|\n| Who created a resource? | Resource Controller, `created_by` on the instance | VPC resources do record a creator (VPC, subnet, security group all have one). Service IDs and access groups do not: IAM shows the creator as not recorded, and search results show the policy creator instead, which names the wrong person. |\n| What tags does it carry? | Tagging API, attached-to the CRN | Global search returns an empty tag list unless you ask for the tag field, which reads as \"everything is untagged\". The search index lags tens of minutes after a write. |\n| Does it still exist? | Resource Controller `state` | Removal is soft: a removed instance returns success with state \"removed\", not not-found. A test for 404 reports real deletions as failures. |\n| Everything in the account? | Global search AND Resource Controller, merged on CRN | Neither alone is complete. Search misses VMware Solutions and Container Registry entries. The controller misses IAM objects, Classic and VPC objects. |\n| Classic infrastructure? | The Classic (SoftLayer) REST API | Its own basic auth (user name is the word apikey). Bracketed object masks need curl's no-glob flag. |\n| Account members? | Account users API | The page size caps at 100. Asking for more returns 412 and an empty list, after which every user looks like a non-member. |\n| Is a Schematics workspace frozen? | The single-workspace GET, field `workspace_status.frozen` | The top-level frozen fields exist and are all null even when frozen. |\n| Projects? | The global Projects API endpoint | Regional host names do not resolve and fail like an empty result. |\n| Clusters? | The global VPC cluster list path | Other list paths return \"not found\" or Classic-only data. |\n\n**Rules**\n- Do not take a GUID out of a CRN. For a sub-resource (a Schematics environment, for example) the eighth field is the parent instance. The lookup 404s and looks like a deletion. Use the resource's own ID, URL-encoded.\n- Tagging calls accept at most 100 resources. A rejected call returns 400 with no results array, so counting errors inside results yields zero and looks like success. Assert results length equals input length.\n- IBM has no \"project\" attribute on resources. A name rule is not evidence. Ask a person.\n- Merge on CRN, de-duplicate, and run a completeness check before you report a number.",
+    "references": [
+      {
+        "title": "Resource Controller API and SDK reference",
+        "url": "https://cloud.ibm.com/docs/apis/resource-controller"
+      },
+      {
+        "title": "IBM Cloud Global Tagging API and SDK reference",
+        "url": "https://cloud.ibm.com/docs/apis/tagging"
+      },
+      {
+        "title": "Managing tags on IBM Cloud resources and service IDs",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-attaching-and-detaching-tags-on-a-resource"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:owner-tagging-and-attribution",
+    "title": "Tag resources with an owner and project, and record how you know",
+    "summary": "A method for attributing resources to people and projects with evidence, so tags and clean-up decisions can be trusted.",
+    "when_to_use": "Questions about owner or project tags, who to ask about untagged resources, and when a tag is safe to act on.",
+    "type": "practice",
+    "tags": [
+      "tagging",
+      "ownership",
+      "inventory",
+      "governance",
+      "declutter"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Label every claim with how you know it**\n- Verified: read from an authoritative API in this session. The only level that justifies a destructive action.\n- Stated: a person said so, with who and when. Stop asking, but do not delete or retag on it alone.\n- Inferred: reasoned from verified facts. Could be wrong.\n- Inherited: from an older document, not re-checked.\n- Unknown: no evidence. Say so.\nSay the level in the sentence, not in a footnote. Never offer an inferred or inherited item as a choice a person must pick from; verify it first or say it is unchecked.\n\n**Owner and project are different**\n- Owner: who deployed it. Take it from the recorded creator when one exists.\n- Project: whose work it serves. IBM records none, so ask a human. Earn the right to ask by propagating along verified links (cluster to its objects, volume to its server, snapshot to its source), not along \"same resource group\" or \"same VPC\", which often span several projects.\n- When a person's answer conflicts with the recorded creator, the creator wins for the owner tag and the person's answer becomes the project.\n\n**Tagging steps**\n1. Write the tags you already know without asking: a recorded human creator and a missing or mismatched owner tag.\n2. Classify the rest. Resources created by service IDs or platform defaults have no human owner. Tag them as automation or provider default and ask no one. Read the split each run: a wrong platform call means nobody is ever asked.\n3. Ask only about human-created resources with no evidence. Give context a person can recognise: who deployed it, when, which resource group and region, what it connects to. Group questions by person.\n4. Mark a person's dictated owner as stated (for example an owner-source tag), or the resource is asked about again.\n5. Detach the owner tag as it actually exists. A resource can carry two, and attaching a new one without detaching the old leaves both.\n\n**Catches**\n- Team tags are deliberate. Resolve team membership before calling a mismatch.\n- After a bulk change, check each resource against its evidence and look for duplicate owner tags.\n- Keep the answers in a ledger and render plans from it. Do not write dated reports that go stale.",
+    "references": [
+      {
+        "title": "Managing tags on IBM Cloud resources and service IDs",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-attaching-and-detaching-tags-on-a-resource"
+      },
+      {
+        "title": "Granting users access to tag resources and service IDs",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-access"
+      },
+      {
+        "title": "IBM Cloud Global Tagging API and SDK reference",
+        "url": "https://cloud.ibm.com/docs/apis/tagging"
+      },
+      {
+        "title": "Best practices for organizing resources and assigning access",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-account_setup"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:safe-cleanup-of-unused-resources",
+    "title": "Find and remove unused IBM Cloud resources safely",
+    "summary": "A method that turns 'looks unattached' into a verified, owner-approved deletion list.",
+    "when_to_use": "Questions about decluttering an account, orphaned volumes, floating IPs or keys, and what to check before deleting.",
+    "type": "practice",
+    "tags": [
+      "cleanup",
+      "declutter",
+      "orphans",
+      "governance",
+      "safety"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "A sweep answers \"what looks unattached?\" That is a reason to look, never a reason to act. Several resource types are healthy and unattached all the time.\n\n**Candidates are not findings**\n- Mark every sweep row unverified. Only a separate verification step may mark a row yes or no, and only yes rows may be offered to a person as deletable.\n- A class of resource with no verification check stays unverified forever. Add the check in the same change that adds the class to the sweep.\n- Each check should try to find a reason to say no. An unreachable API or an unclear answer returns unverified, never yes.\n- Some resources can never be \"yes\". A server or a snapshot has no state that means \"finished\". Show the evidence (running, worker of a live cluster, kept by a backup plan) and let the owner decide.\n\n**Four ways a check turns \"I could not look\" into \"nothing objects\"**\n1. A short list read. Many collections cap at 100 per page, and one empty page looks the same as \"nothing depends on this\". Follow every next page and compare with the total count.\n2. An unreadable cluster list returned as empty. Return \"unknown\", not an empty set, or every cluster-related object looks like a leftover.\n3. A field the code has never seen. A missing key returns nothing and reads as safe.\n4. Asking only one source. Resource group emptiness asked only of the resource controller misses VPC objects. Ask both.\n\n**Before acting**\n- Snapshot first. Deleting an SSH key is reversible only if you kept the public key.\n- Re-check the condition immediately before each delete, not once at the start. Stop that item if it changed.\n- Walk one resource group at a time, restrict the answer step to that group, and show what the majority carries and which items disagree.\n- Dangling references (a target that is gone) need a fetch to classify as deleted, in another account, existing, or unknown. A missing node in your graph is not proof of deletion.\n- Reclamation purges and key deletes have no undo. They are the owner's call.\n\n**Done means measured:** every live resource is closed, parked with a reason, or deferred, and no resource group still holds an open item.",
+    "references": [
+      {
+        "title": "Managing IBM Cloud resource groups for your account",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-rgs"
+      },
+      {
+        "title": "Using resource reclamations",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-resource-reclamation"
+      },
+      {
+        "title": "Resource Controller API and SDK reference",
+        "url": "https://cloud.ibm.com/docs/apis/resource-controller"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:catalog-pricing-vsi-and-bare-metal",
+    "title": "Read virtual server and bare metal prices from the Global Catalog",
+    "summary": "Where hourly and reserved prices for VPC profiles live in the public catalog, and the traps that make a priced profile look unpriced.",
+    "when_to_use": "Questions about pulling list prices programmatically, reserved one and three-year rates, or 'bare metal pricing is not in the catalog'.",
+    "type": "doc",
+    "tags": [
+      "pricing",
+      "global-catalog",
+      "vsi",
+      "bare-metal",
+      "reservations"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "The Global Catalog API is public and needs no token. Prices are all there, but not where you first look. Details below were verified live on 6 October 2026.\n\n**Bare metal has two sources. Check both.**\n- The per-profile catalog entry and the plan-level pricing for bare metal return nothing useful (not found, or an empty metrics list).\n- Pricing under a region deployment of the bare metal service carries an hourly metric named `part-is.<profile>`.\n- The reservation service has one plan per profile, one deployment per region, and three metrics per profile: hourly, one-year and three-year.\nNeither source covers every profile. Some extended-memory variants appear only in the bare metal service. A profile is unpriced only if it is absent from both. Never invent a figure for it.\n\n**Virtual servers depend on generation.**\n- Newer generations: the instance service has one plan per profile, with an hourly metric named `part-is.instance-hours-<profile>`. Dedicated-host and enclave variants sit in the same plan at zero, so match the exact name.\n- Second generation: no plan of its own in the instance service. Read the reservation plan whose name starts `instance-` plus the profile, and its hourly metric. For one balanced 4x16 profile in the main US region the hourly, one-year and three-year rates were 0.203, 0.132 and 0.0808 US dollars per hour on that date.\n- Do not build a second-generation rate from the shared plan's CPU and RAM rows. The current region row prices them in bundles and came out about 10% low. The per-profile rows are already totals, so do not multiply them by vCPUs.\n\n**Find a profile's plans from the catalog itself.** Query the profile by name with the profile metadata included, and read its plan IDs by deployment type (multi-tenant, dedicated, reservation). Do not guess from names, and do not take the first array item.\n\n**Reading the bulk call.** The all-regions pricing call is paginated (918 rows over five pages in the test) and repeats rows by zone, origin and effective date. Pick the row whose location and region both equal the target, prefer the pricing-catalog origin, and require today to fall inside its effective dates.\n\n**Other catches**\n- Match metric names exactly. A suffix match lets a short profile name hit a longer one.\n- Pin the US/USD amount. Responses carry several currencies and no top-level currency field.\n- Use 730 hours for a month, and say it is an assumption.\n- If a bearer token causes an \"invalid bearer token\" error, retry without it.",
+    "references": [
+      {
+        "title": "Getting dynamic pricing by using the global catalog API",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-getting-pricing-api"
+      },
+      {
+        "title": "IBM Cloud Global Catalog API and SDK reference",
+        "url": "https://cloud.ibm.com/docs/apis/resource-catalog/global-catalog"
+      },
+      {
+        "title": "About Reservations for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-reserved-virtual-servers-vpc"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:catalog-pricing-network-and-egress",
+    "title": "Read egress, load balancer, VPN and address range prices from the Global Catalog",
+    "summary": "Where per-region networking prices live in the public catalog, and the unit traps that make a figure 100 times wrong.",
+    "when_to_use": "Questions about VPC internet egress pricing, VPN gateway cost, load balancer rates and per-region price differences.",
+    "type": "doc",
+    "tags": [
+      "pricing",
+      "global-catalog",
+      "egress",
+      "load-balancer",
+      "vpn"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "These services publish one deployment per region (13 in the test of 6 October 2026). Read each deployment's pricing, take the US/USD amount, and divide by the charge unit quantity.\n\n**What was found (main US region, US dollars)**\n- **Internet egress:** four graduated tiers, about 0.0918, 0.0876, 0.0739 and 0.0528 per GB. Read every entry in the price list. Tier ceilings differ slightly by region, so do not hard-code them.\n- **Application load balancer:** about 0.02955 per hour plus 0.00844 per GB processed.\n- **Network load balancer:** about 0.026386 per hour. The data-processed metric was not tested.\n- **Public address range:** about 0.006 per hour, the same in every region.\n- **Site-to-site VPN gateway:** 4.7495 per 100 hours, which is 0.047495 per hour. The charge unit is 100 hours. Skipping the division gives a figure 100 times too high.\n- **Client VPN server:** about 0.1267 per hour.\n- **Floating IP:** about 0.006 per hour.\n\n**Catches**\n- Always divide by the charge unit quantity. It is not always 1.\n- Region names in deployments do not follow one pattern. Two Indian regions use different naming for egress, and one of them uses capital letters and a different suffix for address ranges and VPN. Find a region by its code anywhere in the name, ignoring case. A strict match on one pattern silently drops regions.\n- Virtual server prices are published per region too. A percentage uplift on the main US price came within about 1.3 percentage points of the published price in every region (widest in Sydney), which is fine for a rough estimate. Prefer the published price.\n- Egress is on the VPC network service, not on the instance. Instance pricing does not contain a data-transfer metric.\n- Not tested: dedicated host pricing (one metric has a quantity of 176, so it is per host), and services such as object storage, Direct Link, databases and PowerVS.\n\nPrices change. Use these figures to check that your code reads the right fields, not as a quote.",
+    "references": [
+      {
+        "title": "Getting dynamic pricing by using the global catalog API",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-getting-pricing-api"
+      },
+      {
+        "title": "IBM Cloud Global Catalog API and SDK reference",
+        "url": "https://cloud.ibm.com/docs/apis/resource-catalog/global-catalog"
+      },
+      {
+        "title": "Estimating IBM Cloud service costs with the cost estimator",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-estimate-cost"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:schematics-and-projects-for-iac",
+    "title": "Choose between Schematics and Projects for infrastructure as code",
+    "summary": "What Schematics workspaces, actions and agents do, how Projects relates to them, and the API traps when reading their state.",
+    "when_to_use": "Questions about running Terraform or Ansible as a service on IBM Cloud, private runners, or deploying a reference architecture.",
+    "type": "doc",
+    "tags": [
+      "schematics",
+      "projects",
+      "terraform",
+      "ansible",
+      "iac"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Schematics** is a managed service that runs open-source tooling for you.\n- **Workspaces** run Terraform. You point a workspace at a Git repository (GitHub, GitLab or Bitbucket), and Schematics runs the IBM Cloud provider. It keeps Terraform state between runs and locks it against concurrent runs. A data source lets one workspace read another's outputs. Use this when you manage the full life of an environment, including teardown.\n- **Actions** run Ansible playbooks for configuration and day-two work. The target is an inventory, either static or taken from workspace resources. Configuration is often applied over SSH on the public network, so IBM recommends a bastion host.\n- **Agents** are private workers that run workspace and action jobs inside your network. They install on an existing Kubernetes or OpenShift cluster and pull jobs from Schematics, so no inbound access is needed. Use them for private Git, private secrets stores, hypervisors or isolated zones. A policy matches jobs to agents by resource group, location or tags.\n\n**Projects** manage deployments of architectures (deployable architectures and stacks of them) with configuration, validation, approval and drift checks. Use it when you want a governed, repeatable deployment of a published architecture. Use a plain Schematics workspace when you bring your own Terraform. Projects deploys through Schematics. Each deployment is authorised by a trusted profile or an API key, so check that authorisation first when a deploy fails. Some services cannot be fully deployed with a trusted profile; the project known-issues page lists them.\n\n**Catches when reading state through the API**\n- A workspace's frozen state is in `workspace_status.frozen` on the single-workspace GET. The top-level frozen fields exist but stay null even when frozen.\n- The Projects API is global. Regional host names do not resolve and fail like an empty result.\n- A resource ID taken from a Schematics CRN's eighth field is the parent instance, not the environment. Use the object's own ID.\n- Cost estimates are available for workspaces and for projects before you apply.\n\n**Practice**\n- Keep state in Schematics rather than on laptops.\n- Secure objects (workspace variables, agent credentials) with the Schematics best-practice guidance and restrict who can run jobs.",
+    "references": [
+      {
+        "title": "Getting started with IBM Cloud Schematics",
+        "url": "https://cloud.ibm.com/docs/schematics?topic=schematics-getting-started"
+      },
+      {
+        "title": "Creating Schematics actions",
+        "url": "https://cloud.ibm.com/docs/schematics?topic=schematics-action-working"
+      },
+      {
+        "title": "Schematics agents",
+        "url": "https://cloud.ibm.com/docs/schematics?topic=schematics-agent-about-intro"
+      },
+      {
+        "title": "Using projects for IaC deployments",
+        "url": "https://cloud.ibm.com/docs/secure-enterprise?topic=secure-enterprise-understanding-projects"
+      },
+      {
+        "title": "Best practices for securing the Schematics objects",
+        "url": "https://cloud.ibm.com/docs/schematics?topic=schematics-bp-secure-objects"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:terraform-on-ibm-cloud",
+    "title": "Use Terraform on IBM Cloud: provider, modules and where to run it",
+    "summary": "How to start with the IBM Cloud Terraform provider, reuse published modules, and choose between local runs and Schematics.",
+    "when_to_use": "Questions about writing Terraform for IBM Cloud, reusing verified modules, and keeping state safe.",
+    "type": "doc",
+    "tags": [
+      "terraform",
+      "iac",
+      "modules",
+      "provider",
+      "schematics"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Parts**\n- The IBM Cloud provider plug-in is the Terraform provider for IBM Cloud resources. Its source and issues are public, and its changelog tells you which resource arguments changed.\n- Terraform IBM Modules (TIM) and the public terraform-ibm-modules organisation hold maintained modules for common building blocks (VPC, clusters, key management, observability, landing zones). Start from a published module before writing your own.\n- Schematics runs the same Terraform as a service, with managed state and locks.\n\n**Choose where to run it**\n- Local or pipeline runs: simple for one engineer, but state must live in a shared, locked backend or you will lose it.\n- Schematics: state, locking, variables and run history are built in. Agents reach private networks. Good for teams and for anyone who wants IBM-side audit of runs.\n- Projects: when deploying a published deployable architecture with approvals and drift checks.\n\n**Habits that save time**\n- Pin the provider and module versions. A moving version turns a plan into a surprise.\n- Use a key map (for_each with names) rather than a list index, so removing one item does not renumber and recreate the rest.\n- Mark sensitive variables and outputs, and keep keys out of the repository. Feed credentials from a secrets store.\n- Run a plan and read it before every apply. Save the plan file and apply that exact file when you need reviewed changes.\n- Tag every resource you create, and set the resource group explicitly.\n\n**Catches**\n- Some IBM Cloud resources take minutes to create. A provider timeout is not proof of failure, so check the console or CLI before re-running.\n- Deleting a resource outside Terraform shows up as drift on the next plan. Decide whether to import or recreate.\n- Imported or moved resources need their state moved with them. A workspace's resources can be moved into a project; check the move guidance first.\n- Private Git, private endpoints and CBR-locked services need an agent or an allowed zone for Schematics.",
+    "references": [
+      {
+        "title": "About IBM Cloud Provider plug-in for Terraform",
+        "url": "https://cloud.ibm.com/docs/ibm-cloud-provider-for-terraform?topic=ibm-cloud-provider-for-terraform-about-ibm-cloud-provider-plugin"
+      },
+      {
+        "title": "About Terraform IBM Modules (TIM)",
+        "url": "https://cloud.ibm.com/docs/ibm-cloud-provider-for-terraform?topic=ibm-cloud-provider-for-terraform-about-tim"
+      },
+      {
+        "title": "Planning for using workspaces",
+        "url": "https://cloud.ibm.com/docs/schematics?topic=schematics-workspaces-plan"
+      },
+      {
+        "title": "Terraform IBM landing zone module",
+        "url": "https://github.com/terraform-ibm-modules/terraform-ibm-landing-zone"
+      },
+      {
+        "title": "IBM Cloud Terraform provider source",
+        "url": "https://github.com/IBM-Cloud/terraform-provider-ibm"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:rhel-on-ibm-cloud-vpc",
+    "title": "Run Red Hat Enterprise Linux on IBM Cloud VPC: registration, updates and support",
+    "summary": "How RHEL stock images get licensed and updated on VPC, what support is included, and what breaks registration.",
+    "when_to_use": "Questions about RHEL licensing on virtual servers, subscription registration, 'not registered with an entitlement server', or updates.",
+    "type": "doc",
+    "tags": [
+      "rhel",
+      "linux",
+      "licensing",
+      "registration",
+      "vsi"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**How it works**\nRHEL instances from IBM stock images are registered automatically to IBM-run Red Hat capsule (Satellite) servers at first boot, and IBM provides the license and the first line of support. Updates come through those mirrors with DNF or YUM. The mirrors sync from Red Hat twice a day. IBM refreshes the images monthly, and each refresh is a new image with an incremented build number. The previous one is marked deprecated.\n\n**Support**\n- IBM Cloud Support covers the infrastructure and the stock image, including driver and licensing problems, and the standard Red Hat server and repository software. IBM involves Red Hat when needed.\n- The Red Hat Full and Maintenance phases are covered. Extended Life Cycle Support is not included and needs a separate Red Hat subscription. No paid extended support exists on IBM's side.\n- If a customer wants a direct relationship with Red Hat, they buy through Red Hat Cloud Access and bring their own license (see the BYOL entry).\n- Custom images derived from stock images are the customer's responsibility, including drivers and licensing.\n\n**Stock images are not stock RHEL**\nHardening applied by IBM: password login is off, package signature checks are on, the vendor scripts module is on in cloud-init, and SELinux is in permissive mode. Check the last one if a security baseline expects enforcing mode.\n\n**If registration fails**\n- **New account, first RHEL server.** An account that has never deployed RHEL hides a setup issue: the security group must allow the registration endpoints. IBM's guidance is any-to-any TCP 22, 53, 80 and 443, UDP 53 and ICMP, adjustable by region. Without them the server cannot register.\n- **Network ACLs and routes** must also let the server reach the capsule addresses. If they cannot, provisioning can end in a failed state, though SSH may still work for repair.\n- **\"This system is not registered with an entitlement server.\"** The instance was unregistered from the capsule. IBM publishes a re-registration script that reads the capsule host, organisation, activation key and profile name from the instance's cloud-init vendor scripts. If it fails, send those four values to support.\n- **Custom image copied from Classic infrastructure** can fail to provision as RHEL. See the troubleshooting topic.\n- Old registration commands that point at a fixed capsule host or a shared activation key are dated. Do not copy them.\n\n**Release rule**\nIBM offers RHEL images for releases with Extended Update Support and for final minor releases only. Plan upgrades by major release.",
+    "references": [
+      {
+        "title": "FAQ for Red Hat Enterprise Linux (RHEL) stock images",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-rhel-stock-images-faq"
+      },
+      {
+        "title": "How do I reregister an RHEL virtual server instance?",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-troubleshooting-reregister-RHEL-VSI"
+      },
+      {
+        "title": "How do I deploy an RHEL virtual server instance on a new account that has never deployed one?",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-troubleshooting-deploying-RHEL-VSI-new-account"
+      },
+      {
+        "title": "Why is my RHEL virtual server created from a Classic custom image in failed state?",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-troubleshoot-rhel-image-from-classic-infra"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:ubuntu-on-ibm-cloud-vpc",
+    "title": "Run Ubuntu on IBM Cloud VPC: images, updates and support",
+    "summary": "What IBM provides for Ubuntu stock images, how updates and support work, and what Ubuntu Pro adds.",
+    "when_to_use": "Questions about Ubuntu versions on VPC, patching, support cover, and extended security maintenance.",
+    "type": "doc",
+    "tags": [
+      "ubuntu",
+      "linux",
+      "images",
+      "support",
+      "vsi"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Images**\n- Ubuntu long-term support releases appear as stock images after Canonical releases them and IBM validates them. The stock list for x86 virtual servers currently shows the 22.04, 24.04 and 26.04 series. Check the live list for the region, because it changes.\n- Images are cloud-init enabled, so user data runs at first boot. IBM patches the images monthly and issues a new image with an incremented build number each time.\n- Deprecated images get no updates and leave the public catalog in time. Build new servers from the latest build.\n\n**Updates**\nInstances are set up to use IBM-run Ubuntu mirrors with the Apt package manager. A locked-down subnet must still reach the mirror addresses. If it cannot patch, check routes, security groups and ACLs before suspecting the image.\n\n**Support**\n- IBM Cloud Support covers the infrastructure, the stock image (driver and licensing issues) and the standard Ubuntu server and repository software. IBM engages Canonical when needed.\n- Standard support follows Canonical's lifecycle: five years of general support for an LTS release. Extended Security Maintenance, the second five years, is not included and needs a separate subscription.\n- A direct Canonical relationship comes from an Ubuntu Pro subscription.\n- Custom images built from IBM images are the customer's responsibility.\n\n**Hardening applied by IBM**\nPassword authentication is disabled, package signature checks are enabled, and the vendor scripts module is enabled in cloud-init. Plan for key-based SSH from day one.\n\n**End of support**\nIBM end-of-support dates follow Canonical's. A server provisioned before that date keeps running, with no bug or security fixes. Plan the move to a supported release before the date, not after.\n\n**Catches**\n- If cloud-init user data does not run, read the cloud-init logs on the instance before suspecting the platform.",
+    "references": [
+      {
+        "title": "FAQ for Ubuntu stock images",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-ubuntu-stock-images-faq"
+      },
+      {
+        "title": "x86 virtual server images",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-images"
+      },
+      {
+        "title": "User data",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-user-data"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:byol-and-custom-linux-images",
+    "title": "Bring your own license: custom Linux images for RHEL and SUSE on VPC",
+    "summary": "How to import a licensed Linux image so you pay no IBM license charge, and what you take on in return.",
+    "when_to_use": "Questions about using existing Red Hat or SUSE subscriptions on IBM Cloud, or importing a custom image.",
+    "type": "doc",
+    "tags": [
+      "byol",
+      "linux",
+      "custom-image",
+      "rhel",
+      "licensing"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**What it is**\nFor RHEL, SUSE Linux Enterprise Server and Windows, you can import a custom image and run it under your own license. IBM adds no license charge for servers built from it. You keep the entitlement and arrange activation with the vendor. IBM keeps a record of such instances for audit.\n\n**How**\n1. Build the image at your site as a single qcow2 or vhd file.\n2. Upload it to Cloud Object Storage.\n3. Import it into VPC and select the BYOL operating system entry that matches (a RHEL 7, 8 or 9 BYOL entry, or a SLES 15 or 16 BYOL entry). Select the entry that matches the operating system you built.\n4. Create servers from the image as you would from a stock image. Public and dedicated hosts are both allowed.\nList the operating system entries from the API (the operating systems call) to see the exact names in your region.\n\n**Choose BYOL or stock**\n- Stock RHEL: license and updates included, IBM first-line support, no vendor paperwork. Good default.\n- BYOL: the customer already holds subscriptions they want to use, wants a direct support contract with the vendor, or needs a version or build IBM does not offer.\n\n**What you take on**\n- Registration, updates and support go through the vendor with your subscription. The IBM capsule servers are not used.\n- Drivers and cloud-init setup are your job. Follow the Linux custom image requirements.\n- IBM does not diagnose problems that come from the custom image itself.\n\n**Catches**\n- A Classic image template does not convert cleanly. Rebuild it for VPC.\n- On the IBM Z architecture the BYOL option currently supports only SUSE Linux Enterprise Server.\n- Windows BYOL has its own rules about hosts and billing, described on the same page.",
+    "references": [
+      {
+        "title": "Bring your own license",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-byol-vpc-about"
+      },
+      {
+        "title": "Creating a Linux custom image",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-create-linux-custom-image"
+      },
+      {
+        "title": "x86 virtual server images",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-images"
+      },
+      {
+        "title": "FAQ for Red Hat Enterprise Linux (RHEL) stock images",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-rhel-stock-images-faq"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:platform-design:key-management-financial-services",
+    "title": "Key management for IBM Cloud Framework for Financial Services workloads",
+    "summary": "For Financial Services designs, use Key Protect (Dedicated where the customer must hold the root of trust). Hyper Protect Crypto Services is deprecated. The framework sets control requirements, not products.",
+    "when_to_use": "Use when a design must follow the IBM Cloud Framework for Financial Services and needs customer-managed keys, or when someone asks what replaces Hyper Protect Crypto Services for such a design.",
+    "type": "practice",
+    "tags": [
+      "kms",
+      "key-protect",
+      "financial-services",
+      "hpcs",
+      "compliance"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Answer.** Use Key Protect. Choose **Key Protect Dedicated** when the customer must hold the root of trust and no IBM administrator may see its keys. Choose **Key Protect Standard** when customer-managed (bring your own) keys on shared, IBM-operated hardware are enough. Do not start a new design on Hyper Protect Crypto Services (HPCS).\n\n**What the framework is.** The IBM Cloud Framework for Financial Services is a set of control requirements for financial institutions. IBM's page describes 608 requirements in 7 focus areas and 21 control families, and calls them technology-agnostic. They name controls, not products. So do not say \"the framework requires X key service\". Map the key-related controls to the service, and keep the mapping as evidence.\n\n**Financial Services Validated.** IBM marks a service \"IBM Cloud for Financial Services Validated\" when IBM has determined that it materially implements the framework's controls. Switch on the Financial Services Validated setting in the account settings to filter the catalog to such services. Check that every service in the design is validated, and that it can use customer-managed keys from Key Protect.\n\n**Standard or Dedicated** (IBM's comparison):\n- Standard: shared, multi-tenant HSMs, FIPS 140-2 Level 3, IBM manages the HSM master keys, and IBM administrators have operational access.\n- Dedicated: single-tenant, dedicated HSM partitions, master keys that you own, your own HSM administrators, no IBM administrator access, and a submission to NIST for FIPS 140-3 Level 4. Initialise it from the CLI. It is available in selected regions.\n\n**HPCS is deprecated.** IBM says new instances stop from 28 March 2026 and existing ones are deleted in March 2027 (IBM gives 20 March on service pages). Migrate HPCS root keys to Key Protect Dedicated using IBM's migration guide before then. Older Financial Services guidance that names HPCS is out of date.\n\n**Design rules**\n- One key service per environment, with a key ring per application or data class.\n- Restrict key deletion with dual authorization and context-based restrictions. A deleted key makes its data unreadable for good.\n- Set a rotation policy on every root key.\n- Keep the key service instance in the same compliance boundary as the data it protects, and plan the clean-up order, because an instance cannot be removed while keys remain.\n\nSee also \"Choose a key management service and a rotation rule\".",
+    "references": [
+      {
+        "title": "About Standard and Dedicated Key Protect",
+        "url": "https://cloud.ibm.com/docs/key-protect?topic=key-protect-about"
+      },
+      {
+        "title": "Migrating from Hyper Protect Crypto Services to Key Protect Dedicated",
+        "url": "https://cloud.ibm.com/docs/key-protect?topic=key-protect-migrate-st"
+      },
+      {
+        "title": "IBM Cloud Framework for Financial Services: control requirements",
+        "url": "https://cloud.ibm.com/docs/framework-financial-services-controls?topic=framework-financial-services-controls-overview"
+      },
+      {
+        "title": "Enabling Financial Services Validated for your account",
+        "url": "https://cloud.ibm.com/docs/account?topic=account-enabling-fs-validated"
+      },
+      {
+        "title": "Deprecation of Hyper Protect Crypto Services",
+        "url": "https://cloud.ibm.com/docs/hs-crypto?topic=hs-crypto-deprecation"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Hyper Protect Crypto Services is deprecated. IBM gives two different days in March 2027, so confirm the date with IBM."
+    ]
+  }
+]

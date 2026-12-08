@@ -1,0 +1,1364 @@
+[
+  {
+    "id": "kb:openshift:rovs-managed-boundary",
+    "title": "What you may and may not change on an OpenShift Virtualization Service cluster",
+    "summary": "OpenShift Virtualization Service (ROVS) is delivered as a managed add-on on Red Hat OpenShift on IBM Cloud. The add-on cannot be disabled and has no options, and it owns three operators and the HyperConverged resource.",
+    "when_to_use": "Use when someone asks whether they can edit HyperConverged, install NMState or the virtualization operator themselves, or why a setting they changed was reverted. Applies to Red Hat OpenShift Virtualization Service (ROVS) clusters.",
+    "type": "doc",
+    "tags": [
+      "rovs",
+      "openshift-virtualization",
+      "add-on",
+      "hyperconverged",
+      "operators"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Do not edit the HyperConverged resource.** The add-on created it and can revert any edit at the next reconcile. The add-on cannot be disabled and has no configuration options, which explains most of the limits below.\n\n**Blocked from OperatorHub:** OpenShift Virtualization, NMState and Node Maintenance. The add-on owns those three. Everything else installs normally (OADP, Veeam Kasten, monitoring, logging, Migration Toolkit for Virtualization).\n\n**Migration Toolkit for Virtualization (MTV) is not installed for you.** If you migrate off vSphere, installing it and keeping it up to date is your job. It installs cleanly from OperatorHub.\n\n**Storage is not part of this add-on.** You choose ODF or VPC File Storage (beta) when you order the cluster, and at least one is required. ODF appears under its own add-on in the `openshift-storage` namespace.\n\n**Ask the cluster what IBM owns.** Every object the add-on created carries a \"created-by\" label:\n\n```bash\noc get subscription -A --show-labels | grep created-by\n```\n\nA missing entry in a manifest is weak evidence. The label is direct.\n\n**Things that look broken and are not:**\n- `vmStateStorageClass` on HyperConverged is empty. Persistent vTPM still works, because KubeVirt falls back to the default virtualization storage class. Nothing needs editing.\n- There is no in-cluster OAuth server on this platform, so a 503 on the OAuth route is not a fault.\n- KubeVirt dashboards can show no series until the ServiceMonitor that scrapes them exists. Check that before deciding metrics are unavailable.\n\n**Tested in October 2026 on ROVS 4.21:** a MigrationPolicy (see the entry on live migration speed) applied as a normal cluster administrator and persisted. Operator installs of the unblocked kind worked.",
+    "references": [
+      {
+        "title": "OpenShift Virtualization Service overview",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-overview"
+      },
+      {
+        "title": "OpenShift Virtualization Service limitations",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-limitations"
+      },
+      {
+        "title": "Managing the OpenShift Virtualization add-on",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-addon-virtualization"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:rovs-vs-self-managed-virtualization",
+    "title": "ROVS or self-managed OpenShift Virtualization on ROKS: which to choose",
+    "summary": "Two ways to run OpenShift Virtualization on IBM Cloud VPC bare metal: the managed Virtualization Service (ROVS) or a standard ROKS cluster where you install the operators. They differ in MTV, licensing, cluster creation and who runs upgrades.",
+    "when_to_use": "Use when a customer asks which deployment path fits, or whether ROVS can migrate VMs from VMware by itself. Applies to Red Hat OpenShift Virtualization Service (ROVS) clusters.",
+    "type": "doc",
+    "tags": [
+      "rovs",
+      "roks",
+      "openshift-virtualization",
+      "comparison",
+      "mtv"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Choose ROVS when** you want IBM to run the operator lifecycle (virtualization, and ODF if you choose it), you are on OpenShift 4.21 or later, and the OpenShift Virtualization Engine licence suits you. **Choose a self-managed ROKS cluster when** you need full OpenShift subscription features or a fully scripted build, or want to choose your own operator versions.\n\n| | Self-managed on ROKS | ROVS |\n|---|---|---|\n| OpenShift version | 4.17 and later | 4.21 and later |\n| Operators and storage | You install ODF, virtualization, MTV and NMState | Always-on add-on; at cluster order you choose ODF or VPC File Storage (beta), and at least one is required |\n| Licence | Full OpenShift subscription | OpenShift Virtualization Engine |\n| MTV | You install it | You install it (not provided) |\n| Cluster creation | CLI, Terraform or console | Console, per IBM's creation pages |\n| MTU, bridge traffic policy | You configure | Fixed by the platform |\n\n**Catches:**\n- You may read that MTV is not supported on ROVS. It installs and runs. It is simply not pre-installed.\n- Creating a self-managed cluster needs the OVN-Kubernetes network plug-in chosen at creation. It cannot be changed afterwards.\n- Single-replica Ceph pools do not work with rack-based failure domains on IBM Cloud.\n- The ODF version must match the OpenShift version (for example ODF 4.20 on OpenShift 4.20).\n- With ODF, use the ODF virtualization storage class for VM disks, not the generic RBD class.\n\n**Zone choice:** live migration works within one zone only on ROVS. A multi-zone cluster gives zone-level data copies and survives a zone loss, but a VM cannot be live-migrated to another zone. IBM recommends a single zone for virtualisation workloads because cross-zone replication slows VM storage.\n\n**Status:** this comparison is from IBM's product documentation; no side-by-side test is recorded.",
+    "references": [
+      {
+        "title": "OpenShift Virtualization Service overview",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-overview"
+      },
+      {
+        "title": "OpenShift Virtualization on IBM Cloud",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-virt-overview"
+      },
+      {
+        "title": "Planning your OpenShift Virtualization deployment",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-virt-plan"
+      },
+      {
+        "title": "Storage design for Red Hat OpenShift Virtualization",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-openshift-storage-design-overview"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:cluster-unreachable-cbr-console",
+    "title": "Cluster API or web console unreachable: context-based restriction checks",
+    "summary": "A context-based restriction (CBR) rule on a Red Hat OpenShift on IBM Cloud cluster can make oc hang from a new network, or break web console sign-in while oc still works. The console path needs the VPC public gateway address in the allowed zone.",
+    "when_to_use": "Use when oc times out from a new machine, the console says only Authentication error, or the cluster looks healthy but the console will not sign in.",
+    "type": "doc",
+    "tags": [
+      "cbr",
+      "console",
+      "authentication",
+      "troubleshooting",
+      "roks"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**First check:** compare your public IP with the CBR network zone before looking at credentials. A new network or laptop that is not in the zone makes `oc` hang, which looks like a dead cluster and is not.\n\n**The console catch.** Adding a CBR rule can break web console sign-in silently. In the measured case sign-in showed only \"Authentication error\" and everything else looked fine: `oc` worked, the console route returned 200, the console cluster operator was Available, and the zone held the user's IP and the cluster's VPC. It took six days to notice.\n\nThe console pods' own log named the cause: a request to the OAuth issuer endpoint on the master timed out. That endpoint is a different port from the API. The console pods reach it over the public network, so they arrive from the **subnet's public gateway address**, which a VPC entry in the zone does not cover.\n\n**Fix:**\n```bash\nibmcloud is subnets --output json     # find the subnet's public gateway\nibmcloud is public-gateways           # read its floating IP\n# add that address to the CBR zone as an IP address entry,\n# then restart the console pods\n```\nIBM documents the public gateway requirement. A working `oc` is not proof that the rule is scoped correctly.\n\n**Changing a rule.** Updating a CBR rule replaces it in full. Dump it, change one field, and apply the whole file back. Check your own IP is in the zone before enabling, or you lock yourself out.\n\n```bash\nibmcloud cbr rule <rule-id> --output json > rule.json\nibmcloud cbr rule-update <rule-id> --file rule.json\n```\n\n**Related:** a worker reload on a cluster behind a CBR rule once stuck in \"deploying\" for five hours with \"Worker unable to talk to IKS servers\". Setting the rule to disabled let it finish six minutes later (cause not found; report mode is not supported for this service).\n\n**Also true on this platform:** there is no in-cluster OAuth route, so a 503 there is not a fault.\n\nTested in October 2026 on a ROVS cluster at 4.21.",
+    "references": [
+      {
+        "title": "Protecting cluster resources with context-based restrictions",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-cbr"
+      },
+      {
+        "title": "Context-based restrictions CLI plug-in",
+        "url": "https://cloud.ibm.com/docs/cli?topic=cli-cbr-plugin"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:live-migration-speed-migrationpolicy",
+    "title": "Control live migration and storage-copy speed with a MigrationPolicy",
+    "summary": "On ROVS the supported way to throttle or tune VM live migration, including the storage copy, is a customer-owned MigrationPolicy. The throttle is real and large, and a storage copy moves the whole volume, not the used space.",
+    "when_to_use": "Use when migrations saturate the network, a copy takes too long, or someone asks which resource to change instead of HyperConverged. Applies to Red Hat OpenShift Virtualization Service (ROVS) clusters.",
+    "type": "doc",
+    "tags": [
+      "live-migration",
+      "migrationpolicy",
+      "rovs",
+      "kubevirt",
+      "storage-migration"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Use a **MigrationPolicy**. It is cluster-scoped, owned by you, and applies to compute live migration and to the storage copy. Do not edit HyperConverged for this.\n\n```yaml\n# apiVersion: the KubeVirt migrations group, v1alpha1\n# (find it with: oc api-resources | grep -i migrationpolic)\nkind: MigrationPolicy\nmetadata: { name: throttle }\nspec:\n  bandwidthPerMigration: 512Mi\n  completionTimeoutPerGiB: 300\n  selectors:\n    namespaceSelector: { kubernetes.io/metadata.name: <project> }\n```\n\nFields: `bandwidthPerMigration`, `completionTimeoutPerGiB`, `allowAutoConverge`, `allowPostCopy`, `allowWorkloadDisruption`, `selectors`.\n\n**The throttle is large.** The same 40 GiB volume took about 95 seconds with no policy and 69 minutes 52 seconds at a 10 MiB per second cap (measured 9.77 MiB per second). Set the cap with that in mind.\n\n**The copy is the whole volume.** 13 GiB written to a 40 GiB disk still transfers 40 GiB.\n\n**Live migration is same-zone only on ROVS.** A Layer 2 network may span zones, but a VM cannot be moved to another zone without a shutdown.\n\n**Troubleshooting.** If a migration fails or is slow, IBM has two pages (links below). A VM on a ReadWriteOnce disk cannot live-migrate, so check the PVC access mode first.\n\nTested in October 2026 on ROVS 4.21.27: the policy applied as a normal cluster administrator and the spec persisted. Timings above are from one 40 GiB volume.",
+    "references": [
+      {
+        "title": "Why does live migration fail for a virtual machine?",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-ts-virt-live-migration-fails"
+      },
+      {
+        "title": "Why is live migration slow?",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-ts-virt-live-migration-is-slow"
+      },
+      {
+        "title": "KubeVirt live migration",
+        "url": "https://kubevirt.io/user-guide/compute/live_migration/"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:udn-primary-vs-secondary-decision",
+    "title": "Choose a primary or a secondary user-defined network for VMs before you build",
+    "summary": "Whether a VM network is primary or secondary decides whether NetworkPolicy applies, whether migrated VMs can keep their IPs, and whether you can change course later. The label that makes a namespace primary is immutable.",
+    "when_to_use": "Use when planning VM networking on OpenShift Virtualization: UDN or CUDN, Layer 2, Layer 3 or localnet, and what each allows.",
+    "type": "doc",
+    "tags": [
+      "udn",
+      "cudn",
+      "layer2",
+      "localnet",
+      "networkpolicy",
+      "mtv",
+      "ovn-kubernetes"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Decide first.** The namespace label that makes a network primary cannot be changed, so a namespace full of secondary-network VMs cannot be converted.\n\n| | Primary UDN or CUDN (Layer 2 or 3) | Secondary CUDN (Layer 2 or localnet) |\n|---|---|---|\n| Is the VM's main interface | Yes | No, an extra interface |\n| NetworkPolicy applies | Yes | No (measured inert) |\n| MTV \"preserve static IPs\" | Layer 2 primary only | No |\n| EgressIP | Assume no | Assume no |\n\n**If migrated VMs must keep their addresses,** choose a Layer 2 primary network before you build, not at migration time. Another route to keep static IPs is a secondary Layer 2 network with IP management disabled (see the static IP entry).\n\n**Red Hat's API reference is wrong here.** It says the Layer 2 `role` field allows only `Secondary`. The shipped CRD accepts `Primary` and `Secondary`, and both Red Hat's Multiple networks guide and IBM's Layer 2 primary UDN page use `role: Primary`. Do not \"correct\" a working `role: Primary`.\n\n**Practical rules:**\n- If you need in-cluster enforcement of traffic rules, make the network primary. It is the only enforced and supported mechanism on a cluster as delivered.\n- Stretched across zones does not mean migratable across zones. Live migration is same-zone only on ROVS.\n- `oc get` shows no TOPOLOGY or STATUS column for these objects. Do not wait for one.\n- Some NNCP examples in circulation must not be applied on a ROVS cluster. Read bridge and mapping names off your own cluster.\n\n**Tested in October 2026 on ROVS 4.21 and in April 2026 on OpenShift 4.20:** policy behaviour on primary and secondary networks, and primary Layer 2 and Layer 3 behaviour, as set out in the related entries.",
+    "references": [
+      {
+        "title": "Red Hat OpenShift Virtualization OVN networking for vSphere admins",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-network-options-overview"
+      },
+      {
+        "title": "Configuring Layer 2 primary UDN for Red Hat OpenShift Virtualization",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-layer-2-primary-udn-examples-for-red-hat-openshift-virtualization"
+      },
+      {
+        "title": "Layer 2 secondary UDN",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-layer-2-secondary-udn-examples-for-red-hat-openshift-virtualization"
+      },
+      {
+        "title": "Red Hat: Multiple networks",
+        "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/multiple_networks/index"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:vm-network-policy-what-is-enforced",
+    "title": "Which network controls actually apply to VM networks on OpenShift Virtualization",
+    "summary": "NetworkPolicy applies to a VM's primary network but did nothing to secondary Layer 2 or localnet interfaces in tests. AdminNetworkPolicy and EgressFirewall behaved the same way, and VPC security groups are not a tenant boundary between VMs on one worker.",
+    "when_to_use": "Use when asked how to isolate VMs, enforce firewall rules on a secondary network, or whether a policy 'took effect'.",
+    "type": "doc",
+    "tags": [
+      "networkpolicy",
+      "multinetworkpolicy",
+      "security",
+      "isolation",
+      "udn",
+      "localnet"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Design around this:** a NetworkPolicy polices the pod's **primary** network (the default pod network, or a primary UDN). It does **not** police a secondary Layer 2 or localnet interface. In tests a policy was demonstrably in force in the namespace and had zero effect on the same VM's secondary interface.\n\n**What else was tested and found inert on a secondary interface:**\n- AdminNetworkPolicy and BaselineAdminNetworkPolicy: each blocked the primary path and left the secondary Layer 2 path open.\n- EgressFirewall: inert against a secondary CUDN interface.\n- MultiNetworkPolicy: off by default on ROVS (`useMultiNetworkPolicy` is false and the CRD does not exist until you turn it on). Switched on, it blocked a Layer 2 secondary interface in a VM test, but IBM's support position with it on is not known. Turning it on restarts the CNI on every node. It cannot match IPs when IP management is disabled on the network.\n\n**What works for isolation on a secondary network:**\n1. Make the network primary (policy then applies).\n2. Separate networks per security zone. Different Layer 2 networks are different logical switches and cannot reach each other.\n3. A firewall inside the guest (nftables, firewalld), pushed by cloud-init or Ansible. A drop rule on the secondary interface blocked all inbound traffic and recovered when removed.\n\n**Security groups are not a tenant boundary.** A VM whose localnet VNI had a security group with no inbound rule was still reached by ping and HTTP from a VM on the same worker. The same requests from another worker were blocked until an allow rule was added. Do not use scheduling as a security control either.\n\n**Details that cost time:**\n- The resource name is `multi-networkpolicies`, with a hyphen.\n- DNS egress in a policy is port 5353, not 53.\n- `protocol` must be uppercase, whatever `oc explain` prints.\n- A deny rule that covers all destinations also blocks the Kubernetes API. Cluster traffic to the ROKS API server leaves on TCP 2040, which an add-on-managed AdminNetworkPolicy allows.\n- The `app=ovnkube-master` label is dead and returns nothing.\n\nTested in April 2026 on OpenShift 4.20 (NetworkPolicy, AdminNetworkPolicy, guest firewall) and October 2026 on ROVS 4.21 (MultiNetworkPolicy, AdminNetworkPolicy, security groups).",
+    "references": [
+      {
+        "title": "Red Hat OpenShift Virtualization networking design on IBM Cloud VPC",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-openshift-network-design"
+      },
+      {
+        "title": "Red Hat: Network security",
+        "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/network_security/index"
+      },
+      {
+        "title": "Kubernetes network policies",
+        "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:vm-static-ip-vs-dhcp-on-udn",
+    "title": "Static IP, DHCP and IP management on OVN-Kubernetes VM networks",
+    "summary": "On a network where OVN manages IPs, a VM with a static address that differs from OVN's allocation goes silent with no error. DHCP, persistent IPs, or a secondary Layer 2 network with IPAM disabled are the working options, and the last one suits VMware migrations.",
+    "when_to_use": "Use when a VM is Running but has no connectivity after a static IP was set, or when migrated VMs must keep their addresses.",
+    "type": "doc",
+    "tags": [
+      "static-ip",
+      "dhcp",
+      "ipam",
+      "port-security",
+      "mtv",
+      "layer2",
+      "udn"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**The silent failure.** On a primary Layer 2 UDN with IP management on, OVN allocates an address to the VM's port and drops traffic from any other source IP (port security). A static address set through cloud-init that differs from the allocation gives a VM that boots, shows the interface up, logs no error, and answers nothing. The same happens with a static address in the wrong subnet. The cause is visible only in the OVN database.\n\nTested in April 2026 on OpenShift 4.20.15: a DHCP VM worked; two static-address VMs (one in-subnet, one wrong subnet) were unreachable both ways.\n\n**What works instead:**\n1. **DHCP.** Do not set network data in cloud-init. OVN's DHCP responder hands out the allocated address. Recommended.\n2. **Persistent IPs:** `ipam.lifecycle: Persistent` on the UDN keeps the same address across restarts, still via DHCP. (Layer 3 does not support persistent IPs.)\n3. **Secondary Layer 2 network with `ipam.mode: Disabled`.** OVN checks MAC only. The VM keeps its original static address, with no VLAN, bridge mapping or VNI. No `subnets` field is allowed. Two VMs with static addresses reached each other 3 of 3 in the test. Use masquerade on the pod network for DNS, services and internet.\n4. **Localnet without subnets** when you need guest-controlled static IPs and a physical VLAN.\n\n**Trade-offs of IPAM disabled:** no OVN DHCP, no Kubernetes Service targeting that interface, no duplicate-IP detection (two VMs with the same address both break), and NetworkPolicy does not apply (see the isolation entry).\n\n**MTV mapping:** map the VMware port group to the IPAM-disabled network in the NetworkMap, with destination type multus and `<namespace>/<network-name>`. Note that MTV's own \"preserve static IPs\" option does not work with secondary networks.\n\n**Debug:** compare what OVN expects with what the guest has:\n```bash\novn-nbctl get Logical_Switch_Port <port> addresses port_security\n```\nMasquerade binding always shows the guest the same fixed internal address; a static IP there has no effect on external reachability.",
+    "references": [
+      {
+        "title": "Layer 2 secondary UDN for OpenShift Virtualization",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-layer-2-secondary-udn-examples-for-red-hat-openshift-virtualization"
+      },
+      {
+        "title": "Layer 2 primary UDN for OpenShift Virtualization",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-layer-2-primary-udn-examples-for-red-hat-openshift-virtualization"
+      },
+      {
+        "title": "Migrating VMware VMs by using MTV",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-vsphere-openshift-migration"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:localnet-vpc-vni-per-vm",
+    "title": "Put a VM on a VPC subnet with localnet: one VNI and VLAN attachment per VM",
+    "summary": "On IBM Cloud VPC bare metal, a VM on a localnet network needs its own virtual network interface (VNI) on the VPC subnet and a matching VLAN attachment on its host. Without them the VPC fabric has no forwarding entry and cross-node traffic fails.",
+    "when_to_use": "Use when a VM must have a real VPC address, security groups or a floating IP, or when localnet traffic works on one node and not another.",
+    "type": "doc",
+    "tags": [
+      "localnet",
+      "vni",
+      "vlan-attachment",
+      "vpc",
+      "bare-metal",
+      "dhcp"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Pattern.** Create a VNI on the localnet VPC subnet with the VM's address, and a VLAN attachment (VLAN ID matching the localnet VLAN) on the bare metal host that runs the VM. The VM's localnet interface uses the **VNI's MAC address** and gets its IP from VPC DHCP. IPAM on the OVN network is disabled so OVN adds no IP checks.\n\n**Test with traffic, not with `ip addr`.** A mismatched VLAN can still look right, because VPC DHCP may answer even when the VLAN IDs do not line up. A VM holding an address is not proof the path works.\n\n**Rules that matter:**\n- One bridge per interface. Read the bridge and mapping names off your own cluster.\n- The bridge mapping must exist on every node in the migration pool. A missing mapping on the target node is a silent failure: the VM migrates and loses its network at once.\n- `--allow-ip-spoofing` must be set when a floating VNI attachment is created. It cannot be added later.\n- A floating (cluster-scoped) VNI attachment cannot have its floating IP changed in place (IBM known issue). Use worker-pinned VNIs and pin the VM to that worker.\n- Do not set the interface unmanaged in the guest, or the DHCP address is dropped later.\n- A Degraded NMState instance does not by itself mean localnet is broken.\n- With a floating IP and infrastructure NAT off, the VM itself answers for the public address.\n\n**Own MAC instead of the VNI's.** A VM with its own MAC and the VNI's reserved IP set statically worked both ways across workers and survived a live migration (0.8 seconds lost) and a restart. With its own MAC and DHCP it got no address. Other machines' ARP tables show the VNI's MAC, not the guest's.\n\n**Live migration** of localnet VMs needs the bridge mapping on the target and the VNI plus VLAN attachment arrangement per VM; it is not seamless by default.\n\n**Tested:** April 2026 on OpenShift 4.20 (same-node and cross-node localnet, gateway and internet access through the VPC) and October 2026 on ROVS 4.21 (own-MAC behaviour, live migration, security group behaviour).",
+    "references": [
+      {
+        "title": "Managing virtual network interfaces for OpenShift Virtualization",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-vni-virtualization"
+      },
+      {
+        "title": "Understanding virtual network interfaces in VPC clusters",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-vpc-vni"
+      },
+      {
+        "title": "Configuring Localnet UDN for Red Hat OpenShift Virtualization",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-localnet-udn-examples"
+      },
+      {
+        "title": "Why is the localnet user defined network not working?",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-ts-virt-localnet-udn-not-working"
+      },
+      {
+        "title": "Why does a VNI attachment fail?",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-ts-virt-vni-attachment-fails"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:vm-network-combinations-verdicts",
+    "title": "VM network combinations on OpenShift Virtualization: what each one does",
+    "summary": "Seven VM network setups were tested on OpenShift 4.20 with live results: default masquerade, primary Layer 2 and Layer 3 UDN, Layer 2 and localnet only, and masquerade plus each secondary. UDN primary networks reach the internet, contrary to some documentation.",
+    "when_to_use": "Use when choosing a VM network layout and needing to know egress, east-west, Service and migration behaviour for each.",
+    "type": "doc",
+    "tags": [
+      "udn",
+      "masquerade",
+      "layer2",
+      "layer3",
+      "localnet",
+      "egress",
+      "services"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "| Setup | Internet | East-west | Kubernetes Services | Live migration |\n|---|---|---|---|---|\n| Default masquerade | Yes (node SNAT) | Yes, pod IP | Full | Yes |\n| Primary UDN Layer 2 | Yes | Within the UDN, isolated from default | Partial (pod IP only) | Yes |\n| Primary UDN Layer 3 | Yes | Within the UDN, isolated | Partial | Yes |\n| Layer 2 secondary only | No (needs external gateway) | Yes, overlay | Broken | Yes |\n| Localnet secondary only | Yes, through the VPC | Yes, across VLAN | Broken | Needs bridge mapping and VNI per VM |\n| Masquerade + Layer 2 secondary | Yes (via pod NIC) | Both paths | Full | Yes |\n| Masquerade + localnet | Yes (pod NIC) | Both paths | Full | Needs bridge mapping and VNI |\n\n**Verdicts that contradicted the documentation:**\n- **Primary UDN networks have internet and physical-host egress** on OpenShift 4.20, without EgressIP or an egress router. Cross-namespace isolation holds: Services on the default pod network stay unreachable. Some documentation says egress is blocked.\n- Private IBM Cloud DNS was not reachable from a masquerade VM through node SNAT; public DNS was.\n- CoreDNS answered UDN primary VMs with \"recursion not available\", so external names may fail. Test DNS per deployment.\n- `virtctl ssh` fails (EOF) for UDN primary VMs with bridge binding. Use `virtctl console` or a test pod in the same namespace.\n\n**Services are broken on a secondary-only setup by design.** The VM's address on the secondary network does not match the pod IP the Service targets. Lifted VMs managed from outside the cluster usually accept this.\n\n**MTV default outputs** are the Layer 2 secondary and localnet-only setups. Choose localnet if the VM must rejoin its physical VLAN; choose Layer 2 secondary if it only talks to other cluster VMs.\n\nTested in April 2026 on OpenShift 4.20.15 with OpenShift Virtualization 4.20.8. Live migration was not exercised in these runs (node selectors prevented it); the table shows documented behaviour for that column.",
+    "references": [
+      {
+        "title": "Red Hat OpenShift Virtualization OVN networking for vSphere admins",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-network-options-overview"
+      },
+      {
+        "title": "Red Hat OpenShift Virtualization networking design on IBM Cloud VPC",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-openshift-network-design"
+      },
+      {
+        "title": "Red Hat OpenShift Virtualization networking: Known issues",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-known-issues-for-networking"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Tested in April 2026 on OpenShift 4.20. Other versions were not tested."
+    ]
+  },
+  {
+    "id": "kb:openshift:vm-external-access-options",
+    "title": "Reaching VMs from outside the cluster: route advertisement, EgressIP, load balancers",
+    "summary": "There are several ways to give VMs inbound or stable outbound connectivity on IBM Cloud VPC: localnet, route advertisement with VPC custom routes, EgressIP, policy-based external routes, MetalLB and VPC load balancers. Each fits a different need, and EgressIP is not expected to work on secondary networks.",
+    "when_to_use": "Use when asked how to expose a VM, give it a stable source address for firewalls, or avoid a VNI per VM.",
+    "type": "doc",
+    "tags": [
+      "route-advertisement",
+      "egressip",
+      "metallb",
+      "load-balancer",
+      "bgp",
+      "public-address-range"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "| Method | What it gives | Per-VM VPC work | NAT |\n|---|---|---|---|\n| Localnet | VM has a VPC address | VNI plus VLAN attachment | No |\n| Route advertisement (FRR) | UDN subnet routable from outside, via VPC custom routes | None | No |\n| EgressIP | Stable outbound source address | None | Yes |\n| Policy-based external route | Chosen egress gateway per namespace | None | Depends |\n| MetalLB | Virtual IP for a Service | Per service | No |\n| Default masquerade | Outbound through the node | None | Double NAT |\n\n**Route advertisement.** GA in OpenShift 4.20. Enable `routeAdvertisements` on the network operator, use the FRR that the MetalLB operator provides, and advertise the primary network's subnet. A primary Layer 2 network advertised this way was reachable from outside on its own address using VPC custom routes, with no BGP listener. Multiple isolated primary networks carved from one supernet can each be advertised.\n\n**EgressIP.** Nothing in the tested topologies gets a working EgressIP, and sources disagree why. Upstream OVN-Kubernetes marks it unsupported on Layer 2 and localnet. Red Hat's 4.21 support matrix reads by primary versus secondary. Treat \"not supported on Layer 2 or localnet\" as the working assumption and test first. If you use one, bind the address to the egress node's VNI. EgressFirewall is inert against a secondary interface. Prefer CIDRs over DNS names.\n\n**Load balancers and public ranges.** Example manifests exist for a VPC network load balancer targeting a localnet VM's VNI address, an application load balancer in front of a route-advertised VM, a MetalLB Service, and a public address range with a router VM or pod doing DNAT. These were not tested, so test before promising them.\n\n**Catches:** MetalLB layer 2 mode is not straightforward in a VPC subnet (the VPC does not know addresses MetalLB announces); IBM's documented MAC rule means traffic with a spoofed MAC is dropped and that cannot be disabled; the IP spoofing check can be turned off per interface with the IP Spoofing Operator role.\n\nTested in April 2026: route advertisement on OpenShift 4.20.17.",
+    "references": [
+      {
+        "title": "Red Hat OpenShift Virtualization networking design on IBM Cloud VPC",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-openshift-network-design"
+      },
+      {
+        "title": "About IP spoofing",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-ip-spoofing-about"
+      },
+      {
+        "title": "Getting started with public address ranges",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-par"
+      },
+      {
+        "title": "Red Hat: Networking overview",
+        "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/networking_overview/index"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Route advertisement was tested in April 2026 on OpenShift 4.20.17. EgressIP, load balancer and public address range patterns were not tested."
+    ]
+  },
+  {
+    "id": "kb:openshift:rovs-mtu-leave-alone",
+    "title": "MTU on ROVS: leave it at the platform default",
+    "summary": "IBM fixes the ROVS network MTU at 8900 for the OVN overlay and 9000 for nodes and says it must not be changed, at cluster level or inside a guest. Setting a guest MTU of 1400 is advice from standard-MTU clusters and hurts throughput here.",
+    "when_to_use": "Use when someone wants to lower the MTU for a VM, asks about jumbo frames, or sees an old note that says to set 1400. Applies to Red Hat OpenShift Virtualization Service (ROVS) clusters.",
+    "type": "doc",
+    "tags": [
+      "mtu",
+      "jumbo-frames",
+      "ovn-kubernetes",
+      "rovs",
+      "performance"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Do nothing.** The CNI sets the guest interface correctly. Leave it at the default.\n\n**Do not set a guest MTU of 1400.** That advice comes from standard-MTU clusters. Here the Geneve overhead is absorbed by the jumbo-frame underlay, so overlay networks do not carry the usual throughput penalty, and a small guest MTU cripples throughput for no reason.\n\n**Check the values without `oc debug node`:**\n- The OVN value from the cluster network operator configuration.\n- The node value from the NodeNetworkState that NMState publishes for each worker.\n\n**Related:** a 'plain' IPsec ESP packet between VMs on different workers is mostly dropped (see the IPsec entry), which can be mistaken for an MTU problem. ESP in UDP 4500 crosses. Rule out the protocol before touching MTU.\n\n**On self-managed ROKS clusters** the MTU and bridge traffic policy are yours to configure; on ROVS they are fixed by the platform.\n\nSource: IBM's Virtualization Service limitations and the measured values on a ROVS 4.21 cluster in October 2026.",
+    "references": [
+      {
+        "title": "OpenShift Virtualization Service limitations",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-limitations"
+      },
+      {
+        "title": "Red Hat OpenShift Virtualization networking design on IBM Cloud VPC",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-openshift-network-design"
+      },
+      {
+        "title": "Why can't a virtual machine access the network?",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-ts-virt-vm-cannot-access-network"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:layer2-overlay-and-router-pod",
+    "title": "Layer 2 overlay networks for OpenShift Virtualization VMs: zones, router pods and IPAM",
+    "summary": "A Layer 2 network can stretch across zones, but VMs on it cannot live-migrate between zones. A hand-built router pod did not forward between two Layer 2 secondary segments in tests, and pod-based routing needs IPAM disabled.",
+    "when_to_use": "Use when designing a routed topology between Layer 2 networks for OpenShift Virtualization VMs, or when VM traffic works to a router pod but not through it.",
+    "type": "doc",
+    "tags": [
+      "layer2",
+      "router",
+      "ipam",
+      "overlay",
+      "zones"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Zones.** The overlay reaches every zone, so a VM can talk to a VM in another zone. ROVS live migration is same-zone only, so moving it needs a shutdown. IBM also recommends a single zone for virtualisation workloads, because cross-zone storage replication hurts VM performance.\n\n**Pod-based routing needs IPAM disabled.** With IP management on, OVN drops packets whose destination IP does not match the destination port's assigned IP, so a pod cannot act as an IP router: forwarded packets with external destinations vanish at the logical switch. With `ipam.mode: Disabled`, port security checks MAC only and forwarding works.\n\n**An unexplained failure.** A hand-rolled router pod did not forward between two Layer 2 secondary segments. Every leg worked at about 20 Gbit/s (client to router, router to server), yet traffic routed through the router never arrived. Five explanations were tried and excluded: boot order, IP forwarding, routes, NAT, reverse-path filtering. The cause is **unknown**. Do not design around a router pod on Layer 2 secondary networks without testing it first.\n\n**What to use instead:** a primary Layer 2 network with route advertisement for outside reachability; localnet with a VPC VNI per VM for VPC-level routing; or a virtual firewall appliance in a VM, with testing.\n\n**Layer 2 DNS and defaults:** CoreDNS serves the primary UDN, but may answer \"recursion not available\" for external names.\n\nTested in October 2026 on ROVS 4.21 (router pod) and April 2026 on OpenShift 4.20 (IPAM behaviour).",
+    "references": [
+      {
+        "title": "Layer 2 secondary UDN for OpenShift Virtualization",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-layer-2-secondary-udn-examples-for-red-hat-openshift-virtualization"
+      },
+      {
+        "title": "Red Hat OpenShift Virtualization OVN networking for vSphere admins",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-network-options-overview"
+      },
+      {
+        "title": "OpenShift Virtualization Service limitations",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-limitations"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:ipsec-esp-between-workers",
+    "title": "IPsec between VMs on different bare metal workers",
+    "summary": "Plain IPsec ESP packets between VMs on different workers were mostly dropped by the VPC data path, even inside Geneve. The same worker works. ESP inside UDP port 4500 crosses, and so does ESP inside GRE.",
+    "when_to_use": "Use when an IPsec tunnel or a firewall pair's encrypted link between VMs works on one node and fails across nodes.",
+    "type": "doc",
+    "tags": [
+      "ipsec",
+      "esp",
+      "vpc",
+      "bare-metal",
+      "troubleshooting",
+      "vm-networking"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Symptom:** an IPsec tunnel (or a firewall cluster's encrypted sync link) comes up and passes traffic when both VMs share a worker, and fails when they sit on different workers.\n\n**Cause (measured, not a guest or OVN fault):** on bare metal workers the VPC data path drops plain ESP (IP protocol 50) between workers, also when it is inside Geneve. Which packets are dropped depends on the SPI and the inner destination address. IBM's page on security group limitations (linked below) is the place to check protocol limits before you plan a tunnel.\n\n**What crosses:**\n- ESP in UDP 4500 (NAT traversal) crosses.\n- ESP inside GRE crossed in the test (20 of 20 SPIs). A vSRX high-availability pair's encrypted inter-chassis link works this way.\n\n**What to do:**\n1. Turn on NAT traversal so ESP is wrapped in UDP 4500, or run the tunnel inside GRE.\n2. Do not blame OVN, MTU or the guest before testing a same-worker pair as a control.\n3. If you must have plain ESP, keep both ends on the same worker (this removes failover freedom).\n\nTested in October 2026 on bare metal workers in a ROVS 4.21 cluster.",
+    "references": [
+      {
+        "title": "Security group limitations",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-using-security-groups#limitations-security-groups"
+      },
+      {
+        "title": "About Bare Metal Servers for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-bare-metal-servers"
+      },
+      {
+        "title": "Red Hat OpenShift Virtualization networking: Known issues",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-known-issues-for-networking"
+      },
+      {
+        "title": "Managing virtual network interfaces for OpenShift Virtualization",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-vni-virtualization"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:vm-disk-storage-class-choice",
+    "title": "Which storage class to use for VM disks on ROKS and ROVS",
+    "summary": "Use the ODF virtualization storage class for VM disks, ask for ReadWriteMany, and treat the generic Ceph RBD class as unsuitable. IBM File Storage for VPC works but is IOPS-bound and far slower than ODF block in the benchmark.",
+    "when_to_use": "Use when picking storage for VMs, mapping datastores in an MTV plan, or comparing ODF with File or Block storage for VPC.",
+    "type": "doc",
+    "tags": [
+      "storage",
+      "odf",
+      "ceph",
+      "rbd",
+      "vpc-file",
+      "rwx",
+      "performance"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Use the ODF virtualization class** (`ocs-storagecluster-ceph-rbd-virtualization`) for VM disks. It carries the `krbd:rxbounce` map option, which prevents CRC and signature errors on Windows guests. The generic `ocs-storagecluster-ceph-rbd` class lacks it, and IBM states it is not validated for VM workloads. It is not distinguishable by access mode, so nothing fails and nothing warns if you pick it by mistake. In an MTV storage map, choose the virtualization class explicitly and re-read any map you inherited.\n\n**Ask for ReadWriteMany** on VM disks. A ReadWriteOnce disk cannot live-migrate and cannot be evacuated by a drain.\n\n**Sizing note (local NVMe workers):** a 3.2 TB drive provisions as roughly 2980 GiB. Usable capacity is about `(OSD size x OSDs x nodes) / 3` for three-way replication. Verify with `oc get pv | grep localblock`.\n\n**Benchmark ranking (random 4k IOPS, same VM size, 3 bare metal workers):**\n\n| Class | Random 4k IOPS | Sequential MiB/s |\n|---|---|---|\n| ODF RBD, 2 replicas | ~72,000 | ~8,300 |\n| ODF RBD, 3 replicas (virtualization class) | ~64,500 | ~7,600 |\n| ODF RBD, 3 replicas encrypted | ~62,700 | ~6,700 |\n| CephFS, 2 / 3 replicas | ~60,000 / ~45,600 | ~5,400 / ~4,800 |\n| File Storage for VPC, 3000 IOPS tier | ~5,800 | ~375 |\n| File Storage for VPC, 1000 IOPS tier | ~2,000 | ~126 |\n\nFile Storage for VPC scales linearly with its provisioned IOPS tier. Encryption cost under 3 percent. Two-replica pools are faster but lose data if one of three hosts is lost; use them only to measure hardware limits.\n\n**When File is still the right answer:** a VM disk on VPC File did not freeze when a worker rebooted (Ceph disks on other workers did, for about 16 seconds). See the worker reboot entry.\n\n**ODF is a separate create-time choice on ROVS,** against File Storage for VPC, in `openshift-storage`.\n\nBenchmark run February 2026 on a 3-node bare metal ROKS cluster, one 4 vCPU 8 GiB VM, 150 GiB disk, 60-second fio runs. One run; treat numbers as ranking, not as a promise.",
+    "references": [
+      {
+        "title": "Red Hat OpenShift Data Foundation (ODF) for virtual machine workloads",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-odf-for-vm-workloads"
+      },
+      {
+        "title": "Setting up storage for OpenShift Virtualization",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-virt-storage-setup"
+      },
+      {
+        "title": "Why do VM disks fail to provision?",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-ts-virt-vm-disks-fail-to-provision"
+      },
+      {
+        "title": "Understanding OpenShift Data Foundation",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-ocs-storage-prep"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:odf-tuning-for-many-vms",
+    "title": "Tune ODF for many busy VMs: the performance resource profile",
+    "summary": "One setting did most of the work in testing: switching the ODF resource profile to performance doubles CPU for each storage daemon. A second, optional memory setting helps at 30 or more active VMs.",
+    "when_to_use": "Use when VM disk latency climbs as more VMs become active on ODF, or someone asks which ODF tuning matters.",
+    "type": "doc",
+    "tags": [
+      "odf",
+      "ceph",
+      "performance",
+      "tuning",
+      "resourceprofile",
+      "latency"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Do this first:**\n```bash\noc patch storagecluster ocs-storagecluster -n openshift-storage \\\n  --type=merge -p='{\"spec\":{\"resourceProfile\":\"performance\"}}'\n```\nOut of the box each storage daemon gets 2 CPUs. By 4 busy VMs the daemons run out of CPU, total throughput stops growing and the slowest 1 percent of operations went from about 5 ms to 45 ms. The performance profile gives each 4 CPUs and 8 GB, the daemons restart (5 to 10 minutes), and in the test total work roughly doubled (about 300,000 against 158,000 operations per second at full load) and the slowest 1 percent stayed under 50 ms up to 16 to 32 active VMs. Cost: about 48 more CPUs reserved on a 3-node cluster. Check `oc adm top nodes` first on smaller hosts.\n\n**Optional, for 30 or more VMs at once:** raise the Ceph OSD memory target to about 20 GB. Set it in the StorageCluster so it survives reconciles, and also push it to Ceph, because the operator was seen silently skipping this one setting on ODF 4.20. Read it back to confirm. In the test, at 32 active VMs the slowest 1 percent fell from about 200 ms to 67 ms. Below about 16 VMs it made no measurable difference. Cost: about 16 GB per storage node.\n\n**Skip these:**\n- The larger 6-CPU \"big\" profile: about 14 percent more peak throughput, but 144 cores reserved and VMs failed to schedule above about 50 active VMs.\n- Disabling CPU power saving: managed ROKS blocks the kernel changes and the request hangs.\n- Single-copy pools: fast, but lose data on any host loss.\n- Stacking the mclock tuning bundle with VM IOThreads: latency more than doubled and throughput fell 9 percent.\n- Per-pool failure-domain overrides: the operator computes it cluster-wide.\n\n**IBM has its own tuning page** for virtualization workloads (below). Reconcile the two before applying.\n\nMeasured February 2026 on a 3-node bare metal ROKS cluster with ODF 4.20, from 1 to 64 active VMs.",
+    "references": [
+      {
+        "title": "Tuning ODF performance for virtualization workloads",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-odf-virt-performance"
+      },
+      {
+        "title": "OpenShift Data Foundation add-on parameter reference",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-openshift_storage_parameters"
+      },
+      {
+        "title": "Red Hat OpenShift Data Foundation documentation",
+        "url": "https://docs.redhat.com/en/documentation/red_hat_openshift_data_foundation/"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:vpc-file-for-vm-disks",
+    "title": "VM disks on File Storage for VPC: permissions, snapshots and backup traps",
+    "summary": "File Storage for VPC can hold VM disks, but the virtualization storage classes need an account-wide Viewer role, snapshots need an extra role, and database backups without CSI snapshots produced unusable databases in testing.",
+    "when_to_use": "Use when a VM disk on VPC File fails to provision, a VM snapshot times out, or a database VM on File must be backed up.",
+    "type": "doc",
+    "tags": [
+      "vpc-file",
+      "csi",
+      "snapshots",
+      "iam",
+      "backup",
+      "storage"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Provisioning fails with \"dp2 profile bands were not loaded at driver startup\"** on the `ocpvirt` File classes (a round-up setting from add-on version 2.0.54, not named on IBM's pages) unless the cluster's trusted profile has **Viewer on the Kubernetes service account-wide**. Cluster or resource group scope still gave an authorisation error. No Global Catalog private endpoint was needed. Restart the File CSI controller after the change. Check with `ibmcloud iam trusted-profile-policies <profile>`.\n\n**Snapshots need `Share Snapshot Operator`** in the same policy as Editor. Without it a VirtualMachineSnapshot just times out and failed snapshots pile up. With it: VM snapshot 53 seconds, in-place restore 85 seconds and booted, CDI file-to-file clone 202 seconds and booted. IBM labels VPC File snapshots Beta.\n\n**Clone from Ceph into File:** one clone was OOM-killed (upload pod memory limit 600 MB) and could not resume (\"file exists\"). Five later 20 GiB clones with the same limit finished, so the cause is unknown. A direct-I/O `dd` pod copied 20 GiB in about 2 minutes.\n\n**Backing up a database VM on File: turn CSI snapshots on.** Live-copy backups (snapshots off) of PostgreSQL on two 85 GB shares gave a database that would not start, 4 of 4 runs. With snapshots on (needs the role above), one run restored a clean database: backup 24 minutes, restore 52 minutes, recovery 39 seconds, integrity check clean. One run on one database.\n\n**Quota and speed.** The standard driver creates one File share per volume. Provisioning takes roughly 30 to 90 seconds each, each share has a 10 GB minimum, and an account has a share quota (check your own with the account quota view). If you will have hundreds of small volumes, plan for this; a pooling driver (carving volumes from a few large shares) removes the per-volume wait but is a custom component, not an IBM product.\n\n**Failure behaviour:** a VM disk on File did not freeze when a worker rebooted.\n\nTested in October 2026 on a ROVS 4.21 cluster.",
+    "references": [
+      {
+        "title": "Creating virtual machines with VPC File Storage",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-virt-vpc-file-vm-create"
+      },
+      {
+        "title": "Setting up snapshots for File Storage for VPC",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-vpc-volume-snapshot-file"
+      },
+      {
+        "title": "IBM Cloud File Storage for Red Hat OpenShift Virtualization",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-file-storage-vpc-virtualization"
+      },
+      {
+        "title": "Storage class reference",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-storage-file-vpc-sc-ref"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Observed on File CSI add-on 2.0.54 and ROVS 4.21; role requirements may change in later versions."
+    ]
+  },
+  {
+    "id": "kb:openshift:worker-failure-behaviour-and-recovery",
+    "title": "What happens to VMs when a bare metal worker reboots or fails",
+    "summary": "A worker reboot freezes Ceph disks of VMs on other workers for about 16 seconds, and a restart-always VM on the rebooting worker is down for about 3.5 minutes. Node health and remediation operators install but did not shorten a reboot.",
+    "when_to_use": "Use when planning availability numbers, testing worker failure, or setting expectations for VM downtime on ROVS.",
+    "type": "doc",
+    "tags": [
+      "availability",
+      "worker",
+      "reboot",
+      "ceph",
+      "ha",
+      "node-health-check"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Test worker failure with a real reboot** (`ibmcloud ks worker reboot --worker <worker-id>`). A forced VM stop or a pause does not show these effects.\n\n**Other workers' VMs:** after one worker reboots, VMs on the other workers with Ceph RBD disks freeze for a short time (about 16 seconds in a 3-worker cluster with 4 OSDs per worker) until Ceph marks the dead worker's OSDs down. New processes in those guests wait on disk; running ones keep going. A VM disk on VPC File did not freeze. A vSRX firewall pair saw a 13 to 14 second outage on Ceph and 6 to 7.5 seconds on VPC File.\n\n**VMs on the rebooting worker:** a VM with `runStrategy: Always` was down about 3.5 minutes in two runs (213 and 229 seconds). The VMI keeps reading Running on the rebooting node, then restarts on another worker only about 30 seconds after the node is Ready again.\n\n**Node Health Check 0.11 with Self Node Remediation 0.12** (separate subscription; no hardware watchdog, so it uses the software one) install and run on ROVS. With a 60 second threshold they tainted the node but did not shorten a reboot. A worker that stays down was not tested.\n\n**Drain does not save you on reload.** A worker reload does not wait for live migrations: nine VMs, none migrated, all stopped with the worker. Drain it yourself first (see the update entry).\n\n**Worker count:** two workers out on a three-node cluster leaves one data copy and ODF blocks I/O, so VMs hang.\n\n**Eviction:** VMs with eviction strategy None are shut down by a drain; ReadWriteOnce disks stall `LiveMigrate` drains.\n\nTested in October 2026 on a 3-worker ROVS 4.21 cluster.",
+    "references": [
+      {
+        "title": "OpenShift Virtualization Service limitations",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-limitations"
+      },
+      {
+        "title": "Managing Virtualization Service clusters",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-manage"
+      },
+      {
+        "title": "Kubernetes: Safely drain a node",
+        "url": "https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:vm-storage-migration-between-classes",
+    "title": "Move a VM's disk to another storage class without losing the original",
+    "summary": "Use the VirtualMachineStorageMigrationPlan resources, not the tool IBM's page describes. The console wizard deletes the source volume by default, success does not look like success, and a plan can complete onto a ReadWriteOnce disk that cannot be evacuated.",
+    "when_to_use": "Use when moving VM disks between storage classes, for example Ceph to File Storage for VPC, or when a migration said it worked and nothing changed.",
+    "type": "doc",
+    "tags": [
+      "storage-migration",
+      "mtv",
+      "pvc",
+      "rwx",
+      "retention"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Console and CLI have opposite defaults, and the console's destroys data.** The CRD defaults `retentionPolicy: keepSource`. The console wizard leaves \"Keep original volumes\" unticked, so accepting the defaults **decommissions the source volume on success** and removes your only rollback.\n\n**Success does not look like success:**\n- A completed plan reports `READY=False` with a `Critical` condition. That is normal completion.\n- The console's success dialog was seen while nothing moved.\n- A plan naming the right class but `accessModes: [ReadWriteOnce]` reports Completed and leaves a VM that cannot be evacuated. Always request ReadWriteMany for VM disks.\n\n**Verify by reading the PVC:** its class, volumeMode and access modes. Check the target VM exists and the guest reaches a login prompt.\n\n**\"Multi-namespace\" does not move storage into another namespace.** A multi-namespace plan lets one plan cover VMs in several namespaces. `destinationPVC` has no namespace field.\n\n**Order of operations:** the VM's disk reference switches before the new disk exists. Plan for that window.\n\n**Throttling:** there is no field you may set for this on ROVS. Use a MigrationPolicy; it applies to the storage copy. The copy is the whole volume, not used space.\n\n**IBM's own page documents a tool you cannot use on ROVS.** Use the CRDs instead.\n\nTested in October 2026 on a ROVS 4.21 cluster.",
+    "references": [
+      {
+        "title": "Troubleshooting Red Hat OpenShift Virtualization MTV migrations",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-troubleshooting-mtv-migration"
+      },
+      {
+        "title": "Setting up storage for OpenShift Virtualization",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-virt-storage-setup"
+      },
+      {
+        "title": "Red Hat: OpenShift Virtualization",
+        "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/virtualization/index"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:mtv-vsphere-plan-traps",
+    "title": "Write an MTV migration plan: settings that silently fail",
+    "summary": "A hand-written MTV Plan ignores the decryption secret unless spec.type is set, mapping datastores to the generic RBD class passes silently, and warm migration needs a VDDK image. Several other traps cost time.",
+    "when_to_use": "Use when writing an MTV Plan as YAML, choosing cold or warm, or when a migration reports Completed but the VM is missing. For the overall approach (providers, VDDK, what to map), see the VMware to OpenShift Virtualization planning entry.",
+    "type": "doc",
+    "tags": [
+      "mtv",
+      "forklift",
+      "vsphere",
+      "migration",
+      "cold",
+      "warm",
+      "vddk"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Set `spec.type`.** A hand-written Plan ignores `spec.vms[].luks` unless `type` is set. The CRD says `type` supersedes the `warm` boolean. With it empty, the controller never copies the decryption secret into the target namespace and **logs nothing**. `warm: false` is not enough.\n\n```yaml\nspec:\n  warm: false\n  type: cold\n  vms:\n  - id: <vm-id>\n    name: my-vm\n    luks: { name: <luks-secret> }\n```\nThe only tell is a missing line in the controller log (\"Conversion secret created\"). The web console always sets `type`, so this only bites YAML.\n\n**Storage map:** map datastores to the `-virtualization` class, not the generic RBD class.\n\n**Cold or warm:**\n| | Cold | Warm |\n|---|---|---|\n| Source during copy | Shut down | Running, precopy |\n| Downtime | Proportional to data | Cutover only |\n| Conversion | Before transfer, fails fast | After final snapshot |\n\nPrefer cold when a window exists. **Warm needs a VDDK image.** \"Optional\" holds for cold only.\n\n**Other traps:**\n- Preserve static IPs does not work with secondary networks, and needs VMware Tools running to read guest IPs.\n- A MAC conflict blocks a re-run until the first target VM is deleted.\n- Disable vMotion, storage vMotion and relocation for VMs being imported. Remove CD drives first.\n- Conversion mounts and modifies the guest. An encrypted disk is opened to install VirtIO drivers; that is what the plan's passphrase is for.\n- MTV sets persistent vTPM and EFI Secure Boot on the target when the source had them.\n- A plan's VM phase read Completed while the pipeline sat at image conversion with the conversion pod in Error. Check the target VM, the PVC and the pod log, not the status.\n\nMTV is not pre-installed on ROVS; install it and own its lifecycle.\n\nTested in October 2026 on ROVS 4.21 with MTV 2.12, Windows and Linux guests.",
+    "references": [
+      {
+        "title": "Red Hat OpenShift Virtualization: Migrating VMware VMs by using MTV",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-vsphere-openshift-migration"
+      },
+      {
+        "title": "Migrating VMware VMs by using MTV (design)",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-openshift-migration-design-mtv"
+      },
+      {
+        "title": "Troubleshooting MTV migrations",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-troubleshooting-mtv-migration"
+      },
+      {
+        "title": "Red Hat: Migration Toolkit for Virtualization",
+        "url": "https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:encrypted-guests-migration",
+    "title": "Migrating BitLocker, LUKS and vTPM guests to OpenShift Virtualization",
+    "summary": "Both BitLocker and LUKS guests migrate and boot. BitLocker asks for its recovery key twice because the Secure Boot keys differ, and a LUKS guest 'failing to boot' was in fact automation typing the passphrase in lower case.",
+    "when_to_use": "Use when planning to migrate encrypted VMs, or a migrated guest stops at a recovery or passphrase prompt.",
+    "type": "doc",
+    "tags": [
+      "bitlocker",
+      "luks",
+      "vtpm",
+      "mtv",
+      "encryption",
+      "secure-boot"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**An encrypted disk is unlocked twice:** by virt-v2v on the node during conversion (the plan's passphrase), and by the guest at first boot (its TPM or a person). The plan's passphrase has no effect at boot.\n\n**vTPM:** persistent vTPM works with no IBM-managed object edited:\n```yaml\ndevices:\n  tpm: { persistent: true }\nfirmware:\n  bootloader:\n    efi: { secureBoot: true }\n```\nKubeVirt creates a state PVC and it persisted (the instance was deleted and the same volume came back).\n\n**BitLocker:** migrates and boots to a recovery prompt (\"Secure Boot policy has unexpectedly changed\", detail starting `7_1_`, PCR 7), because vSphere and ROVS present different Secure Boot keys. No MTV setting changes this. **Type the recovery key twice,** because MTV reboots the guest once after conversion and that reboot returns to the prompt. After that Windows re-seals. To avoid the prompt, on the source run `Suspend-BitLocker -MountPoint C: -RebootCount 2` before migrating and resume on the target.\n\n**LUKS:** migrates and boots to a login prompt with the agent connected, with no guest change, if the plan has `type: cold`. Passphrase and keyfile on unencrypted boot survive. TPM2 enrolment breaks and Clevis/Tang breaks if Tang is unreachable (reasoned, not measured).\n\n**The false failure.** A LUKS guest looked broken four times (\"root does not exist\", emergency mode). The cause was browser automation delivering console keys without Shift, so every capital arrived lower case, cryptsetup re-prompted with no error, and dracut timed out. A human typing at the same console was fine; a digits-only passphrase worked. **Prove you can type the passphrase** before concluding the migration failed: type it as a username at a login prompt and read what echoes back.\n\nTested in October 2026 on a ROVS 4.21 cluster.",
+    "references": [
+      {
+        "title": "Migrating VMware VMs by using MTV",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-vsphere-openshift-migration"
+      },
+      {
+        "title": "KubeVirt: virtual hardware",
+        "url": "https://kubevirt.io/user-guide/compute/virtual_hardware/"
+      },
+      {
+        "title": "Red Hat: Migration Toolkit for Virtualization",
+        "url": "https://docs.redhat.com/en/documentation/migration_toolkit_for_virtualization/"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:vm-console-screenshot-and-typing",
+    "title": "See and type into a VM without a browser: screenshots, agent signal and the Shift trap",
+    "summary": "A VNC screenshot subresource gives a PNG in one call, and the guest agent condition is the cheapest boot check. Driving the web console with synthetic key events drops capital letters and Return, which looks like a product bug.",
+    "when_to_use": "Use when automating a VM console, checking whether a guest booted, or when a passphrase or login typed through automation 'fails'.",
+    "type": "doc",
+    "tags": [
+      "vnc",
+      "console",
+      "virtctl",
+      "guest-agent",
+      "automation",
+      "troubleshooting"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Screenshot with one call:**\n```bash\nS=subresources   # the KubeVirt subresources API group is ${S} plus kubevirt.io\noc get --raw \"/apis/${S}.kubevirt.io/v1/namespaces/<ns>/virtualmachineinstances/<vm>/vnc/screenshot?moveCursor=false\" > screen.png\n```\nPoll the file size instead of reading every image: a text console is a few kB, a desktop a few hundred kB. A jump from 5 kB to 500 kB means a desktop. A black screen is usually a sleeping display.\n\n**Guest agent as boot signal** (needs the guest agent installed):\n```bash\noc get vmi <vm> -n <ns> -o jsonpath='{.status.conditions[?(@.type==\"AgentConnected\")].status}'\n```\n`True` is the fastest \"did it boot\" check. On vSphere, `govc vm.console -capture file.png <vm>` does the same (flags before the VM name).\n\n**The typing trap.** Through browser automation, the OpenShift 4.21 web console received digits correctly, lost every capital from a `type` action, and silently dropped `Return`; `KP_Enter` worked. A human at the same console is fine. A passphrase prompt does not echo, so the guest rejects the secret, re-prompts with no error, times out into emergency mode, and the result looks exactly like a corrupt disk.\n\n**Prove it first:** at a login prompt, type the string as a username and read the echo. Ten seconds.\n\n**Fix:** the console widget tracks Shift from real Shift key events, not the flag on a synthetic event. Send a Shift keydown, the key, then Shift keyup. \"Paste to console\" also carries capitals but is slow, so wait before judging a screenshot. On vSphere, `govc vm.keystrokes` sends scancodes and is unaffected. Always send `KP_Enter`.\n\n**Windows guests:** the QEMU agent allows command execution, and a Linux guest on this platform blocked it, so use SSH with a cloud-init key there.\n\nDo not report this as a product defect without a human control.\n\nTested in October 2026 on OpenShift 4.21.",
+    "references": [
+      {
+        "title": "KubeVirt: guest agent information",
+        "url": "https://kubevirt.io/user-guide/user_workloads/guest_agent_information/"
+      },
+      {
+        "title": "Red Hat: OpenShift Virtualization",
+        "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/virtualization/index"
+      },
+      {
+        "title": "Learning path for VM administrators",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-learning-path-virt"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:read-vm-disk-without-booting",
+    "title": "Read a VM's disk when the guest will not boot",
+    "summary": "Stop the VM, attach its volume to an ordinary privileged pod as a raw block device, and mount partitions by offset. Includes LUKS and LVM steps and a working way to get a shell in the initramfs.",
+    "when_to_use": "Use when a guest drops to emergency mode, cannot find its root device, or you need to read or fix files on an unbootable VM disk.",
+    "type": "doc",
+    "tags": [
+      "troubleshooting",
+      "pvc",
+      "luks",
+      "lvm",
+      "initramfs",
+      "dracut"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Attach the volume to a pod** (stop the VM first, or the PVC is in use):\n```yaml\napiVersion: v1\nkind: Pod\nmetadata: { name: disk-inspect, namespace: <ns> }\nspec:\n  restartPolicy: Never\n  containers:\n  - name: shell\n    image: <ubi-image>\n    command: [\"sleep\",\"3600\"]\n    securityContext: { privileged: true }\n    volumeDevices:\n    - { name: disk, devicePath: /dev/vmdisk }\n  volumes:\n  - name: disk\n    persistentVolumeClaim: { claimName: <pvc> }\n```\n\n**There is no udev in a container,** so `losetup -P` does not create partition nodes. Mount by byte offset, taking the start sector from `fdisk -l` times 512:\n```bash\nmount -o ro,loop,offset=$((<start>*512)),sizelimit=$((<sectors>*512)) /dev/vmdisk /mnt/boot\n```\n\n**LUKS and LVM:** attach a loop device at the partition offset, run `cryptsetup luksOpen`, then `vgchange -ay`. No device-mapper node appears, so read major and minor from `dmsetup ls` and create it with `mknod`. Opening LUKS read-only blocks `vgchange`; open it writable and mount the filesystem read-only.\n\n**Where the answer usually is:** unpack the initramfs (`skipcpio` then `gzip -dc | cpio -id`) and read `etc/crypttab` and `etc/lvm/lvm.conf` filters. Boot arguments live in `/boot/loader/entries`.\n\n**Shell in the initramfs:** `rd.break` alone fails on Fedora and RHEL, because the emergency unit asks for a root password the initramfs does not have. Add:\n```\nrd.shell rd.break=pre-mount systemd.setenv=SYSTEMD_SULOGIN_FORCE=1\n```\nUse `pre-mount` to learn why the root device did not appear; `pre-udev` is misleading because nothing has been probed. Edit the entry from the pod, and put it back afterwards.\n\n**Before blaming the product:** check the artefact, not the status; run the identical operation as a control (opening LUKS with a key file proves nothing about a passphrase typed at a console); verify your typing channel; read the component's own log.\n\nTested in October 2026 on a ROVS 4.21 cluster.",
+    "references": [
+      {
+        "title": "KubeVirt user guide",
+        "url": "https://kubevirt.io/user-guide/"
+      },
+      {
+        "title": "Kubernetes: Persistent volumes (raw block)",
+        "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/"
+      },
+      {
+        "title": "Why do VM disks fail to provision?",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-ts-virt-vm-disks-fail-to-provision"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:windows-vm-unattended-setup",
+    "title": "Windows VMs that set themselves up: sysprep volume and the unattend file name",
+    "summary": "On a sysprepped Windows image, name the Secret key unattend.xml. The name autounattend.xml is silently ignored after install and the VM stops on the region page. The sysprep volume field is name, not secretName.",
+    "when_to_use": "Use when a Windows VM must configure itself with no one at the console, or stops at the 'Hi there' region page.",
+    "type": "doc",
+    "tags": [
+      "windows",
+      "sysprep",
+      "unattend",
+      "cloud-init",
+      "golden-image",
+      "tekton"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Name the key `unattend.xml`.** `autounattend.xml` is the installer's file name (Windows Setup booting from install media). On an already-installed, generalised image the sysprep CD-ROM is searched for `unattend.xml` during specialize and oobeSystem. The wrong name gives no error: the VM stops on the \"Hi there\" region page and the setup log shows no search of the CD-ROM. The right name logs \"Found unattend file\" and the guest reaches the logon screen. On clones of one image `autounattend.xml` failed 3 of 3 and `unattend.xml` worked 2 of 2.\n\n**The volume:**\n```yaml\nvolumes:\n- name: sysprep\n  sysprep: {\"secret\": {\"name\": \"win-sysprep\"}}   # the field is name; `secretName` is silently pruned\ndisks:\n- name: sysprep\n  cdrom: {bus: sata}        # a cdrom, not a disk\n```\n```bash\noc create secret generic win-sysprep --from-file=unattend.xml=./unattend.xml -n <ns>\n```\nThe answer file holds the administrator password in clear text. Keep it in a Secret, generate the password, write the file with mode 600, never print it, delete it after.\n\n**A minimal answer file** sets in the oobeSystem pass: hide EULA, local and online account screens, skip machine and user OOBE, set the administrator password, auto-logon once, and a first-logon command that writes a marker file. It ran as written on a clone with a generated password and the marker appeared (one run, one image: Windows Server 2022 evaluation).\n\n**Installing from an ISO is a different job.** Red Hat's `windows-efi-installer` Tekton pipeline injects its own autounattend file and builds a golden-image data source. Copy the pipeline into your namespace. It took about 11.5 minutes for a Server 2022 evaluation ISO. It accepts the Microsoft licence for you, so the licence owner decides. IBM's entitlement table lists Pipelines as not entitled under the Virtualization Engine; check yours.\n\n**Pitfalls:**\n- `runStrategy: Always` restarts the VM after sysprep shuts it down; use `Manual` when generalising inside a VM.\n- A CDI clone across namespaces needs a Role with create on `datavolumes/source` in the source namespace, bound to the default service account of the target.\n- A Linux guest on this platform blocked QEMU agent exec; Windows allowed it.\n\nTested in October 2026 on a ROVS 4.21 cluster.",
+    "references": [
+      {
+        "title": "IBM Cloud VPC Windows migration: Drivers, licensing, and preparation",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-virt-sol-vpc-migration-design-windows"
+      },
+      {
+        "title": "KubeVirt: Windows VirtIO drivers",
+        "url": "https://kubevirt.io/user-guide/user_workloads/windows_virtio_drivers/"
+      },
+      {
+        "title": "KubeVirt: startup scripts",
+        "url": "https://kubevirt.io/user-guide/user_workloads/startup_scripts/"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:cloud-init-2048-byte-limit",
+    "title": "Inline cloud-init over 2048 bytes is refused: use a Secret",
+    "summary": "KubeVirt refuses a VM whose inline cloud-init user data is longer than 2048 bytes. The refusal can leave a half-working VM that still gets an IP, so the service on it just never answers.",
+    "when_to_use": "Use when a VM shows Failed or never serves traffic though it has an address, or when cloud-init content has grown.",
+    "type": "doc",
+    "tags": [
+      "cloud-init",
+      "kubevirt",
+      "admission",
+      "userdata",
+      "troubleshooting"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**The error:** `userdata exceeds 2048 byte limit. Should use UserDataSecretRef for larger data.` The webhook enforces it on whatever creates the VM.\n\n**Subtle failure.** A custom resource that wraps a VM (a VNI-aware VM resource, for instance) showed phase Failed with this message, but still got its VNI and IP. A check that waits only for an IP passed, and the real symptom appeared later as \"the service on the VM does not answer\". This was hit several times in scripted tests.\n\n**Fix:** keep inline data small, or move it to a Secret. The error text names `UserDataSecretRef`, but under `cloudInitNoCloud` the YAML key is **`secretRef`** (checked with `oc explain` on 4.21; `userDataSecretRef` does not exist there).\n\n```yaml\nvolumes:\n- name: cloudinit\n  cloudInitNoCloud:\n    secretRef:\n      name: <secret-name>\n```\nThe Secret holds `userdata` (and optionally `networkdata`).\n\n**In test scripts,** wait for the VM to be Ready, not just for an IP.\n\nAlso: cloud-init network data that sets a static IP on an OVN-managed network can silently break connectivity (see the static IP entry).\n\nTested in October 2026 on OpenShift 4.21.",
+    "references": [
+      {
+        "title": "KubeVirt: startup scripts (cloud-init)",
+        "url": "https://kubevirt.io/user-guide/user_workloads/startup_scripts/"
+      },
+      {
+        "title": "Red Hat: OpenShift Virtualization",
+        "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/virtualization/index"
+      },
+      {
+        "title": "Why can't a virtual machine access the network?",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-ts-virt-vm-cannot-access-network"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:rovs-cluster-update-order",
+    "title": "Updating a ROVS cluster: master, workers, add-ons, and the traps in IBM's pages",
+    "summary": "Update the master (minor versions only), then bare metal workers one at a time with reload and never replace, then the virtualization and ODF add-ons. A reload does not wait for live migration, and several IBM instructions were refused or unnecessary when tested.",
+    "when_to_use": "Use when planning a patch or minor upgrade of a ROVS cluster, a worker reload, or when IBM's page and the CLI disagree. Applies to Red Hat OpenShift Virtualization Service (ROVS) clusters.",
+    "type": "doc",
+    "tags": [
+      "upgrade",
+      "update",
+      "worker-reload",
+      "add-on",
+      "odf",
+      "rovs",
+      "maintenance"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Order:** (1) check cluster health is clean; (2) master (minor upgrade only; IBM applies master patches itself); (3) workers one at a time; (4) add-ons: `openshift-virtualization` then `openshift-data-foundation`; (5) check health again and use an `oc` client matching the master. In a Regional DR pair, do both sites in one window (whether sites on different minor versions work is not checked).\n\n**Before the master:** read-only checks.\n```bash\nibmcloud ks versions --show-version openshift\nibmcloud ks addon-versions --addon openshift-virtualization    # supported range\nibmcloud ks addon-versions --addon openshift-data-foundation\nibmcloud ks cluster master update --cluster <cluster> --version <minor>\n```\nThere is no rollback; minor versions go up one at a time. IBM's general page says the master stays available; IBM's ROVS page says the API and console are unavailable for 30 to 60 minutes (not measured). Plan for the outage.\n\n**Wrong turns:**\n| Instruction | What happened |\n|---|---|\n| \"Run worker replace\" (CLI hint) | **Never on bare metal ROVS workers.** It deletes the server, so its OSDs are gone and Ceph rebuilds a full copy. Use `ibmcloud ks worker reload --worker <id>`. |\n| `worker update` or `worker-pool update` (IBM's ROVS page) | Refused for VPC workers. |\n| `worker reload --cluster ...` | `reload` takes no `--cluster` flag. |\n| \"Reload drains for you\" | It does not wait for live migrations: nine VMs, none migrated, all stopped. Cordon and drain first and wait for an empty node. |\n| \"Wipe the NVMe disks before reload\" (IBM's ODF page) | Do not. In three checked reloads every OSD kept its identity and Ceph was clean within a minute of rejoin. Wiping forces a full rebuild. |\n| \"Node Ready, start the next\" | Once, 44 of 58 pods had not started ten minutes after Ready. One worker reboot cleared it. Check every pod. |\n| Two workers at once | Leaves one data copy; ODF blocks I/O. |\n| Status \"Protected\" for DR | Showed Protected through 5 hours with no replication. Read the last sync time and the tunnel. |\n\n**Per worker:** cordon, drain with a pod selector for the VM launcher pods, confirm no VM remains, reload (25 to 40 minutes measured), wait for deployed and Ready, wait for Ceph clean (up to another 30 minutes). Seven VMs drained in 54 seconds. A firmware update adds 30 minutes or more with no warning; retry error P4056 two or three times (IBM).\n\n**Stuck reload:** worker \"deploying\" with \"unable to talk to IKS servers\" means a context-based restriction on the API; ask the owner before disabling it. A migration object held by a finalizer after a killed reload blocks the VM start: clear the finalizer, then stop and start the VM.\n\n**Add-ons:** `ibmcloud ks cluster addon update openshift-virtualization --cluster <cluster> --version <ver>`. Not measured on ROVS: for a major ODF update IBM also says set `ocsUpgrade: true` on the ocscluster resource.\n\nTested in September 2026 on 4.21 with **patch** reloads only. **A minor upgrade has not been run on ROVS.** The add-on version ranges (4.21 supports 4.21 up to below 4.23) were read on 18 October 2026.",
+    "references": [
+      {
+        "title": "Updating clusters, worker nodes, and cluster components",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-update"
+      },
+      {
+        "title": "4.22 version information and update actions",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-cs_versions_422"
+      },
+      {
+        "title": "Managing Virtualization Service clusters",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-manage"
+      },
+      {
+        "title": "Upgrading your ODF Regional Disaster Recovery environment",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-openshift_odf_rdr_upgrade"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Patch reloads measured at 4.21; a minor version upgrade has not been run on ROVS."
+    ]
+  },
+  {
+    "id": "kb:openshift:gitops-managing-vms",
+    "title": "OpenShift GitOps managing VMs: the settings it needs and a deletion trap",
+    "summary": "The default Argo CD instance needs a namespace label, a cluster role for cluster-scoped kinds like CUDNs, and server-side diff, or VMs show OutOfSync forever. Deleting an Application or ApplicationSet deleted the VMs even with prune off.",
+    "when_to_use": "Use when putting VMs or networks under GitOps on OpenShift Virtualization.",
+    "type": "doc",
+    "tags": [
+      "gitops",
+      "argocd",
+      "vm",
+      "cudn",
+      "declarative"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Three settings to apply:**\n1. **Namespace label.** The default instance cannot create VMs in a namespace until it carries the label that sets Argo CD as its manager (the label key `managed-by` in the Argo CD API group, with the value `openshift-gitops`).\n2. **Cluster role.** It cannot create cluster-scoped kinds (CUDNs) until you bind a ClusterRole to the application controller's service account.\n3. **Server-side diff.** Every VM reads OutOfSync with an empty diff until the Application has the compare option `ServerSideDiff=true`.\n\n**The trap.** Deleting an `Application`, or an `ApplicationSet` (whose apps carry the resources finalizer), deleted the namespaces and VMs, **even a VM annotated with Prune=false**. Treat deletion of the Application as a destructive act, and take a backup first.\n\n**Use the full resource name** when using `oc` (applications plus the Argo CD API group), because Kasten also defines a resource called `applications`.\n\n**Practical advice:**\n- Keep VM disks that hold data outside what Argo CD can prune, or protect them with backups.\n- Put the network (CUDN) and VM definitions in separate Applications, with the network first.\n- Use a Secret for cloud-init larger than 2048 bytes.\n\nTested in October 2026 on a ROVS cluster with OpenShift GitOps 1.22 (Argo CD 3.5).",
+    "references": [
+      {
+        "title": "Red Hat: Postinstallation configuration",
+        "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/postinstallation_configuration/index"
+      },
+      {
+        "title": "Learning path for VM administrators",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-learning-path-virt"
+      },
+      {
+        "title": "Kubernetes: Finalizers",
+        "url": "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:operator-teardown-order",
+    "title": "Remove an OpenShift operator cleanly and free a namespace stuck in Terminating",
+    "summary": "Delete the operator's custom resources first, then the Subscription, then every ClusterServiceVersion, then the namespace. Reversing the order leaves finalizers nothing can clear. ODF on IBM Cloud is an add-on and must be removed with the CLI.",
+    "when_to_use": "Use when uninstalling operators, writing a teardown script, or when a namespace hangs in Terminating.",
+    "type": "doc",
+    "tags": [
+      "operator",
+      "olm",
+      "teardown",
+      "finalizer",
+      "namespace",
+      "odf"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Order:** 1) custom resources, 2) Subscription, 3) all CSVs in the namespace, 4) namespace. The controller must be alive to clean up what it manages. If the namespace goes first, the controller dies mid-reconcile and leaves finalizers that nothing can remove.\n\n```bash\nNS=<operator-namespace>\noc delete hyperconverged kubevirt-hyperconverged -n \"$NS\" --timeout=300s\nfor s in $(oc get subscription -n \"$NS\" -o name); do oc delete \"$s\" -n \"$NS\"; done\nfor c in $(oc get csv -n \"$NS\" -o name); do oc delete \"$c\" -n \"$NS\"; done\noc delete namespace \"$NS\" --timeout=300s\n```\n- Enumerate CSVs; their names contain the version and change at every upgrade.\n- Always use `--timeout`, or a broken operator hangs your script.\n- OperatorGroups go with the namespace. If you keep the namespace, delete the group after the CSV.\n- For re-runnable scripts, ignore errors on each step.\n\n**Typical times:** virtualization custom resource 90 to 120 seconds, namespace about 60; MTV controller 30 to 45 and 15; small operators 5 to 15 and about 10.\n\n**Stuck in Terminating after 5 minutes?** A finalizer blocks it.\n```bash\noc get namespace \"$NS\" -o json | jq '.status.conditions'\noc patch <kind> <name> -n \"$NS\" --type=merge -p '{\"metadata\":{\"finalizers\":null}}'\n```\nFind the holder by listing namespaced resources that still have finalizers. Clearing the namespace's own finalizer through the finalize endpoint is the last resort: it orphans what remains.\n\n**ODF is different.** On IBM Cloud it is an add-on. Do not delete its namespace or resources by hand; the add-on controller recreates them as you delete. Use:\n```bash\nibmcloud oc cluster addon disable openshift-data-foundation -c <cluster> -f\n```\nThe same applies to the virtualization operator on ROVS: the add-on owns it (see the managed boundary entry).\n\nThese steps come from repeated lab teardowns of OpenShift Virtualization and MTV; timing is from those runs.",
+    "references": [
+      {
+        "title": "Red Hat: Administrator tasks for operators",
+        "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/operators/administrator-tasks"
+      },
+      {
+        "title": "Removing OpenShift Data Foundation",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-ocs-manage-deployment"
+      },
+      {
+        "title": "Kubernetes: Finalizers",
+        "url": "https://kubernetes.io/docs/concepts/overview/working-with-objects/finalizers/"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:verify-the-artefact-not-the-status",
+    "title": "OpenShift Virtualization: check the artefact, not the reported status",
+    "summary": "On OpenShift Virtualization, MTV and storage migration, reported success and reported failure were both wrong more than once. Check that the object exists, the PVC is bound on the right class, the guest reached a login, and read the component log.",
+    "when_to_use": "Use before writing a defect report on OpenShift Virtualization, concluding that an MTV migration or storage migration failed, or accepting a green status as proof.",
+    "type": "practice",
+    "tags": [
+      "verification",
+      "troubleshooting",
+      "mtv",
+      "kubevirt",
+      "practice"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Examples that fooled people:**\n- An MTV plan's VM phase read Completed while the pipeline sat at image conversion and the conversion pod was in Error.\n- A storage-migration dialog said success while nothing moved.\n- A finished storage-migration plan shows `READY=False` with a Critical condition. That is success.\n- A migrated guest 'would not boot' because the console input channel dropped the Shift key.\n- A DR placement said Protected for hours with no replication.\n- A VM showed Running and Ready while port security silently dropped all its traffic.\n\n**Check, in order of cost:**\n1. Does the status mean anything? Look for the **artefact**: the target VirtualMachine, the bound PVC on the class you asked for, a login prompt, `AgentConnected` true.\n2. Did your control run the **identical operation** that failed?\n3. If input came through a console, form or paste, **verify the channel before the subject**.\n4. Read the component's own log. It often names a different resource from the surfaced error, and the first failure is the actionable one.\n5. Run a control: same build, same path, one variable changed.\n\n**State the scope with the finding.** Most results of this kind come from one run on one cluster version. Put the version and what was not tested in the same sentence as the result, and say when you are reasoning rather than reporting. Pass on the command that prints the value so the reader can check on their own cluster.\n\n**Documentation errors found by testing:** Red Hat's UDN API reference says the Layer 2 role allows only Secondary (the CRD allows Primary); IBM's ROVS update page names commands the CLI refuses; IBM's ODF page says to wipe NVMe disks before a reload, which forces a needless rebuild.\n\nA silent re-prompt is a rejection. A timeout after a prompt is usually a rejection you could not see. A green status is not a result.",
+    "references": [
+      {
+        "title": "Why does live migration fail for a virtual machine?",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-ts-virt-live-migration-fails"
+      },
+      {
+        "title": "Troubleshooting MTV migrations",
+        "url": "https://cloud.ibm.com/docs/virtualization-solutions?topic=virtualization-solutions-troubleshooting-mtv-migration"
+      },
+      {
+        "title": "KubeVirt user guide",
+        "url": "https://kubevirt.io/user-guide/"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:terraform-roks-virtualization-multizone",
+    "title": "Terraform for a multi-zone ROKS cluster with ODF, OpenShift Virtualization and MTV",
+    "summary": "A Terraform module that builds a VPC, a three-zone Red Hat OpenShift on IBM Cloud cluster on bare metal, ODF on local NVMe, the virtualization operator and MTV, with key management, secrets, logging and monitoring around it. It is a description of the pattern; no apply run is recorded.",
+    "when_to_use": "Use when someone asks what a self-managed OpenShift Virtualization build on IBM Cloud VPC looks like in Terraform, and which settings matter.",
+    "type": "doc",
+    "tags": [
+      "terraform",
+      "roks",
+      "odf",
+      "openshift-virtualization",
+      "mtv",
+      "multi-zone",
+      "bare-metal"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**What it builds:**\n- A VPC with one subnet per zone (three zones by default), address prefixes, and a public gateway per subnet.\n- A Red Hat OpenShift on IBM Cloud VPC cluster using the `ibm_container_vpc_cluster` resource, with bare metal workers (`bx2d.metal.96x384`, 96 vCPU, 384 GB, local NVMe), one worker per zone by default, OpenShift 4.20.\n- The default VPC block add-on disabled, then the ODF add-on with local NVMe: OSD size about 2980 Gi, one OSD per node by default, balanced resource profile, NFS on, in-transit and cluster encryption on.\n- Cloud Object Storage, Key Protect (with a root key and an authorisation policy), Secrets Manager (with a secret group), IBM Cloud Logs and Monitoring instances.\n- The OpenShift Virtualization operator (namespace, operator group, subscription, HyperConverged) and MTV (namespace, operator group, subscription on the 2.7 channel, ForkliftController), installed through Kubernetes manifests with wait steps between them.\n- A Transit Gateway connection for cross-VPC and on-premises reach.\n\n**Main settings:** region, name prefix, resource group name, zones and per-zone CIDRs, OpenShift version, worker flavor and count per zone, ODF version, OSD size and count, resource profile, whether the public service endpoint is disabled, whether outbound traffic protection is disabled (the default turns it off, the simple choice), and the MTV channel.\n\n**Catches it records:**\n- The network plug-in must be OVN-Kubernetes at creation; it cannot be changed.\n- ODF version must match the OpenShift version.\n- Single-replica pools do not work with rack-based failure domains.\n- The CLI creates a cluster in one zone only; the multi-zone build uses the API, which Terraform handles.\n- Use the ODF virtualization storage class for VM disks.\n\n**Status:** no apply of the Terraform is recorded. Treat it as a reference, run a plan, and review the operator steps against current versions before applying.\n\n**Alternative:** the maintained base module for VPC OpenShift clusters (linked) covers the cluster itself and is the better starting point for production.",
+    "references": [
+      {
+        "title": "Terraform IBM Modules: base OpenShift on VPC",
+        "url": "https://github.com/terraform-ibm-modules/terraform-ibm-base-ocp-vpc"
+      },
+      {
+        "title": "IBM Cloud Terraform provider",
+        "url": "https://github.com/IBM-Cloud/terraform-provider-ibm"
+      },
+      {
+        "title": "Planning your OpenShift Virtualization deployment",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-virt-plan"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "No apply run is recorded for this module. Versions shown (OpenShift 4.20, ODF 4.20, MTV 2.7) will have moved."
+    ]
+  },
+  {
+    "id": "kb:openshift:terraform-rovs-vpc-layer",
+    "title": "Terraform for the VPC layer of an OpenShift Virtualization Service cluster",
+    "summary": "A small Terraform module that builds only the VPC part for a ROVS cluster: VPC, address prefixes, subnets in two zones and public gateways. The cluster itself is created in the console, because ROVS cluster creation had no CLI or Terraform path at the time of writing.",
+    "when_to_use": "Use when preparing the network for a ROVS cluster, or asked whether ROVS can be created from Terraform. Applies to Red Hat OpenShift Virtualization Service (ROVS) clusters.",
+    "type": "doc",
+    "tags": [
+      "terraform",
+      "rovs",
+      "vpc",
+      "bare-metal",
+      "console"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**What it builds:** a VPC, address prefixes and subnets for the zones where bare metal is available (two zones in the Frankfurt region), and a public gateway attached to each subnet. Inputs are the API key, region, name prefix, resource group, subnet CIDRs per zone, OpenShift version, worker flavor and workers per zone. The last three document the cluster you will create by hand.\n\n**Workflow:**\n1. Apply the module (or run the companion script) to prepare the VPC.\n2. Create the cluster in the IBM Cloud console with the OpenShift Virtualization add-on enabled. This is a mandatory console step.\n3. Verify from the CLI: the add-on state, ODF, and the virtualization namespaces.\n\n**Catches:**\n- ROVS needs OpenShift 4.21 or later.\n- Do not install ODF or the virtualization operator yourself; the add-on provisions and owns them.\n- MTV is not pre-installed.\n- MTU and the bridge traffic policy are fixed by the platform.\n- If you tear down, the script removes the cluster and the VPC resources it created; the stack scoping avoids removing unrelated resources.\n\n**Status:** no apply of the module is recorded.\n\n**Check current status:** cluster creation support may have changed. Look at IBM's quickstart and the cluster-create documentation before relying on \"console only\".",
+    "references": [
+      {
+        "title": "Quickstart: Creating a Virtualization Service cluster from the console",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-getting-started"
+      },
+      {
+        "title": "OpenShift Virtualization Service overview",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-overview"
+      },
+      {
+        "title": "IBM Cloud Terraform provider",
+        "url": "https://github.com/IBM-Cloud/terraform-provider-ibm"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "'Console only' was true when the module was written (mid-2026); check current IBM documentation."
+    ]
+  },
+  {
+    "id": "kb:openshift:terraform-sno-vpc-bare-metal",
+    "title": "Terraform for single-node OpenShift on a VPC bare metal server",
+    "summary": "A Terraform module that builds a VPC, subnets, DNS and one bare metal server, then installs single-node OpenShift on it through Red Hat's Assisted Installer. About 30 minutes. It is self-managed and Red Hat does not document or support OpenShift on VPC bare metal.",
+    "when_to_use": "Use when someone wants a lab, demo or edge-style single-node OpenShift (with virtualization) on IBM Cloud VPC.",
+    "type": "doc",
+    "tags": [
+      "terraform",
+      "sno",
+      "single-node",
+      "assisted-installer",
+      "bare-metal",
+      "self-managed"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**What it builds:** a resource group, VPC, public gateway, a management subnet and a VM subnet, a security group (inbound HTTPS, API, ICMP and private ranges), an SSH key, a DNS instance with zone, permitted network and custom resolver, two virtual network interfaces (management and VM VLAN), one bare metal server booted by iPXE, an optional floating IP, and DNS records including the wildcard for apps. It then waits for the server, drives the Assisted Installer to install, and downloads the kubeconfig.\n\n**Main settings:** cluster name, base domain, OpenShift version (for example 4.19), region and zone, bare metal profile, the two subnet CIDRs, the VM VLAN range, whether to create a floating IP, and the allowed source range.\n\n**How the install is driven:** a Red Hat OpenShift Cluster Manager (OCM) cluster is created at plan time through an external data source, which produces the iPXE script. You need an OCM login and a Red Hat pull secret. The IBM Cloud API key is needed by the provider separately.\n\n**Catches:**\n- **Support:** Red Hat documents only IBM Cloud Bare Metal (Classic) as an install target. VPC bare metal works but is neither documented nor supported by Red Hat. Use it as lab, proof of concept or edge, not production reference.\n- Destroy removes the IBM Cloud resources only. Archive the OCM cluster by hand.\n- The cluster has no cloud provider integration (see the dedicated entry).\n- The sample settings allow every source address. That is a lab shortcut; narrow it.\n- A staging account needs endpoint overrides.\n\n**Status:** the module was applied in a lab and deploys in roughly 30 minutes. The version and date of that run are not recorded.\n\n**Next:** for an existing network use the sibling module (see the existing VPC entry), and for three-zone control planes see the multi-zone description.",
+    "references": [
+      {
+        "title": "Red Hat: Installing on a single node",
+        "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/installing_on_a_single_node/index"
+      },
+      {
+        "title": "Planning your OpenShift Virtualization deployment",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-virt-plan"
+      },
+      {
+        "title": "About Bare Metal Servers for VPC",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-about-bare-metal-servers"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Not supported by Red Hat on IBM Cloud VPC bare metal."
+    ]
+  },
+  {
+    "id": "kb:openshift:terraform-sno-existing-vpc",
+    "title": "Terraform for single-node OpenShift into an existing VPC",
+    "summary": "A variant of the single-node module for a VPC, subnets and DNS that already exist. It runs preflight checks at plan time, reaches the cluster over a VPN, and has a deploy-once sharp edge: a second plan can delete and recreate the cluster in OCM.",
+    "when_to_use": "Use when single-node OpenShift must land in a customer's pre-built network, or when a plan fails with a missing-subnet or DNS error.",
+    "type": "doc",
+    "tags": [
+      "terraform",
+      "sno",
+      "existing-vpc",
+      "preflight",
+      "assisted-installer",
+      "dns",
+      "vpn"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**What it does:** looks up the existing VPC, a management subnet (with a public gateway), a second VM subnet in the same zone, a DNS instance and zone, and a custom resolver; then creates the bare metal server, interfaces, security group and records. Destroy removes only this cluster.\n\n**Preflight checks at plan (fail with a named reason):** management subnet has a public gateway; both subnets are in the same zone; both are in the VPC you named (subnet names are unique per region, so a typo can resolve to another VPC); the zone is permitted for the VPC; the custom resolver has a location on the management subnet; the DNS instance is in the same resource group as the VPC.\n\n**It cannot check:** that your VPN works, that the network ACL permits the installer's traffic, and that the routing table reaches the internet. Each gives a silent Assisted Installer timeout.\n\n**Allowed sources:** a list of CIDRs, one security rule each. Not your workstation IP. If the VPN uses translate routes, traffic arrives from the VPN server's own subnet. Hosts in the cluster's subnet are not automatically allowed.\n\n**Credentials:** the IBM Cloud API key for the provider (a CLI login does not authenticate it; the error \"BearerToken property is required\" points at nothing useful), an OCM login, and a pull secret.\n\n**Sharp edge: deploy-once.** The OCM script deletes any cluster of the same name before creating one, and re-reads on every plan after the first deploy. A routine change (editing allowed sources) can destroy a working cluster. Check for a name clash first. Use `destroy -refresh=false` so a lapsed OCM token does not block teardown.\n\n**Operators hardcoded** in the install request: virtualization, LVM, MTV, NMState. If one is unavailable for the OpenShift version you pick, creation fails.\n\n**Status:** the preflight checks run under `terraform test` against mocked providers. Deploy takes about 30 minutes.",
+    "references": [
+      {
+        "title": "Red Hat: Installing on a single node",
+        "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/installing_on_a_single_node/index"
+      },
+      {
+        "title": "IBM Cloud Terraform provider",
+        "url": "https://github.com/IBM-Cloud/terraform-provider-ibm"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Not supported by Red Hat on IBM Cloud VPC bare metal."
+    ]
+  },
+  {
+    "id": "kb:openshift:terraform-mzr-self-managed-multizone",
+    "title": "Terraform for multi-zone self-managed OpenShift on VPC bare metal",
+    "summary": "A module that spreads control plane nodes and optional workers across three zones on VPC bare metal, with a load balancer and Assisted Installer. It has had minimal testing. A known ODF 4.20 deadlock on self-managed clusters is documented separately.",
+    "when_to_use": "Use when asked about a three-zone self-managed OpenShift on bare metal in a VPC, and how far it can be trusted.",
+    "type": "doc",
+    "tags": [
+      "terraform",
+      "mzr",
+      "multi-zone",
+      "assisted-installer",
+      "bare-metal",
+      "self-managed"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**What it builds:** the same building blocks as the single-node module, per zone: subnets, DNS, security groups, bare metal servers booted by iPXE, plus a load balancer in front of the API and apps. Node counts come from control plane count times zones plus worker count times zones; one node in total is detected as single-node mode. An optional Transit Gateway with global routing is available.\n\n**Main settings:** cluster name, base domain, OpenShift version, region, zones list, control plane count and worker count per zone, bare metal profiles for control plane and workers, per-zone subnets, the VM VLAN range, allowed source range, and whether to create the gateway.\n\n**Status:** minimal testing, because bare metal hardware was scarce. It is assumed to work because it is based on the single-node module. Treat it as a draft.\n\n**Catches:**\n- Not supported by Red Hat on VPC bare metal.\n- Because it is self-managed, no cloud provider integration exists: no load balancer services, no machine API, no topology labels (see the dedicated entry).\n- ODF 4.20 on a self-managed cluster can stall with \"no rook-ceph-operator CSV found in Succeeded phase\" (see the ODF entry).\n- Destroy removes IBM Cloud resources only; archive the OCM cluster by hand.\n\n**Compared with ROKS:** if you do not need self-managed, a managed ROKS cluster in three zones (with ODF add-on) removes this operational load.\n\n**Tested:** a partial lab run only; no full multi-zone result is recorded.",
+    "references": [
+      {
+        "title": "Planning your OpenShift Virtualization deployment",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-virt-plan"
+      },
+      {
+        "title": "IBM Cloud Terraform provider",
+        "url": "https://github.com/IBM-Cloud/terraform-provider-ibm"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Minimal testing.",
+      "Not supported by Red Hat on IBM Cloud VPC bare metal."
+    ]
+  },
+  {
+    "id": "kb:openshift:self-managed-ocp-no-cloud-provider",
+    "title": "Self-managed OpenShift on VPC bare metal has no cloud provider: what stops working",
+    "summary": "A cluster installed with the Assisted Installer on IBM Cloud VPC has platform None: no LoadBalancer services, no dynamic storage classes, no machine API, no node remediation and no topology labels. Use routes, NodePorts or localnet VMs instead.",
+    "when_to_use": "Use when a Service of type LoadBalancer stays pending, nodes lack region labels, or someone asks what a self-managed cluster on IBM Cloud lacks.",
+    "type": "doc",
+    "tags": [
+      "self-managed",
+      "loadbalancer",
+      "metallb",
+      "platform-none",
+      "routes",
+      "nodeport"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Confirm it:** `oc get infrastructure cluster -o jsonpath='{.status.platform}'` should print `None`.\n\n| A cloud provider normally | On this cluster |\n|---|---|\n| Creates a load balancer for a Service | Nothing happens; EXTERNAL-IP stays pending |\n| Gives dynamic block and file storage | Only storage you installed |\n| Manages nodes through the Machine API | The Machine API manages nothing |\n| Remediates unhealthy nodes | No remediation |\n| Sets region and zone labels, providerID | Empty |\n\nMachineConfig and its pools, the Node Tuning Operator, the version operator and ingress still work. Machine API resources (Machine, MachineSet) are broken here; MachineConfig resources are fine.\n\n**What to do instead:**\n- **HTTP and HTTPS:** use a Route. The router listens on 80 and 443 on the node and a floating IP can point at it.\n- **Other traffic:** a NodePort (30000 to 32767) plus a security group rule. The number is assigned unless you pin it.\n- **A VM that needs its own VPC address:** use localnet with a VNI per VM, so the VPC gives it an address, security groups and a floating IP (see the localnet entry). Better than exposing a VM through a Service.\n- **API and ingress addresses for multi-node clusters:** a VPC application load balancer with the nodes as pool members worked. Reserving an unused subnet address as a virtual IP did not: with no target the hosts polled an address that never answered, and with the VNI as target the installer saw it as already in use.\n\n**MetalLB:** not straightforward in a VPC subnet. The VPC controls which addresses an interface may use, and a MetalLB address is not allocated to any interface. It needs IP spoofing allowed on the interface and the VPC routing the address to the node. MAC spoofing is never possible. IBM's allow-to-float VLAN interface (GARP-based failover between bare metal servers in a resource group) is the closest documented mechanism. **Whether MetalLB layer 2 works on a VPC subnet is untested.** Do not plan around it until proven.\n\nSource: a tutorial series on self-managed OpenShift on VPC bare metal. Not supported by Red Hat on VPC bare metal.",
+    "references": [
+      {
+        "title": "About IP spoofing",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-ip-spoofing-about"
+      },
+      {
+        "title": "Managing network interfaces for bare metal servers",
+        "url": "https://cloud.ibm.com/docs/vpc?topic=vpc-managing-nic-for-bare-metal-servers"
+      },
+      {
+        "title": "Red Hat: Postinstallation configuration",
+        "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/postinstallation_configuration/index"
+      },
+      {
+        "title": "Choosing an app exposure service",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-cs_network_planning"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "MetalLB on a VPC subnet is untested.",
+      "Not supported by Red Hat on IBM Cloud VPC bare metal."
+    ]
+  },
+  {
+    "id": "kb:openshift:odf-storagecluster-stuck-no-rook-csv",
+    "title": "ODF 4.20 StorageCluster stuck: 'no rook-ceph-operator CSV found in Succeeded phase'",
+    "summary": "On a self-managed cluster, ODF 4.20 can deadlock: the rook-ceph CSV is Succeeded but lacks the label the ocs-operator searches for, and its deployment sits at zero replicas. The fix is to patch the CSV replicas, add the label and restart the ocs-operator.",
+    "when_to_use": "Use when a StorageCluster stays in Error on a self-managed OpenShift cluster after installing ODF.",
+    "type": "doc",
+    "tags": [
+      "odf",
+      "ceph",
+      "rook",
+      "olm",
+      "storagecluster",
+      "troubleshooting",
+      "self-managed"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "**Symptom:** the StorageCluster phase is Error with \"no rook-ceph-operator CSV found in Succeeded phase\", though `oc get csv` shows it Succeeded.\n\n**Cause:** the rook-ceph operator is a non-standalone dependency of the ODF operator, so OLM never adds its own label for it (the key is `rook-ceph-operator.openshift-storage` in the OLM operators label group, written out in the commands below). The ocs-operator finds the CSV by that label. Also, the rook deployment starts at 0 replicas, and ODF only scales it up once a CephCluster exists, which the ocs-operator creates after the CSV check: a chicken-and-egg deadlock.\n\n**Confirm:** the label query on the CSV returns nothing, and `oc get deployment rook-ceph-operator -n openshift-storage` shows 0/0.\n\n**Fix, in order:**\n1. Patch the **CSV** (not the deployment, which OLM resets) so replicas is 1:\n```bash\noc patch csv <rook-ceph-csv-name> -n openshift-storage --type=json \\\n  -p='[{\"op\":\"replace\",\"path\":\"/spec/install/spec/deployments/0/spec/replicas\",\"value\":1}]'\n```\n2. Add the label:\n```bash\nNS=openshift-storage; P=operators\noc label csv <rook-ceph-csv-name> \"${P}.coreos.com/rook-ceph-operator.${NS}=\" -n \"$NS\"\n```\n3. Delete the ocs-operator pod (`-l name=ocs-operator`) to clear its backoff.\n4. Watch the StorageCluster go Error, Progressing, Ready (10 to 15 minutes).\n\n**What did not work:** restarting the ocs-operator alone (label still missing); `oc scale` on the deployment (OLM resets it); waiting.\n\n**Scope:** self-managed OpenShift (bare metal, Assisted Installer) with ODF 4.20.7. On a managed ROKS cluster ODF is an add-on and this does not apply.\n\nFound and fixed on a lab cluster; the fix worked there.",
+    "references": [
+      {
+        "title": "Red Hat OpenShift Data Foundation documentation",
+        "url": "https://docs.redhat.com/en/documentation/red_hat_openshift_data_foundation/"
+      },
+      {
+        "title": "Understanding OpenShift Data Foundation",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-ocs-storage-prep"
+      },
+      {
+        "title": "Red Hat: Operators",
+        "url": "https://docs.redhat.com/en/documentation/openshift_container_platform/4.20/html/operators/index"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30",
+    "caveats": [
+      "Observed on ODF 4.20.7 on a self-managed cluster; later builds may fix the labelling."
+    ]
+  },
+  {
+    "id": "kb:openshift:create-rovs-cluster",
+    "title": "Create a Red Hat OpenShift Virtualization Service (ROVS) cluster: flavors, regions, storage and zones",
+    "summary": "How to create a Red Hat OpenShift Virtualization Service cluster: what you need in the VPC, which bare metal flavors and regions are supported, the ODF or VPC File Storage choice, and how many zones.",
+    "when_to_use": "Use when someone asks how to create a Red Hat OpenShift Virtualization Service (ROVS) cluster, which flavors, regions and versions it supports, or whether to choose ODF or VPC File Storage.",
+    "type": "doc",
+    "tags": [
+      "rovs",
+      "openshift-virtualization",
+      "cluster-create",
+      "bare-metal",
+      "odf"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Create the cluster in the IBM Cloud console: Infrastructure, OpenShift Virtualization, Create cluster. IBM's pages document the console path. It takes about 30 to 45 minutes.\n\n**Fixed by the service:** Red Hat OpenShift on IBM Cloud, VPC, bare metal workers, Red Hat CoreOS, and OVN-Kubernetes with the platform MTU. OpenShift 4.21 or later, selected for you. The licence is OpenShift Virtualization Engine, charged per bare metal worker per hour. It does not include container application features such as service mesh, serverless or pipelines. None of these can be changed after creation.\n\n**Before you start**\n- Roles: Operator on IBM Cloud Kubernetes Service, and Editor or Administrator on VPC Infrastructure Services.\n- Region: Dallas, Washington DC, Toronto, Montreal or Frankfurt.\n- A VPC with a subnet in each worker zone, about 256 addresses each. Avoid the reserved private ranges that IBM lists on its creation page. Do not delete subnets the cluster uses.\n- Bare metal capacity in the zone. Use a flavor whose name ends in `d` (local NVMe) and that carries the `openshift-vs` tag, for example `bx2d.metal.96x384`:\n\n```\nibmcloud ks flavors --zone <zone> --provider vpc-gen2 | grep metal\nibmcloud ks flavor get --flavor <flavor> --zone <zone> --provider vpc-gen2\n```\n\n**Choices in the wizard**\n- **Storage (required, at least one):** OpenShift Data Foundation (recommended; local storage, performance resource profile) or File Storage for VPC (beta). ODF needs the NVMe flavors.\n- **Zones and workers:** IBM's steps ask for at least three zones for high availability and recommend three workers per zone. Live migration works within one zone only, and IBM recommends a single zone for virtualization when storage speed matters, because cross-zone replication slows VM disks. See \"ROVS or self-managed OpenShift Virtualization on ROKS: which to choose\".\n- **Optional:** Advanced Cluster Management as a hub, private-endpoint-only access, an Object Storage instance for the internal registry, a key service for cluster and worker pool encryption, Secrets Manager for ingress certificates, up to four custom security groups, and outbound traffic protection (off by default).\n\n**Check after creation**\n\n```\noc get csv -n openshift-cnv\noc get hyperconverged -n openshift-cnv\n```\n\nThe virtualization operator should be `Succeeded` and HyperConverged `Deployed`. With ODF, the default storage class for VMs is the ODF virtualization class.\n\nCatches:\n- A capacity error means no bare metal in that zone. Try another zone.\n- The add-on owns the virtualization operator, NMState and Node Maintenance. See \"What you may and may not change on an OpenShift Virtualization Service cluster\".\n- MTV is not installed for you.",
+    "references": [
+      {
+        "title": "Quickstart: Creating a Virtualization Service cluster from the console",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-getting-started"
+      },
+      {
+        "title": "Creating an OpenShift Virtualization Service cluster",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-cluster-create"
+      },
+      {
+        "title": "OpenShift Virtualization Service overview",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-overview"
+      },
+      {
+        "title": "OpenShift Virtualization Service limitations",
+        "url": "https://cloud.ibm.com/docs/openshift?topic=openshift-rovs-limitations"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "kb:openshift:landing-zone-for-containerized-applications-with-openshift",
+    "title": "OpenShift landing zone: what the deployable architecture builds and its main choices",
+    "summary": "IBM's Landing zone for containerized applications with OpenShift builds a VPC and a Red Hat OpenShift cluster with encryption, a registry bucket and optional security and observability services. It comes as QuickStart, Financial Services QuickStart and Standard variations.",
+    "when_to_use": "Use when someone asks for a ready-made OpenShift cluster in a secured VPC on IBM Cloud, what the OpenShift landing zone deploys, or which variation to pick.",
+    "type": "doc",
+    "tags": [
+      "openshift",
+      "landing-zone",
+      "deployable-architecture",
+      "vpc",
+      "roks"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "This is a deployable architecture in the IBM Cloud catalog: \"Landing zone for containerized applications with OpenShift\". Deploy it from the catalog (look for the catalog entry of that name) rather than building the same parts by hand.\n\n**Variations**\n- **QuickStart (basic and simple):** a VPC environment in one region with a single Red Hat OpenShift cluster, minimal machine size and node count, and Object Storage for the registry backup. Built to deploy quickly for demonstration and development.\n- **QuickStart (Financial Services edition):** the same shape, aligned to the Financial Services framework.\n- **Standard (integrated setup with configurable services):** the production-oriented variation. A three-zone cluster by default with one worker pool and two workers per zone, cluster and boot volume encryption, and a dedicated Object Storage bucket for the internal image registry.\n\n**What the Standard variation can integrate**\n- Key Protect for cluster and boot volume encryption (new keys or existing ones).\n- Secrets Manager for ingress certificates and credentials.\n- Cloud Monitoring, Cloud Logs and Activity Tracker, and Kube Audit events routed to them.\n- Security and Compliance Center and Workload Protection.\n- VPC load balancer, public gateways and a Transit Gateway for connectivity between management and workload VPCs.\n\n**Main choices**\n- Number of zones and workers per zone, and the worker machine size.\n- Public and private service endpoints, or private only.\n- Whether to use an existing Object Storage instance or create one.\n- Whether to create new encryption keys or use existing ones.\n- Which of the optional services to switch on.\n\nCatches:\n- The QuickStart variations are for demonstration and development. Use Standard for anything that must last.\n- This builds a standard Red Hat OpenShift on IBM Cloud cluster. For a virtualization cluster, see \"Create a Red Hat OpenShift Virtualization Service (ROVS) cluster: flavors, regions, storage and zones\".\n- IBM's landing zone names have changed over time and appear on more than one documentation tree. Check that a link points at the offering you mean.",
+    "references": [
+      {
+        "title": "Landing zone for containerized applications with OpenShift: QuickStart",
+        "url": "https://cloud.ibm.com/docs/deployable-reference-architectures?topic=deployable-reference-architectures-ocp-ra-qs"
+      },
+      {
+        "title": "Landing zone for containerized applications with OpenShift: Standard",
+        "url": "https://cloud.ibm.com/docs/deployable-reference-architectures?topic=deployable-reference-architectures-landing-zone-for-containerized-applications-with-openshift-standard-integrated-setup-with-configurable-services"
+      },
+      {
+        "title": "Landing zone for containerized applications with OpenShift: QuickStart (Financial Services edition)",
+        "url": "https://cloud.ibm.com/docs/deployable-reference-architectures?topic=deployable-reference-architectures-roks-ra-qs"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  }
+]

@@ -1,0 +1,289 @@
+[
+  {
+    "id": "practice:fs-getting-started",
+    "title": "Getting started with IBM Cloud for Financial Services",
+    "summary": "IBM entry point for the IBM Cloud Framework for Financial Services: what the framework is, who it is for, and how to start building a regulated workload on IBM Cloud.",
+    "when_to_use": "Use when a customer in banking, insurance or another regulated sector asks what IBM Cloud offers for compliance or wants to start a Financial Services design.",
+    "type": "practice",
+    "tags": [
+      "financial services",
+      "fs cloud",
+      "compliance",
+      "regulated"
+    ],
+    "source": {
+      "kind": "docs",
+      "url": "https://cloud.ibm.com/docs/framework-financial-services?topic=framework-financial-services-about"
+    },
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "reference-architecture:fs-overview",
+    "title": "Reference architecture overview",
+    "summary": "Overview of the IBM Cloud for Financial Services reference architectures and how the VPC, Red Hat OpenShift and Satellite variants relate to each other.",
+    "when_to_use": "Use when choosing which Financial Services reference architecture fits a regulated workload.",
+    "type": "reference-architecture",
+    "tags": [
+      "financial services",
+      "fs cloud",
+      "reference architecture",
+      "vpc",
+      "openshift",
+      "satellite"
+    ],
+    "source": {
+      "kind": "docs",
+      "url": "https://cloud.ibm.com/docs/framework-financial-services?topic=framework-financial-services-reference-architecture-overview"
+    },
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "reference-architecture:fs-vpc",
+    "title": "VPC reference architecture for IBM Cloud for Financial Services",
+    "summary": "IBM design for a regulated workload on VPC: management, edge, workload and other VPCs, how they connect, and the security and observability services that go with them.",
+    "when_to_use": "Use when asked to design a VPC environment for a bank or other regulated customer, or to check a VPC design against IBM Financial Services guidance.",
+    "type": "reference-architecture",
+    "tags": [
+      "financial services",
+      "fs cloud",
+      "vpc",
+      "reference architecture",
+      "landing zone",
+      "segmentation"
+    ],
+    "source": {
+      "kind": "docs",
+      "url": "https://cloud.ibm.com/docs/framework-financial-services?topic=framework-financial-services-vpc-architecture-about"
+    },
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "reference-architecture:fs-vpc-openshift",
+    "title": "Single-region IBM Cloud for Financial Services reference architecture for VPC with Red Hat OpenShift on IBM Cloud",
+    "summary": "Detailed single-region reference architecture that places Red Hat OpenShift on IBM Cloud clusters inside the Financial Services VPC layout, with network, security and operations components.",
+    "when_to_use": "Use when asked to design an OpenShift or ROKS platform for a regulated workload on VPC.",
+    "type": "reference-architecture",
+    "tags": [
+      "financial services",
+      "fs cloud",
+      "openshift",
+      "roks",
+      "vpc",
+      "reference architecture"
+    ],
+    "source": {
+      "kind": "docs",
+      "url": "https://cloud.ibm.com/docs/framework-financial-services?topic=framework-financial-services-vpc-architecture-detailed-openshift"
+    },
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "practice:fs-controls",
+    "title": "IBM Cloud Framework for Financial Services - Control Requirements",
+    "summary": "The control requirements a service must meet to be designated IBM Cloud for Financial Services Validated, and how the framework versions are organised.",
+    "when_to_use": "Use when a customer asks which controls apply to a Financial Services workload or whether a service is Financial Services Validated.",
+    "type": "practice",
+    "tags": [
+      "financial services",
+      "fs cloud",
+      "controls",
+      "compliance",
+      "validated"
+    ],
+    "source": {
+      "kind": "docs",
+      "url": "https://cloud.ibm.com/docs/framework-financial-services-controls?topic=framework-financial-services-controls-overview"
+    },
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "practice:scc-cis-foundations",
+    "title": "CIS IBM Cloud Foundations Benchmark: predefined SCC profile",
+    "summary": "Lists the predefined posture policies in Security and Compliance Center Workload Protection, including the CIS IBM Cloud Foundations Benchmark and the IBM Cloud Framework for Financial Services profiles.",
+    "when_to_use": "Use when a design needs a compliance baseline such as the CIS IBM Cloud Foundations Benchmark and you must say which predefined policy to attach.",
+    "type": "practice",
+    "tags": [
+      "scc",
+      "security and compliance",
+      "cis",
+      "benchmark",
+      "posture",
+      "profile",
+      "compliance"
+    ],
+    "source": {
+      "kind": "docs",
+      "url": "https://cloud.ibm.com/docs/workload-protection?topic=workload-protection-posture-policies-services"
+    },
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "practice:scc-fs-profile",
+    "title": "IBM Cloud Framework for Financial Services",
+    "summary": "How Workload Protection checks an account against the IBM Cloud Framework for Financial Services policy, including the framework versions it supports.",
+    "when_to_use": "Use when a regulated customer wants continuous checking of their account against the Financial Services framework.",
+    "type": "practice",
+    "tags": [
+      "scc",
+      "security and compliance",
+      "financial services",
+      "fs cloud",
+      "profile",
+      "compliance"
+    ],
+    "source": {
+      "kind": "docs",
+      "url": "https://cloud.ibm.com/docs/workload-protection?topic=workload-protection-financial-services"
+    },
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "practice:cloud-logs",
+    "title": "Getting started with IBM Cloud Logs",
+    "summary": "Getting-started guide for IBM Cloud Logs, the current IBM log service: create an instance, send logs to it and search them.",
+    "when_to_use": "Use when a design needs central logging or log retention on IBM Cloud, or when someone still plans to use IBM Log Analysis.",
+    "type": "practice",
+    "tags": [
+      "logging",
+      "cloud logs",
+      "observability",
+      "logs routing",
+      "audit"
+    ],
+    "source": {
+      "kind": "docs",
+      "url": "https://cloud.ibm.com/docs/cloud-logs?topic=cloud-logs-getting-started"
+    },
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "practice:cloud-monitoring",
+    "title": "Getting started with IBM Cloud Monitoring",
+    "summary": "Getting-started guide for IBM Cloud Monitoring: create an instance, send metrics from hosts and clusters, and use dashboards and alerts.",
+    "when_to_use": "Use when a design needs metrics, dashboards or alerting for VPC servers, OpenShift or other IBM Cloud services.",
+    "type": "practice",
+    "tags": [
+      "monitoring",
+      "metrics",
+      "observability",
+      "dashboards",
+      "alerts"
+    ],
+    "source": {
+      "kind": "docs",
+      "url": "https://cloud.ibm.com/docs/monitoring?topic=monitoring-getting-started"
+    },
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "practice:atracker",
+    "title": "About IBM Cloud Activity Tracker Event Routing",
+    "summary": "Explains Activity Tracker Event Routing, which collects audit events from IBM Cloud services and routes them to targets such as Cloud Logs or Object Storage.",
+    "when_to_use": "Use when a design needs an audit trail of who did what in an account, or when someone mentions Activity Tracker instances.",
+    "type": "practice",
+    "tags": [
+      "activity tracker",
+      "audit",
+      "event routing",
+      "observability",
+      "compliance"
+    ],
+    "source": {
+      "kind": "docs",
+      "url": "https://cloud.ibm.com/docs/atracker?topic=atracker-about"
+    },
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "practice:key-protect",
+    "title": "About Standard and Dedicated Key Protect",
+    "summary": "Describes Key Protect Standard and Dedicated, the IBM key management service used to create and control the root keys that encrypt other IBM Cloud services.",
+    "when_to_use": "Use when a design needs customer-managed encryption keys for volumes, buckets, databases or clusters.",
+    "type": "practice",
+    "tags": [
+      "key protect",
+      "encryption",
+      "kms",
+      "keys",
+      "byok",
+      "security"
+    ],
+    "source": {
+      "kind": "docs",
+      "url": "https://cloud.ibm.com/docs/key-protect?topic=key-protect-about"
+    },
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "practice:secrets-manager",
+    "title": "Getting started with Secrets Manager",
+    "summary": "Getting-started guide for Secrets Manager, which stores and rotates secrets, API keys and TLS certificates.",
+    "when_to_use": "Use when a design needs a place to keep credentials or certificates, or when someone mentions Certificate Manager.",
+    "type": "practice",
+    "tags": [
+      "secrets manager",
+      "secrets",
+      "certificates",
+      "security",
+      "rotation"
+    ],
+    "source": {
+      "kind": "docs",
+      "url": "https://cloud.ibm.com/docs/secrets-manager?topic=secrets-manager-getting-started"
+    },
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "practice:cbr",
+    "title": "Layered security with context-based restrictions",
+    "summary": "Explains context-based restrictions: network zones and rules that deny access to IBM Cloud resources from outside an allowed context even when IAM would allow it.",
+    "when_to_use": "Use when a design must limit where users and services can reach a resource from, for example for a regulated workload.",
+    "type": "practice",
+    "tags": [
+      "cbr",
+      "context-based restrictions",
+      "network zones",
+      "security",
+      "iam"
+    ],
+    "source": {
+      "kind": "docs",
+      "url": "https://cloud.ibm.com/docs/iam?topic=iam-context-restrictions-whatis"
+    },
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  },
+  {
+    "id": "practice:workload-protection",
+    "title": "About Workload Protection",
+    "summary": "Overview of Security and Compliance Center Workload Protection: runtime threat detection, vulnerability scanning and compliance posture checks for hosts and containers.",
+    "when_to_use": "Use when a design needs runtime security, vulnerability management or posture checks for servers and clusters.",
+    "type": "practice",
+    "tags": [
+      "workload protection",
+      "scc",
+      "runtime security",
+      "vulnerability",
+      "cspm",
+      "security"
+    ],
+    "source": {
+      "kind": "docs",
+      "url": "https://cloud.ibm.com/docs/workload-protection?topic=workload-protection-about"
+    },
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  }
+]

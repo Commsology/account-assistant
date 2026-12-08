@@ -1,0 +1,151 @@
+#!/usr/bin/env bash
+# Dispatcher for the reusable IBM Cloud attribution tools.
+#
+#   ~/.claude/skills/ibmcloud-resource-attribution/ic <verb> [args]
+#
+# RUN IT FROM THE ROOT OF THE REPO WHOSE ESTATE YOU MEAN TO ACT ON. The working directory
+# IS the choice of estate: every tool below reads that repo's .env and its
+# data/current/accounts.json, and writes into its data/. This file used to work the repo
+# out from its own location, which held only while it lived inside one repo. It lives in
+# the shared skill now, so it asserts instead of assuming — see the guard below.
+#
+# The tools are not in any repo either. They live beside this file, because they work
+# against any IBM Cloud account and are not specific to one estate:
+#
+#     ~/.claude/skills/ibmcloud-resource-attribution/scripts/
+#
+# They used to be copied into the repo too. The two copies diverged within a day and nobody
+# could tell which one ran. One home only; this script is the door to it.
+#
+#   ic refresh                        # the periodic run: the four steps below it
+#   ic inventory                      # rebuild data/cache/inventory.csv
+#   ic audit                          # owner tags vs IBM's recorded creator
+#   ic sweep > data/cache/orphans.tsv # orphan candidates (writes to stdout)
+#   ic sweep2                         # second pass: the classes sweep misses
+#   ic stale --account 2              # is the inventory still TRUE? exits 1 if not
+#   ic retag <plan.json> 3            # apply a retag plan  ** WRITES TAGS **
+#   ic delete-groups 1 "Name"         # delete empty access groups  ** DELETES **
+#   ic truth                          # the source-of-truth table
+#   ic truth --selftest IC_API_KEY_2  # prove the accessors still work
+#   ic graph IC_API_KEY_2             # build the relationship graph
+#   ic graph IC_API_KEY_2 --dangling  # only references whose target is gone
+#   ic graph IC_API_KEY_2 --impact <crn>
+#   ic questions IC_API_KEY_3         # the short list of human questions
+#   ic verify data/cache/orphans.tsv  # promote sweep candidates to findings
+#   ic complete 1                     # is the inventory COMPLETE for an account?
+#   ic worklist IC_API_KEY_1          # THE attribution questions for a human
+#   ic session start 2                # rebuild inventory, probe it, reconcile the ledger
+#   ic session start 2 --allow-incomplete  # override the completeness gate below
+#   ic session status 2               # the one-screen header
+#   ic session migrate 2              # bring the ledger to the current schema ** WRITES **
+#   ic session next 2                 # THE WALK: the one resource group to answer now
+#   ic session set 2 all owner=asmith project=demo keep --who sam   ** WRITES **
+#   ic session set 2 3 blocked="nobody left who knows" --who sam       ** WRITES **
+#   ic session park 2 "vmware bill" [--crn <crn>]  # set it aside, with a reason ** WRITES **
+#   ic session plan 2                 # what an owner has signed off for deletion
+#   ic session asks 2                 # who has to be messaged, grouped by person
+#   ic where                          # print the skill's scripts/ dir and list it
+#   ic test                           # regression tests for every documented trap
+
+set -euo pipefail
+
+# THE REPO IS THE WORKING DIRECTORY, never this file's parent. Assert it rather than
+# derive it: from here, "this file's grandparent" is the skills directory, so a run from
+# the wrong place would quietly act on the wrong estate — or on none — instead of stopping.
+# Both files are required, not just .env. A directory with credentials but no account list
+# cannot say WHICH accounts these tools may touch, and every tool would then fail later and
+# less clearly. The guard is unconditional, above the dispatch, so no verb — including one
+# added later — can reach the tools without a repo to act on.
+GIVEN_A_REPO="run this from the root of the repo whose estate you mean to act on"
+[ -f .env ] || {
+  echo "no .env in $PWD — $GIVEN_A_REPO" >&2; exit 1; }
+[ -f data/current/accounts.json ] || {
+  echo "no data/current/accounts.json in $PWD — $GIVEN_A_REPO" >&2; exit 1; }
+
+SKILL="${IC_SKILL_DIR:-$HOME/.claude/skills/ibmcloud-resource-attribution/scripts}"
+
+if [ ! -d "$SKILL" ]; then
+  cat >&2 <<EOF
+The ibmcloud-resource-attribution skill is not installed at:
+  $SKILL
+
+These tools deliberately live in the skill, not in any repo. Install the skill, or
+point IC_SKILL_DIR at wherever its scripts/ directory is.
+EOF
+  exit 1
+fi
+
+CMD=${1:-}; shift || true
+case "$CMD" in
+  truth)     exec python3 "$SKILL/ibmcloud_truth.py"    "$@" ;;
+  graph)     exec python3 "$SKILL/relationships.py"     "$@" ;;
+  questions) exec python3 "$SKILL/project_questions.py" "$@" ;;
+  verify)    exec python3 "$SKILL/verify_candidates.py"  "$@" ;;
+  complete)  exec python3 "$SKILL/completeness_check.py" "$@" ;;
+  worklist)  exec python3 "$SKILL/attribution_worklist.py" "$@" ;;
+  # The seven tools below moved out of the working repo's scripts/ and into the skill in
+  # the same change that added these verbs, for the reason at the top of this file: they
+  # work against ANY account listed in data/current/accounts.json, so a per-estate repo is
+  # the wrong home. Each is still reachable by exactly one name. These sit ABOVE `session)`
+  # on purpose — the trap tests read the session branch as the text between "session)" and
+  # "test)", so a verb added between them would be silently folded into what those tests
+  # believe they check.
+  refresh)   exec bash   "$SKILL/refresh.sh"                   "$@" ;;
+  inventory) exec python3 "$SKILL/build_inventory.py"          "$@" ;;
+  audit)     exec python3 "$SKILL/audit_owner_tags.py"         "$@" ;;
+  sweep)     exec bash   "$SKILL/orphan-sweep.sh"              "$@" ;;
+  sweep2)    exec python3 "$SKILL/orphan_sweep2.py"            "$@" ;;
+  stale)     exec python3 "$SKILL/audit_inventory_staleness.py" "$@" ;;
+  retag)     exec bash   "$SKILL/apply-retag.sh"               "$@" ;;
+  delete-groups) exec bash "$SKILL/delete-access-groups.sh"     "$@" ;;
+  session)
+    SUB=${1:-}
+    if [ "$SUB" = "start" ]; then
+      ACCT=${2:-}
+      [ -n "$ACCT" ] || { echo "usage: ic session start <account> [--allow-shrink] [--allow-incomplete]" >&2; exit 1; }
+      shift 2 || true          # anything left over is passed straight to session.py
+      python3 "$SKILL/build_inventory.py"
+      # A fresh file is not automatically a true one: the global search index drops
+      # deleted objects tens of minutes to hours late. Prove it before trusting it.
+      python3 "$SKILL/audit_inventory_staleness.py" --account "$ACCT" || {
+        echo "inventory is stale — refusing to start a session on it" >&2; exit 1; }
+      GATE=1
+      for a in "$@"; do [ "$a" = "--allow-incomplete" ] && GATE=0; done
+      # LIMITATION, recorded deliberately rather than designed around: the $(...) is
+      # unquoted, so the rebuilt argument list is word-split on IFS. That is correct for
+      # every flag session.py takes today (--allow-shrink, --allow-incomplete, --today
+      # <ISO date>) because none can contain whitespace. A future flag whose VALUE can —
+      # a project name, a reason string — would be silently split into several arguments
+      # here. Add such a flag and this line has to be rewritten to filter in place (bash
+      # array) rather than re-split. Left alone for now: restructuring it buys nothing
+      # today and this dispatcher is the last thing that should acquire a subtle bug.
+      set -- $(for a in "$@"; do [ "$a" = "--allow-incomplete" ] || printf '%s ' "$a"; done)
+      if [ "$GATE" = "1" ]; then
+        # Staleness proves nothing in the file is dead. This proves nothing live is
+        # missing FROM the file — the direction that makes reconcile close resources
+        # that still exist.
+        python3 "$SKILL/completeness_check.py" "$ACCT" --gate || {
+          echo "inventory is incomplete — refusing to start a session on it" >&2; exit 1; }
+      fi
+      exec python3 "$SKILL/session.py" start "$ACCT" --inventory "data/cache/inventory.csv" "$@"
+    fi
+    exec python3 "$SKILL/session.py" "$@" ;;
+  test)      IC_REPO_DIR="$PWD" exec python3 -c "
+# IC_REPO_DIR is exported so the cross-boundary tests (the inventory CSV contract, the
+# sweep contract, this dispatcher's own staleness gate) find the repo instead of
+# guessing at a relative path and SKIPPING. A skipped contract test guards nothing.
+import glob,subprocess,sys,os
+d=os.path.join('$SKILL','..','tests')
+rc=0
+for f in sorted(glob.glob(os.path.join(d,'test_*.py'))):
+    print('==',os.path.basename(f),flush=True); rc |= subprocess.call([sys.executable,f])
+sys.exit(rc)" ;;
+  where)     echo "$SKILL"; ls -1 "$SKILL" ;;
+  *)
+    # The whole leading comment block, however long it grows. A fixed line range silently
+    # truncated the help the last time a verb was added — `ic test` was documented at the
+    # top of this file and absent from the usage it printed.
+    awk 'NR > 2 && /^#/ { sub(/^# ?/, ""); print; next } NR > 2 { exit }' "$0"
+    [ -n "$CMD" ] && { echo; echo "unknown command: $CMD"; exit 1; }
+    exit 0 ;;
+esac

@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.superpowers/
+.DS_Store
+dist
+server/dist
+__pycache__/
+tests/acceptance-corpus/results/
+tests/acceptance-tidy/results/
+tests/acceptance-deploy/results/
+tests/acceptance-custom/results/
+*.tgz

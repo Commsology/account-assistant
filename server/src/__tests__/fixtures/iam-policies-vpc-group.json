@@ -1,0 +1,29 @@
+{
+ "policies": [
+  {
+   "id": "d30aca03-37b8-44ea-8bbd-002a1b608ce0",
+   "type": "access",
+   "roles": [
+    {
+     "role_id": "crn:v1:bluemix:public:iam::::role:Editor"
+    }
+   ],
+   "resources": [
+    {
+     "attributes": [
+      {
+       "name": "serviceName",
+       "value": "is.instance",
+       "operator": "stringEquals"
+      },
+      {
+       "name": "accountId",
+       "value": "0123456789abcdef0123456789abcdef",
+       "operator": "stringEquals"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

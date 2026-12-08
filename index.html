@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IBM Cloud Account Assistant</title>
+  </head>
+  <body>
+    <script>
+      // Sets the theme before the page paints, so there is no flash of the wrong one. Same rule as src/state/theme.tsx.
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem('aa.theme');
+        } catch (e) {}
+        var dark = saved === 'dark' || ((saved !== 'light') && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.add(dark ? 'cds--g100' : 'cds--white');
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      })();
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

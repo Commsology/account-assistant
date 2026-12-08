@@ -1,0 +1,110 @@
+{
+  "origin": "pricing_catalog",
+  "type": "Paid",
+  "i18n": {},
+  "starting_price": {},
+  "effective_from": "2026-11-01T00:00:00Z",
+  "effective_until": "9999-12-31T00:00:00Z",
+  "metrics": [
+    {
+      "part_ref": "",
+      "metric_id": "Transit_Gateway_Data_Transfer_Global",
+      "tier_model": "Linear Tier",
+      "resource_display_name": "Transit Gateway data transmitted",
+      "charge_unit_display_name": "Transit Gateway data transfer per GB",
+      "charge_unit_name": "GIGABYTE_TRANSMITTEDS_GLOBAL",
+      "charge_unit": "Gigabyte Transmitted Global",
+      "charge_unit_quantity": 1,
+      "amounts": [
+        {
+          "country": "USA",
+          "currency": "USD",
+          "prices": [
+            {
+              "quantity_tier": 1,
+              "price": 0.0209
+            }
+          ]
+        }
+      ],
+      "usage_cap_qty": 0,
+      "display_cap": 0,
+      "effective_from": "2026-11-01T00:00:00Z",
+      "effective_until": "9999-12-31T00:00:00Z",
+      "additional_properties": {
+        "included_quantities": {
+          "account": 0,
+          "instance": 0
+        }
+      },
+      "scope": "DEFAULT"
+    },
+    {
+      "part_ref": "",
+      "metric_id": "Transit_Gateway_Data_Transfer_Local",
+      "tier_model": "Linear Tier",
+      "resource_display_name": "Transit Gateway local data transferred",
+      "charge_unit_display_name": "Transit Gateway local data transfer per GB",
+      "charge_unit_name": "GIGABYTE_TRANSMITTEDS_LOCAL",
+      "charge_unit": "Gigabyte Transmitted Local",
+      "charge_unit_quantity": 1,
+      "amounts": [
+        {
+          "country": "USA",
+          "currency": "USD",
+          "prices": [
+            {
+              "quantity_tier": 1,
+              "price": 0.01045
+            }
+          ]
+        }
+      ],
+      "usage_cap_qty": 0,
+      "display_cap": 0,
+      "effective_from": "2026-11-01T00:00:00Z",
+      "effective_until": "9999-12-31T00:00:00Z",
+      "additional_properties": {
+        "included_quantities": {
+          "account": 0,
+          "instance": 0
+        }
+      },
+      "scope": "DEFAULT"
+    },
+    {
+      "part_ref": "",
+      "metric_id": "Transit_Gateway_per_Connection",
+      "tier_model": "Linear Tier",
+      "resource_display_name": "Connections",
+      "charge_unit_display_name": "per Connection",
+      "charge_unit_name": "INSTANCES",
+      "charge_unit": "Instance per connection",
+      "charge_unit_quantity": 1,
+      "amounts": [
+        {
+          "country": "USA",
+          "currency": "USD",
+          "prices": [
+            {
+              "quantity_tier": 1,
+              "price": 40
+            }
+          ]
+        }
+      ],
+      "usage_cap_qty": 0,
+      "display_cap": 0,
+      "effective_from": "2026-11-01T00:00:00Z",
+      "effective_until": "9999-12-31T00:00:00Z",
+      "additional_properties": {
+        "included_quantities": {
+          "account": 0,
+          "instance": 0
+        }
+      },
+      "scope": "DEFAULT"
+    }
+  ],
+  "scope": "DEFAULT"
+}

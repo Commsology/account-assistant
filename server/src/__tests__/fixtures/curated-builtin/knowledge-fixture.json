@@ -1,0 +1,25 @@
+[
+  {
+    "id": "kb:fixture:transit-gateway-two-vpcs",
+    "title": "Join two VPCs with a transit gateway",
+    "summary": "How to connect two VPCs privately with a transit gateway and what blocks the connection.",
+    "when_to_use": "Questions about linking VPCs, or why a transit gateway connection stays pending.",
+    "type": "doc",
+    "tags": [
+      "vpc",
+      "transit-gateway"
+    ],
+    "source": {
+      "kind": "built-in"
+    },
+    "body": "Use a transit gateway to join two VPCs when they must exchange private traffic across zones or regions. Create the gateway in the same resource group as the connections, then add one connection per VPC.\n\nCatches: a connection stays pending until the route prefixes it advertises do not overlap with another connection. Check the address prefixes of every VPC before you add them, because two VPCs that use the same range cannot both connect.\n\n```\nibmcloud tg gateway-create --name <name> --location <region> --routing local\n```\n\nTested in October 2026 on a two-VPC lab: traffic flowed in both directions once each security group allowed the other range.",
+    "references": [
+      {
+        "title": "About IBM Cloud Transit Gateway",
+        "url": "https://cloud.ibm.com/docs/transit-gateway?topic=transit-gateway-about"
+      }
+    ],
+    "verification": "documented",
+    "last_checked": "2026-10-30"
+  }
+]
