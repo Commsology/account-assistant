@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PassThrough } from 'node:stream';
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { main } from '../cli/aa.js';
 import { doctor } from '../cli/doctor.js';
 import type { Io } from '../cli/aa.js';
@@ -373,4 +373,55 @@ it('doctor: no service ID warning for a user key', async () => {
   const { io, text } = setup();
   await doctor(io, { ...deps(), identities: async () => ({ read: READER, write: WRITER, rights: readOnly }) });
   expect(text()).not.toContain('allowed-users');
+});
+
+describe('doctor tests the model keys that are set (issue 208)', () => {
+  const withKeys = (env: Record<string, string>) => deps({ env: { IC_API_KEY: SECRET, IC_API_KEY_READ: 'fake-read-key-0001', ...env } });
+
+  it('an accepted key is ok and the check is made once per key that is set', async () => {
+    const { io, text } = setup();
+    const seen: string[] = [];
+    const code = await doctor(io, { ...withKeys({ ANTHROPIC_API_KEY: 'a-key' }), checkModelKey: async (id) => (seen.push(id), 'ok') });
+    expect(seen).toEqual(['claude']);
+    expect(text()).toMatch(/Anthropic key check\s+ok/);
+    expect(code).toBe(0);
+  });
+
+  it('a rejected key prints that key\'s own steps and fails; the other keys\' steps are not printed', async () => {
+    const { io, text } = setup();
+    const code = await doctor(io, { ...withKeys({ OPENROUTER_API_KEY: 'o-key' }), checkModelKey: async () => 'rejected' });
+    expect(code).toBe(1);
+    expect(text()).toMatch(/OpenRouter key check\s+rejected/);
+    expect(text()).toContain('https://openrouter.ai/keys');
+    expect(text()).not.toContain('platform.claude.com');
+  });
+
+  it('a network failure says could not reach, not rejected, and does not fail doctor', async () => {
+    const { io, text } = setup();
+    const code = await doctor(io, { ...withKeys({ ANTHROPIC_API_KEY: 'a-key' }), checkModelKey: async () => 'unreachable' });
+    expect(text()).toContain('could not reach api.anthropic.com');
+    expect(text()).not.toMatch(/key check\s+rejected/);
+    expect(code).toBe(0);
+  });
+
+  it('a key that is not set is not tested', async () => {
+    const { io } = setup();
+    const seen: string[] = [];
+    await doctor(io, { ...withKeys({}), checkModelKey: async (id) => (seen.push(id), 'ok') });
+    expect(seen).toEqual([]);
+  });
+
+  it('Bob has no free check: the row says so and points to the steps', async () => {
+    const { io, text } = setup();
+    const seen: string[] = [];
+    await doctor(io, { ...withKeys({ BOB_API_KEY: 'b-key' }), checkModelKey: async (id) => (seen.push(id), 'ok') });
+    expect(seen).toEqual([]);
+    expect(text()).toMatch(/Bob key check\s+not tested/);
+  });
+
+  it('never prints a key', async () => {
+    const { io, text } = setup();
+    await doctor(io, { ...withKeys({ ANTHROPIC_API_KEY: 'zz-model-key-777' }), checkModelKey: async () => 'rejected' });
+    expect(text()).not.toContain('zz-model-key-777');
+  });
 });

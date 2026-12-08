@@ -13,6 +13,7 @@ import { createTurn, jsonOutput, type Out } from './render.js';
 import { decideLicence } from './licence.js';
 import { LICENCE_STILL_REFUSED } from '../model/keyMessages.js';
 import { doctor, type DoctorDeps } from './doctor.js';
+import { checkModelKey } from './modelKeys.js';
 import { allKeyHelp } from './keyHelp.js';
 import { installedVersion, update } from './update.js';
 import { checkIdentities } from './identities.js';
@@ -170,6 +171,7 @@ function doctorDeps(io: Io, envFile?: string): DoctorDeps {
     // server/src/cli and server/dist/cli both sit three levels below the repo root, where corpus/curated ships.
     corpusFacts: () => loadCurated(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../corpus/curated')),
     home: path.resolve(env.AA_HOME || path.join(os.homedir(), '.aa')),
+    checkModelKey: (id, key) => checkModelKey(id, key, io.fetch ?? fetch),
     identities: () => checkIdentities({ read: first(KEY_NAMES.ibmRead), write: first(KEY_NAMES.ibm) }, io.fetch ?? fetch),
   };
 }

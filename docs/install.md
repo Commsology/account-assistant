@@ -1,14 +1,26 @@
 # Install Account Assistant and store your keys on a laptop
 
-<!-- evidence: none -->
+<!-- evidence: partial. 2026-12-08: the release file was packed, installed with npm install -g into a throwaway folder and aa --help and aa doctor ran (scripts/check-pack.sh). Nobody has followed this page on a clean laptop with a fresh account, and the key steps are not checked with a fresh account. -->
 
-Build Account Assistant from its public source on macOS or Linux, install it, store its IBM Cloud and model keys in your keychain, and start it in your browser.
+Install Account Assistant on macOS or Linux from one downloaded file, store its IBM Cloud and model keys in your keychain, and start it in your browser.
+
+## Quick start
+
+You need Node 22 or later, the IBM Cloud command line (`ibmcloud`) and your keys. Nothing else: no `git`, no clone, no build.
+
+1. Open https://github.com/commsology/account-assistant/releases and download `account-assistant-<version>.tgz` from the newest release.
+2. In the folder where you saved it, run `npm install -g ./account-assistant-<version>.tgz`.
+3. Run `aa setup`. It tells you how to get each key and asks you to paste it.
+4. Run `aa doctor`. It says what is missing and how to fix it, and tests your model keys.
+5. Run `aa`. The app opens in your browser.
+
+If a step fails, the detail is below: [tools you need](#before-you-begin), [how to get each key](#step-3-get-your-keys), [what to do when a key is refused](#step-3-get-your-keys). `aa update` needs the GitHub command line, `gh`, signed in (`gh auth login`); see [Update](#commands-you-will-use).
 
 ![Your laptop runs Account Assistant, which keeps your keys in the system keychain and uses a read-only IBM Cloud key for every command and your own key only when you approve a card.](images/install.drawio.svg)
 
 [Download the diagram (SVG, editable in draw.io)](images/install.drawio.svg). Bold items are set up on this page; the grey item is your IBM Cloud account, which already exists.
 
-1. The app, built from its source and installed.
+1. The app, installed from one downloaded file.
 2. Your keys, stored by `aa setup`.
 3. Every command the agent writes runs with the read-only key.
 4. Your own key is used only when you approve a card.
@@ -27,7 +39,6 @@ By the end of this tutorial you will have:
   `curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash`, then open a new terminal and run
   `nvm install 22`. With nvm, Node lives in your home folder, so Step 1's global `npm install -g` needs no `sudo`. A Node
   installed for the whole system (for example in `/usr/lib`) needs `sudo` for a global install; use nvm to avoid that.
-- **`git`.** Check with `git --version`. You use it to download the source.
 - **`ibmcloud` (the IBM Cloud command line).** `aa doctor` cannot pass without it. Install it with IBM's one-line
   installer, from the [IBM Cloud CLI install page](https://cloud.ibm.com/docs/cli?topic=cli-install-ibmcloud-cli):
   `curl -fsSL https://clis.cloud.ibm.com/install/osx | sh` on macOS, or
@@ -73,19 +84,24 @@ for a new card, and the agent cannot run commands in that conversation while a c
 
 ## Step 1: Install the app
 
-Download the source from [github.com/commsology/account-assistant](https://github.com/commsology/account-assistant), build it, and install the `aa` command from the folder. The build needs Node 22 or later and takes a few minutes.
+Download the release file and install it. The file is already built and holds everything `aa` needs, so you need no `git`, no clone, no `npm ci` and no build.
+
+1. Open the [releases page](https://github.com/commsology/account-assistant/releases) and download `account-assistant-<version>.tgz` from the newest release.
+2. In the folder where you saved it, run the install. Replace `<version>` with the number in the file name.
 
 ```sh
-git clone https://github.com/commsology/account-assistant.git
-cd account-assistant
-npm ci
-npm run build
-npm install -g .
+npm install -g ./account-assistant-<version>.tgz
 ```
 
-The `aa` command is now on your path, and it runs from the folder you cloned, so keep that folder. Check with `command -v aa`. To update, run `git pull`, then `npm ci` and `npm run build` again in the same folder.
+3. Check that the command is on your path:
 
-`aa update` and the `gh` row of `aa doctor` belong to the private release channel of the author's own copy. In a copy built from the public source, `aa update` has no release to download, so update by pulling the source as above. `aa doctor` does not need `gh` to pass.
+```sh
+command -v aa
+```
+
+To update, run `aa update` (it needs `gh`, see below), or download the newer file and run the same install command again.
+
+`aa update` reads the releases of the public repository with the GitHub command line. It needs `gh` installed and signed in (`gh auth login`). Without `gh`, download the newer release file by hand. `aa doctor` does not need `gh` to pass.
 
 ## Step 2: Check your laptop
 
@@ -128,7 +144,9 @@ ibmcloud iam service-api-key-create aa-reader-key aa-reader --file aa-reader-key
 read key's own access policies, and those of its access groups, with the read key. It never tries a change. A role other
 than Viewer or Reader makes it fail and name the role.
 
-`aa help keys` and `aa doctor` print the same steps. If a vendor page differs from a step here, follow the vendor page.
+`aa help keys` and `aa doctor` print the same steps. If a vendor page differs from a step here, follow the vendor page. Each key below has its own "Checked on" line. Nobody has yet followed any of these steps with a fresh account.
+
+`aa doctor` tests the Claude and OpenRouter keys that are set, with one call that costs nothing and asks nothing of the model. If a key was refused (it may have expired or been deleted), doctor prints that key's steps and fails. If the network is down it says "could not reach" and does not blame the key. Bob has no free check: a refused Bob key shows when you ask Bob a question, and the app then names the page for a new key.
 
 ### IBM Cloud API key, your own (`IC_API_KEY`)
 
@@ -142,10 +160,14 @@ Page: https://cloud.ibm.com, then **Manage** > **Access (IAM)** > **API keys**.
 
 The same key can be made with `ibmcloud iam api-key-create <name> --file <file>`. Source: IBM Cloud docs, "Managing user API keys". The read key is a different key: see [Make the read key](#make-the-read-key).
 
+Checked on 2026-12-04 against the IBM Cloud docs page "Managing user API keys". Not yet checked with a fresh account.
+
 ### IBM Cloud read-only key (`IC_API_KEY_READ`)
 
 Made with the IBM Cloud CLI (`ibmcloud iam service-id-create`), by someone who can manage service IDs. The steps and
 the reason for each policy are in [Make the read key](#make-the-read-key). Set the result as `IC_API_KEY_READ`.
+
+Checked on 2026-12-02 against a real account (the policies). Not yet checked with a fresh account.
 
 ### Claude (`ANTHROPIC_API_KEY`)
 
@@ -160,6 +182,8 @@ Page: https://platform.claude.com/keys/api-keys (Claude Console).
 
 Source: Claude docs, "Get your Claude API key". Use it with `aa --model claude`.
 
+Checked on 2026-12-04 against the Claude docs page "Get your Claude API key". Not yet checked with a fresh account.
+
 ### OpenRouter (`OPENROUTER_API_KEY`)
 
 Page: https://openrouter.ai/keys
@@ -172,6 +196,8 @@ Page: https://openrouter.ai/keys
 
 Source: OpenRouter docs, "Authentication". Use it with `aa --model openrouter`.
 
+Checked on 2026-12-04 against the OpenRouter docs page "Authentication" (the sign-in steps and whether the key is shown only once were not confirmed). The check call `doctor` makes was tried on 2026-12-08 with a made-up key and answered 401. Not yet checked with a fresh account.
+
 ### Bob (`BOB_API_KEY`)
 
 Page: https://bob.ibm.com (needs an IBM Bob subscription).
@@ -183,8 +209,10 @@ Page: https://bob.ibm.com (needs an IBM Bob subscription).
 4. Set it as `BOB_API_KEY`.
 5. First run only: accept the licence with `bob --accept-license -p "say hello"`.
 
-A key of type **General** also needs your team ID: pass it to Bob as `--team-id <team-id>`. Bob
+A key of type **General** also needs your team ID. Bob 2.1.0 takes it as `bob run --team-id <team-id>` (confirmed by `bob run --help` on 2026-12-08; the Bob docs page was not read). This app does not pass a team ID to Bob, so a key of type General does not work here: make a key of type **Inference**. Bob
 refuses to start if `BOBSHELL_API_KEY` is also set to a different value. Use it with `aa --model bob`.
+
+Checked on 2026-12-08 against `bob run --help` of Bob 2.1.0 only. The Bob docs could not be opened on 2026-12-04 or 2026-12-08, so steps 1 to 3 are from the Bob docs read on 2026-12-02 and are not confirmed. Not yet checked with a fresh account.
 
 ## Step 4: Store your keys
 
@@ -260,8 +288,8 @@ Or put the same lines in a file and name it:
 aa --env-file ~/aa.env
 ```
 
-If a key is in both, the environment wins. Keep the file readable by you only (`chmod 600 ~/aa.env`). The source folder
-has a ready-made example, `.env.example`, that lists every variable with a one-line comment and no values: copy it,
+If a key is in both, the environment wins. Keep the file readable by you only (`chmod 600 ~/aa.env`). The `.env.example` file
+in the source repository is a ready-made example, that lists every variable with a one-line comment and no values: copy it,
 fill it in, and name the copy with `--env-file`.
 
 ## Step 5: Start the app
@@ -307,7 +335,7 @@ use it before it expires.
   It prints nothing else.
 - `aa whoami` shows your account, your own identity, and the identity of the read key. It shows a "Key name" line only
   when IBM Cloud returns a name for the key; for a service ID's key it does not, so the line is left out.
-- `aa update` installs the latest release only if it is newer than the one you have. If you have it or a newer one, it says so and changes nothing. It does not read `--env-file`.
+- `aa update` needs `gh` signed in. It installs the latest release only if it is newer than the one you have. If you have it or a newer one, it says so and changes nothing. It does not read `--env-file`.
 
 ## The local service folder
 
@@ -327,7 +355,7 @@ If `aa` cannot reach its own local service, it shows "The local service on this 
 ## Next steps
 
 - Read the [user guide](user-guide.md) to start your first conversation.
-- To install a newer version, pull the source and rebuild, as in Step 1.
+- To install a newer version, run `aa update`, or download the newer file and install it as in Step 1.
 
 ## Where these come from
 

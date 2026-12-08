@@ -7,6 +7,7 @@ import { KEY_NAMES, foreignOwnerHelp } from '../local/config.js';
 import type { Io } from './aa.js';
 import type { IdentityReport, Who } from './identities.js';
 import { keyHelpLines, KEY_HELP_NOTE, MODEL_KEY_IDS, READ_KEY_COMMANDS } from './keyHelp.js';
+import { MODEL_HOST, type CheckableKey, type ModelKeyState } from './modelKeys.js';
 import { runArgv, type Run } from './update.js';
 
 /**
@@ -84,6 +85,8 @@ export type DoctorDeps = {
   home?: string;
   /** Who each key is and what the read key may do. Reads only. */
   identities?: () => Promise<IdentityReport>;
+  /** Tests one model key with a single cheap call (issue 208). Absent: the keys are not tested. */
+  checkModelKey?: (id: CheckableKey, key: string) => Promise<ModelKeyState>;
   /** The corpus facts, to find those checked against another plugin version than the installed one. */
   corpusFacts?: () => Entry[];
   /** The operating system, for the install line to show (issue 206). */
@@ -279,10 +282,41 @@ export async function doctor(io: Io, deps: DoctorDeps = {}): Promise<number> {
   }
   if (showHowTo) lines.push(...MAKE_READ_KEY);
 
+  // Issue 208: each model key that is set gets one cheap call. Only a refusal fails doctor; no network is not the key's fault.
+  const rejectedModel: Parameters<typeof keyHelpLines>[0][] = [];
+  const MODEL_ROWS: [CheckableKey, string, readonly string[]][] = [
+    ['claude', 'Anthropic', KEY_NAMES.anthropic],
+    ['openrouter', 'OpenRouter', KEY_NAMES.openrouter],
+  ];
+  if (deps.checkModelKey) {
+    const any = MODEL_ROWS.some(([, , ns]) => ns.some((n) => env[n])) || KEY_NAMES.bob.some((n) => env[n]);
+    if (any) lines.push('', 'Model keys (one cheap call each; nothing is asked of the model):');
+    for (const [id, label, names] of MODEL_ROWS) {
+      const value = names.map((n) => env[n]).find((v) => v);
+      if (!value) continue;
+      let state: ModelKeyState;
+      try {
+        state = await deps.checkModelKey(id, value);
+      } catch {
+        state = 'unreachable';
+      }
+      if (state === 'ok') row(`${label} key check`, 'ok');
+      else if (state === 'rejected') {
+        row(`${label} key check`, 'rejected: it may have expired or been deleted');
+        rejectedModel.push(id);
+      } else row(`${label} key check`, `not checked: could not reach ${MODEL_HOST[id]}; check the network and run aa doctor again`);
+    }
+    if (KEY_NAMES.bob.some((n) => env[n])) {
+      row('Bob key check', 'not tested: Bob has no free check. A refused key shows when you ask Bob a question; steps: aa help keys');
+    }
+  }
+  const modelRejected = rejectedModel.length > 0;
+
   // Issue 208: a key that is missing or rejected comes with the steps to get it, not just its name.
   const helpFor: Parameters<typeof keyHelpLines>[0][] = [];
   if (!KEY_NAMES.ibm.some((n) => env[n]) || rejectedWrite) helpFor.push('ibm');
   if (![KEY_NAMES.anthropic, KEY_NAMES.openrouter, KEY_NAMES.bob].some((ns) => ns.some((n) => env[n]))) helpFor.push(...MODEL_KEY_IDS);
+  helpFor.push(...rejectedModel);
   for (const id of helpFor) lines.push('', ...keyHelpLines(id).map((l) => `    ${l}`));
   if (helpFor.length > 0) lines.push('', `    ${KEY_HELP_NOTE}`);
 
@@ -293,7 +327,7 @@ export async function doctor(io: Io, deps: DoctorDeps = {}): Promise<number> {
 
   io.stdout.write(`${lines.join('\n')}\n`);
   await offerInstalls(io, offers, deps);
-  return nodeOk && haveIbm && KEY_NAMES.ibm.some((n) => env[n]) && identitiesOk ? 0 : 1;
+  return nodeOk && haveIbm && KEY_NAMES.ibm.some((n) => env[n]) && identitiesOk && !modelRejected ? 0 : 1;
 }
 
 /** Offers each one-command install in turn; runs one only when the user types yes. */

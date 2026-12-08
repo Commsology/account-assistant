@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { startBobMcp } from '../bob/mcpServer.js';
-import { BOB_STOPPED, bobFailureOf, bobLimitOf, newStreamState, translateLine } from '../bob/stream.js';
+import { BOB_STOPPED, bobFailureOf, bobKeyRefusedIn, bobLimitOf, newStreamState, translateLine } from '../bob/stream.js';
+import { BOB_KEY_REJECTED } from './keyMessages.js';
 import { LICENCE_NOT_ACCEPTED, isLicenceRefusal, seedRunHome, showLicence } from '../bob/licence.js';
 import { LICENCE_TTL_MS, signLicenceCard, type LicenceCard } from '../bob/licenceCard.js';
 import { AbortedError } from '../ibm/errors.js';
@@ -228,7 +229,8 @@ export async function* bobChat(args: BobChatArgs): AsyncGenerator<SSEEvent> {
       yield* licenceRefusal(args);
       return;
     }
-    if (!state.finished && !failed) push({ event: 'error', data: { message: BOB_STOPPED, recoverable: false } });
+    // Bob's own words are used only to tell a refused key from any other stop; they are never passed on.
+    if (!state.finished && !failed) push({ event: 'error', data: { message: bobKeyRefusedIn(stderr) ? BOB_KEY_REJECTED : BOB_STOPPED, recoverable: false } });
     const answered = state.finished && !failed && state.text !== '';
     // The buffered events (tool results, the error) are flushed through the same key guard.
     yield* guarded(channel.until(Promise.resolve(), signal), safe);

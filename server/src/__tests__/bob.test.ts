@@ -104,6 +104,17 @@ const answer = (c: FakeChild, text = 'Done.') => {
 };
 
 describe('bobChat', () => {
+  it('a start that fails with a refused-key message on stderr gives the key message, not the text', async () => {
+    const { spawnFn } = fakeSpawn((c) => {
+      c.stderr.write('Error: 401 Unauthorized, invalid API key\n');
+      setTimeout(() => c.finish(1), 10);
+    });
+    const events = await collect(bobChat(args({ spawnFn })));
+    const errors = events.filter((e) => e.event === 'error');
+    expect(errors).toEqual([{ event: 'error', data: { message: 'That Bob key was not accepted.', recoverable: false } }]);
+    expect(JSON.stringify(events)).not.toContain('invalid API key');
+  });
+
   it('passes only BOB_API_KEY, HOME and PATH in the child environment', async () => {
     const { spawnFn, seen } = fakeSpawn((c) => answer(c));
     await collect(bobChat(args({ spawnFn })));

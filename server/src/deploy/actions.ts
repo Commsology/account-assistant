@@ -25,6 +25,13 @@ export const REMOVABLE: Deployment['state'][] = ['deployed', 'deploy_failed', 'r
 /** States of a planned deployment, which can be discarded if Projects shows nothing deployed. */
 export const PLANNED: Deployment['state'][] = ['validated', 'validation_failed'];
 
+/**
+ * Whether a build still being planned (`planning`: a group waits for a card) has certainly deployed nothing. Its stored record
+ * has no Projects project or config, and no cluster or custom build step has recorded anything, so nothing was sent anywhere.
+ */
+export const nothingDeployed = (d: Deployment): boolean =>
+  d.state === 'planning' && !d.project_id && !d.config_id && !Object.values(d.progress ?? {}).some((v) => v !== undefined && v !== false) && !d.custom?.applied_once;
+
 export const WAIT_FOR_VALIDATION = 'Wait for validation to finish before discarding this deployment.';
 
 /** Projects config states in which an undeploy is the way to remove what exists. Any other state: nothing is deployed, so go to the leftover check. */
@@ -385,9 +392,24 @@ function startProjectsDeploy(service: DeployService, p: Proposal, record: Record
  * A planned deployment that was never deployed is discarded instead: no undeploy, straight to the leftover check, which deletes the config.
  */
 export async function startRemove(service: DeployService, p: Proposal, record: Recorder): Promise<StartResult> {
-  const engine = await engineOf(service, p);
+  const stored = typeof p.params.deployment_id === 'string' ? await service.get(p.iam_id, p.params.deployment_id) : undefined;
+  if (stored && nothingDeployed(stored)) return discardPlanning(service, p, record);
+  const engine = stored?.engine;
   if (engine === 'custom') return startCustomRemove(service, p, record);
   return engine === 'cluster' ? startClusterRemove(service, p, record) : startProjectsRemove(service, p, record);
+}
+
+/**
+ * Discards a build stuck in `planning`: nothing was deployed, so it ends as `removed` at once, with no call to Projects. The
+ * resource groups it created stay listed, so the delete-groups card can then be offered for them.
+ */
+function discardPlanning(service: DeployService, p: Proposal, record: Recorder): Promise<StartResult> {
+  const ready = (d: Deployment): string | undefined => (p.params.planned !== true || !nothingDeployed(d) ? STALE_CARD : undefined);
+  const next = (d: Deployment): Deployment => {
+    const { pending_groups: _g, error: _e, note: _n, ...rest } = d;
+    return { ...rest, state: 'removed', removed: service.timestamp() };
+  };
+  return guarded(service, p, record, ready, next, async () => undefined, true);
 }
 
 /** States a custom build can be removed from. A build still applying is removed once the job on its workspace has ended. */
