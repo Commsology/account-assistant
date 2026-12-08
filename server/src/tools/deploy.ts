@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { flavorOf, type Entry } from '../corpus/types.js';
 import { verificationLabel } from '../corpus/marks.js';
 import type { EntryMark } from '../store/types.js';
-import { PLANNED, REMOVABLE, WAIT_FOR_VALIDATION } from '../deploy/actions.js';
+import { PLANNED, REMOVABLE, WAIT_FOR_VALIDATION, nothingDeployed } from '../deploy/actions.js';
 import { DEPLOY_NOT_SET_UP } from '../deploy/credential.js';
 import { DeployRefusal, HIDDEN_INPUT, isSecretInput, type DeployService } from '../deploy/service.js';
 import { groupsOf, outsideItems } from '../deploy/fence.js';
@@ -66,7 +66,7 @@ export function inputTypesFrom(corpus: { ready(): Promise<void>; get(id: string)
   };
 }
 
-const value = z.union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.record(z.string(), z.unknown())]);
+const value = z.union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.array(z.record(z.string(), z.unknown())), z.record(z.string(), z.unknown())]);
 
 /**
  * Converts a value to the input's declared catalog type. A string-type input keeps its text. Throws a DeployRefusal naming the input when the value does not fit.
@@ -241,7 +241,7 @@ export const DEPLOY_TOOL_DEFS: ToolDef[] = [
   {
     name: 'propose_deployment',
     description:
-      'Show the user an approval card to deploy a validated deployment (action deploy), or to remove a deployment and everything it created (action remove); remove also discards a planned deployment (validated or validation_failed) that was never deployed. ' +
+      'Show the user an approval card to deploy a validated deployment (action deploy), or to remove a deployment and everything it created (action remove); remove also discards a planned deployment (validated or validation_failed) that was never deployed, and a build stuck in planning (its resource group card was never approved). ' +
       'Nothing is built or removed until the user approves the card in the app; it is never automatic. For deploy, write_design must have been called for the current settings first, and the state must be validated. ' +
       'Returns {status: awaiting_approval}, or {refused, reason}: tell the user the reason.',
     input: proposeInput,
@@ -401,13 +401,13 @@ export function deployTools(service: DeployService, deps: DeployToolDeps): ReadT
         }
       } else if (d.state === 'validating') {
         return refused(WAIT_FOR_VALIDATION);
-      } else if (!REMOVABLE.includes(d.state) && !PLANNED.includes(d.state) && !((d.engine === 'cluster' || d.engine === 'custom') && d.state === 'deploying')) {
+      } else if (!REMOVABLE.includes(d.state) && !PLANNED.includes(d.state) && !nothingDeployed(d) && !((d.engine === 'cluster' || d.engine === 'custom') && d.state === 'deploying')) {
         return refused(`Only a deployed deployment, a planned one, a ROVS cluster or custom build being built, or one that failed to deploy or remove, can be removed; this one is ${d.state}.`);
       } else {
         const inUse = await service.vpcInUse(d);
         if (inUse) return refused(inUse);
       }
-      const planned = action === 'remove' && PLANNED.includes(d.state);
+      const planned = action === 'remove' && (PLANNED.includes(d.state) || nothingDeployed(d));
       // A catalog build's card lists every input with its value, and signs the list: a later change to any input makes the card stale.
       const catalog = action === 'deploy' && d.engine !== 'cluster' && d.engine !== 'custom';
       const lines = catalog ? inputLines(d) : undefined;

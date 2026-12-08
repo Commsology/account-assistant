@@ -8,7 +8,7 @@ import { DeployRefusal, DeployService } from '../deploy/service.js';
 import type { ProjectsClient } from '../deploy/projects.js';
 import type { Deployment } from '../deploy/types.js';
 import { createMemoryStore } from '../store/memory.js';
-import { deployTools } from '../tools/deploy.js';
+import { decode, deployTools } from '../tools/deploy.js';
 import type { ToolContext } from '../tools/types.js';
 
 const VPC_ID = 'catalog:deploy-arch-ibm-slz-vpc';
@@ -248,5 +248,33 @@ describe('the deploy uses exactly the approved inputs', () => {
     const ok = await startDeploy(s.svc, p, vi.fn(async () => undefined));
     expect(ok).toMatchObject({ ok: true });
     expect(s.projects.deploy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a list of objects is accepted like other structured inputs', () => {
+  const ACLS = [{ name: 'vpc-acl', rules: [{ name: 'allow-in', action: 'allow', direction: 'inbound', source: '0.0.0.0/0', destination: '0.0.0.0/0' }] }];
+  const planTool = () => deployTools({ configured: () => true } as never, { passwordInputs: async () => [] }).find((t) => t.name === 'plan_deployment')!;
+  const call = (inputs: { name: string; value: unknown }[]) => ({ entry_id: VPC_ID, flavor: 'fully-configurable', name: 'net', region: 'eu-de', inputs });
+
+  it('the chat tool takes a list of objects as an input value', () => {
+    expect(() => planTool().input.parse(call([{ name: 'network_acls', value: ACLS }]))).not.toThrow();
+  });
+  it('a list of objects reaches Projects as the catalog types it, and is stored as data', async () => {
+    const { svc, ctx, projects } = setup(vpc);
+    const d = await svc.plan(ctx, plan('fully-configurable', { ...FULL, network_acls: decode('network_acls', 'array', ACLS as never) }));
+    expect(sent(projects).network_acls).toEqual(ACLS);
+    expect(d.inputs.network_acls).toEqual(ACLS);
+  });
+  it('a list of objects is checked against the declared type', () => {
+    expect(() => decode('network_acls', 'object', ACLS as never)).toThrow('must be a object');
+    expect(() => decode('network_acls', 'string', ACLS as never)).not.toThrow();
+  });
+  it('a list of objects still takes only objects: a list mixing in a number is refused', () => {
+    expect(() => planTool().input.parse(call([{ name: 'network_acls', value: [{ name: 'a' }, 3] }]))).toThrow();
+  });
+  it('a secret inside an object of the list is refused', async () => {
+    const { svc, ctx } = setup(vpc);
+    const r = await refusal(svc.plan(ctx, plan('fully-configurable', { ...FULL, network_acls: [{ name: 'a', api_key: 'x' }] })));
+    expect(r.message).toMatch(/secret|key/i);
   });
 });

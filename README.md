@@ -6,14 +6,27 @@ Account Assistant is not an IBM product. It is not supported by IBM.
 
 ## Status
 
-Working software that is still changing. The question answering, the account audit with its Excel report and diagram, the tidy-up finder, approval cards, records on your laptop and design documents for builds from the IBM Cloud catalog are built and tested. Building a Red Hat OpenShift Virtualization Service (ROVS) cluster through the app has not yet been run against a real account. The test suite in this repository uses recorded and made-up IBM Cloud responses. The live acceptance tests that ran against a real account are not part of this repository. There are no releases and no packages: you build it from source. `aa update` downloads release packages from the author's private repository, so it does nothing useful in a copy built from this source.
+Working software that is still changing. The question answering, the account audit with its Excel report and diagram, the tidy-up finder, approval cards, records on your laptop and design documents for builds from the IBM Cloud catalog are built and tested. Building a Red Hat OpenShift Virtualization Service (ROVS) cluster through the app has not yet been run against a real account. The test suite in this repository uses recorded and made-up IBM Cloud responses. The live acceptance tests that ran against a real account are not part of this repository. Each release carries one file, `account-assistant-<version>.tgz`, which you install without `git` or a build (see Install from a release). `aa update` downloads the newest release with the GitHub command line, `gh`, signed in. In a copy built from this source with no release made yet, it has nothing to download.
 
 ## Requirements
 
-- Node.js 22 or later, `npm` and `git`.
+- Node.js 22 or later and `npm`. To build from source you also need `git`.
 - Python 3, which the audit and tidy-up finder use.
 - The IBM Cloud command line, `ibmcloud`. `aa doctor` lists the other tools it needs.
 - Two IBM Cloud API keys (your own, and a read-only service ID key) and a key for one model. The install page on the site explains why there are two and how to make them.
+
+## Install from a release
+
+Download `account-assistant-<version>.tgz` from the [releases page](https://github.com/commsology/account-assistant/releases), then run:
+
+```
+npm install -g ./account-assistant-<version>.tgz
+aa setup
+aa doctor
+aa
+```
+
+This needs Node.js 22 or later and no `git`, clone or build.
 
 ## Build from source
 
@@ -27,7 +40,7 @@ npm test
 
 `npm run build` builds the web page and the server. One test checks the built files, so run the build before the tests.
 
-## Install and use
+## Install from your build
 
 ```
 npm install -g .

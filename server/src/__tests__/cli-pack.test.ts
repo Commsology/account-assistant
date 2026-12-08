@@ -44,6 +44,17 @@ it('npm pack contains server/dist/cli/aa.js, dist/index.html, skills/ibm-cloud-v
   expect(withPath).toEqual([]);
 }, 120_000);
 
+it('the pack carries what aa reads while it runs, so an install needs no clone, no npm ci and no build (issue 206)', () => {
+  const raw = execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], { cwd: ROOT, encoding: 'utf-8' });
+  const files: string[] = JSON.parse(raw)[0].files.map((f: { path: string }) => f.path);
+  for (const prefix of ['dist/assets/', 'server/dist/docs/fonts/', 'corpus/curated/', 'audit/vendor/', 'skills/']) {
+    expect(files.some((f) => f.startsWith(prefix)), prefix).toBe(true);
+  }
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf-8')) as { bin: { aa: string }; dependencies: Record<string, string> };
+  expect(files).toContain(pkg.bin.aa);
+  expect(fs.existsSync(path.join(ROOT, 'scripts/check-pack.sh'))).toBe(true);
+}, 120_000);
+
 it('the packed README.md is docs/public-readme.md, and the repository README.md is left as it was', () => {
   const before = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf-8');
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'aa-pack-'));

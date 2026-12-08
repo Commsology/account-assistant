@@ -1,3 +1,4 @@
+import { BOB_KEY_REJECTED } from '../model/keyMessages.js';
 import type { SSEEvent } from '../model/sse-types.js';
 
 /** The name Bob gives our tools: `mcp__<server>__<tool>`, with the server named `aa` in the run's mcp.json. */
@@ -31,8 +32,20 @@ type BobLine = {
   isReasoning?: boolean;
   tool_name?: string;
   status?: string;
+  message?: unknown;
+  error?: unknown;
   stats?: { input_tokens?: number; output_tokens?: number; session_costs?: number };
 };
+
+/**
+ * Whether a Bob failure message says the key was refused. The wording is Bob's and is not documented where the app can
+ * read it, so it is matched loosely; a live run with a refused key must confirm it. Only the verdict is used, never the text.
+ */
+export function bobKeyRefusedIn(text: string | undefined): boolean {
+  return !!text && /\b40[13]\b|unauthori[sz]ed|invalid api key|api key.*(invalid|expired|rejected|revoked)|authentication (failed|error)/i.test(text);
+}
+
+const messageOf = (e: BobLine): string | undefined => (typeof e.message === 'string' ? e.message : typeof e.error === 'string' ? e.error : undefined);
 
 const fixedError = (message: string): SSEEvent => ({ event: 'error', data: { message, recoverable: false } });
 
@@ -63,11 +76,11 @@ export function translateLine(line: string, state: StreamState): SSEEvent[] {
       state.foreignTool = e.tool_name;
       return [fixedError(FOREIGN_TOOL)];
     case 'error':
-      return [fixedError(BOB_STOPPED)];
+      return [fixedError(bobKeyRefusedIn(messageOf(e)) ? BOB_KEY_REJECTED : BOB_STOPPED)];
     case 'result':
       state.finished = true;
       state.coins = e.stats?.session_costs;
-      if (e.status !== 'success') return [fixedError(BOB_STOPPED)];
+      if (e.status !== 'success') return [fixedError(bobKeyRefusedIn(messageOf(e)) ? BOB_KEY_REJECTED : BOB_STOPPED)];
       return [
         {
           event: 'usage',

@@ -76,6 +76,11 @@ describe('translateLine', () => {
     });
   });
 
+  it.each(['401 Unauthorized', 'Invalid API key', 'Authentication failed: API key expired'])('an error event that says the key was refused (%s) becomes the key message', (m) => {
+    const out = translateLine(line({ type: 'error', severity: 'fatal', message: m }), newStreamState());
+    expect(out).toEqual([{ event: 'error', data: { message: 'That Bob key was not accepted.', recoverable: false } }]);
+  });
+
   it('turns an error event into a fixed error without the upstream text', () => {
     const out = translateLine(line({ type: 'error', severity: 'fatal', message: 'secret detail' }), newStreamState());
     expect(out).toEqual([{ event: 'error', data: { message: 'Bob stopped before it finished.', recoverable: false } }]);
