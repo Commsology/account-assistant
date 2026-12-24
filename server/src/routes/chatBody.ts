@@ -27,11 +27,12 @@ const bodySchema = z.object({
 });
 
 export type HistoryMessage = z.infer<typeof messageParam>;
-export const MODELS: readonly ModelId[] = ['claude', 'openrouter', 'bob'];
+export const MODELS: readonly ModelId[] = ['claude', 'openrouter', 'bob', 'ibm'];
 const ROLES: Record<ModelId, readonly string[]> = {
   claude: ['user', 'assistant'],
   openrouter: ['user', 'assistant', 'tool'],
   bob: ['user', 'assistant'],
+  ibm: ['user', 'assistant'],
 };
 const CONVERSATION_ID = /^[A-Za-z0-9-]{8,64}$/;
 
@@ -53,7 +54,7 @@ function historyProblem(model: ModelId, history: HistoryMessage[]): string | nul
   }
   const otherModel = history.some((m) => {
     if (model === 'openrouter') return Array.isArray(m.content);
-    // Claude and Bob keep no tool turns or OpenAI-style fields; Bob also keeps text only.
+    // Claude, IBM and Bob keep no tool turns or OpenAI-style fields; Bob also keeps text only.
     const foreign = m.role === 'tool' || m.content === null || 'tool_calls' in m || 'tool_call_id' in m;
     return foreign || (model === 'bob' && typeof m.content !== 'string');
   });

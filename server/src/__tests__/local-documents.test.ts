@@ -29,7 +29,7 @@ function laptop() {
     config: loadLocalConfig({ IC_API_KEY: 'fake-ibm-key', IC_API_KEY_READ: 'fake-read-key-0001', ANTHROPIC_API_KEY: 'fake-ant-key', OPENROUTER_API_KEY: 'fake-or-key', BOB_API_KEY: 'fake-bob-key' }, { home }),
     fetch: vi.fn() as never,
     staticDir: '/nonexistent',
-    chatByModel: { claude: chat as never, openrouter: chat as never, bob: chat as never },
+    chatByModel: { claude: chat as never, openrouter: chat as never, bob: chat as never, ibm: vi.fn() as never },
     runAudit: vi.fn() as never,
     runTidy: vi.fn() as never,
     service: stubService(),

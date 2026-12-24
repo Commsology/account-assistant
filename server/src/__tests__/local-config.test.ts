@@ -185,6 +185,33 @@ describe('local config', () => {
     expect(fs.existsSync(path.join(home, 'sessions', 'conv-1'))).toBe(true);
   });
 
+  it('reads the three IBM Cloud inference settings, from the environment or the env file', () => {
+    const P = '0b8f6a52-1c3d-4e7a-9f21-3a5c7d9e1b44';
+    const base = { IC_API_KEY: 'i', IC_API_KEY_READ: 'r' };
+    const c = loadLocalConfig({ ...base, AA_IBM_INFERENCE_KEY: 'k', AA_IBM_INFERENCE_PROJECT: P, AA_IBM_INFERENCE_MODEL: 'gpt-oss-120b' });
+    expect(c.keys.ibmInference).toBe('k');
+    expect(c.inference).toEqual({ project: P, model: 'gpt-oss-120b' });
+    expect(loadLocalConfig({ ...base, AA_IBM_INFERENCE_KEY: 'k', AA_IBM_INFERENCE_PROJECT: P }).inference?.model).toBe('llama-3-3-70b-instruct');
+    const file = path.join(tmp(), '.env');
+    fs.writeFileSync(file, `AA_IBM_INFERENCE_KEY=fk\nAA_IBM_INFERENCE_PROJECT=${P}\n`);
+    const f = loadLocalConfig(base, { envFile: file });
+    expect(f.keys.ibmInference).toBe('fk');
+    expect(f.inference?.project).toBe(P);
+    expect(loadLocalConfig(base).inference).toBeUndefined();
+    // Test-only: the model picker never offers it.
+    expect(modelsWithKeys(c.keys)).toEqual([]);
+  });
+
+  it('refuses a project that is not a UUID, and scrubs the inference key from the environment', () => {
+    const base = { IC_API_KEY: 'i', IC_API_KEY_READ: 'r', AA_IBM_INFERENCE_KEY: 'k' };
+    expect(() => loadLocalConfig({ ...base, AA_IBM_INFERENCE_PROJECT: 'evil.example.com' })).toThrow(ConfigError);
+    expect(() => loadLocalConfig({ ...base, AA_IBM_INFERENCE_PROJECT: '0b8f6a52-1c3d-4e7a-9f21-3a5c7d9e1b44', AA_IBM_INFERENCE_MODEL: 'A/B' })).toThrow(ConfigError);
+    const env: NodeJS.ProcessEnv = { AA_IBM_INFERENCE_KEY: 'k', PATH: '/bin' };
+    scrubKeys(env);
+    expect(env.AA_IBM_INFERENCE_KEY).toBeUndefined();
+    expect(env.PATH).toBe('/bin');
+  });
+
   it('modelsWithKeys lists only models with a key', () => {
     expect(modelsWithKeys({ ibm: 'i', ibmRead: 'r', bob: 'b' })).toEqual(['bob']);
     expect(modelsWithKeys({ ibm: 'i', ibmRead: 'r', anthropic: 'a', openrouter: 'o', bob: 'b' })).toEqual(['claude', 'openrouter', 'bob']);

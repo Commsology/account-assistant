@@ -53,7 +53,7 @@ async function startLocal(config: Parameters<NonNullable<Parameters<typeof main>
     config,
     fetch: ibmFetch as never,
     staticDir: '/nonexistent',
-    chatByModel: { claude: vi.fn() as never, openrouter: vi.fn() as never, bob: bob as never },
+    chatByModel: { claude: vi.fn() as never, openrouter: vi.fn() as never, bob: bob as never, ibm: vi.fn() as never },
     runAudit: vi.fn() as never,
     runTidy: vi.fn() as never,
     service: stubService(),

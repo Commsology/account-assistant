@@ -205,6 +205,14 @@ describe('GET /api/records/costs: cost per question and per month', () => {
     expect(qs.every((q: { cost_usd?: number }) => q.cost_usd !== 9)).toBe(true);
   });
 
+  it('IBM Cloud inference has no cost figure, in a question or in a month: its cost is not known', async () => {
+    const store = createMemoryStore();
+    await store.appendRecord(cost('2026-12-03T13:00:00.000Z', 'ibm', { cost_usd: null, cap_hit: false }));
+    const r = (await request(appFor(store)).get('/api/records/costs').set('Authorization', bearer())).body;
+    expect(r.months).toEqual([{ month: '2026-12', model: 'ibm', questions: 1, cap_hits: 0 }]);
+    expect(r.questions[0]).toEqual({ time: '2026-12-03T13:00:00.000Z', conversation_id: 'conv-X', model: 'ibm', model_version: 'v1', cap_hit: false });
+  });
+
   it('is empty with no cost records, and refuses a bad limit', async () => {
     const app = appFor(createMemoryStore());
     expect((await request(app).get('/api/records/costs').set('Authorization', bearer())).body).toEqual({ months: [], questions: [], bob_cap_bobcoins: 3 });

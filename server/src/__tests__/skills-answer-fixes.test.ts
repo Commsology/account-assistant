@@ -31,4 +31,9 @@ describe('answer fixes from the acceptance rerun', () => {
     const t = read('answering-account-questions');
     for (const w of ['ibmcloud target -r', 'no card', 'every region', 'ibmcloud regions', 'never ask the user to set a region']) expect(t, w).toContain(w);
   });
+
+  it('answering: the JSON cluster list names each provider, because without one it shows only classic clusters', () => {
+    const t = read('answering-account-questions');
+    for (const w of ['ibmcloud ks clusters --provider vpc-gen2 --output json', '--provider classic', '--provider satellite', 'only classic clusters']) expect(t, w).toContain(w);
+  });
 });

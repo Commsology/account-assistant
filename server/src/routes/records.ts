@@ -14,7 +14,7 @@ const MAX_RECORD_BYTES = 64 * 1024;
 const TYPES = ['tool_call', 'command', 'proposal', 'decision', 'apply', 'readback', 'model_event', 'cost'] as const satisfies readonly RecordEvent['type'][];
 const postBody = z.object({
   type: z.enum(TYPES),
-  model: z.enum(['claude', 'openrouter', 'bob']),
+  model: z.enum(['claude', 'openrouter', 'bob', 'ibm']),
   detail: z.record(z.string(), z.unknown()),
   conversation_id: z.string().max(200).optional(),
   model_version: z.string().max(200).optional(),

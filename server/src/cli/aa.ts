@@ -100,7 +100,7 @@ const runInherited = (argv: string[]): Promise<number> =>
 const keychainOf = (io: Io): Keychain | undefined => (io.keychain && !('unavailable' in io.keychain) ? io.keychain : undefined);
 const interactive = (io: Io): boolean => io.isTTY === true && io.stdoutIsTTY === true && io.prompter !== undefined;
 
-const MODELS: readonly ModelId[] = ['claude', 'openrouter', 'bob'];
+const MODELS: readonly ModelId[] = ['claude', 'openrouter', 'bob', 'ibm'];
 
 function pickModel(value: string | undefined): ModelId {
   if (value === undefined) return 'claude';
@@ -112,6 +112,8 @@ const MODEL_KEYS: Record<ModelId, { label: string; name: string; vars: string; p
   claude: { label: 'Claude', name: 'Anthropic', vars: 'ANTHROPIC_API_KEY', page: 'https://platform.claude.com/keys/api-keys', key: (c) => c.keys.anthropic },
   openrouter: { label: 'OpenRouter', name: 'OpenRouter', vars: 'OPENROUTER_API_KEY', page: 'https://openrouter.ai/keys', key: (c) => c.keys.openrouter },
   bob: { label: 'Bob', name: 'Bob', vars: 'BOB_API_KEY', page: 'https://bob.ibm.com', key: (c) => c.keys.bob },
+  // Test-only: not in the usage text, aa setup or aa doctor.
+  ibm: { label: 'IBM Cloud inference', name: 'IBM Cloud inference', vars: 'AA_IBM_INFERENCE_KEY and AA_IBM_INFERENCE_PROJECT', page: 'your IBM Cloud inference project', key: (c) => (c.keys.ibmInference && c.inference ? c.keys.ibmInference : undefined) },
 };
 
 /**
@@ -128,6 +130,7 @@ function chooseModel(value: string | undefined, config: LocalConfig, stderr: Out
 
 function needModelKey(config: LocalConfig, model: ModelId): void {
   const m = MODEL_KEYS[model];
+  if (model === 'ibm' && !m.key(config)) throw new CliError('The ibm model needs AA_IBM_INFERENCE_KEY and AA_IBM_INFERENCE_PROJECT (the project ID), set in the environment or the env file.', 2);
   if (!m.key(config)) throw new CliError(`No ${m.name} key. Make one at ${m.page} and set ${m.vars}. Run aa help keys for the steps.`, 2);
 }
 

@@ -26,7 +26,7 @@ async function setup() {
   const app = createLocalApp({
     config: loadLocalConfig({ IC_API_KEY: 'fake-ibm-key', IC_API_KEY_READ: 'fake-read-key-0001', ANTHROPIC_API_KEY: 'fake-ant-key' }, { home }),
     fetch: (async () => { throw new Error('no network'); }) as never, staticDir: '/nonexistent',
-    chatByModel: { claude: vi.fn() as never, openrouter: vi.fn() as never, bob: vi.fn() as never },
+    chatByModel: { claude: vi.fn() as never, openrouter: vi.fn() as never, bob: vi.fn() as never, ibm: vi.fn() as never },
     runAudit: vi.fn() as never, runTidy: vi.fn() as never, service: stubService({ forward }), secret: randomBytes(32), runToken: 'fake-run-token-0000',
     newCode: () => randomBytes(32).toString('hex'),
   });

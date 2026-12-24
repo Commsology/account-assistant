@@ -245,7 +245,7 @@ function setup(service = stubService(), secret = randomBytes(32)) {
   }) as unknown as typeof fetch;
   const app = createLocalApp({
     config, fetch: ibmFetch, staticDir: '/nonexistent',
-    chatByModel: { claude: claude as never, openrouter: vi.fn() as never, bob: vi.fn() as never },
+    chatByModel: { claude: claude as never, openrouter: vi.fn() as never, bob: vi.fn() as never, ibm: vi.fn() as never },
     runAudit: vi.fn() as never, runTidy: vi.fn() as never, service, secret, runToken: 'fake-run-token-0000',
     newCode: () => randomBytes(32).toString('hex'),
   });

@@ -52,7 +52,7 @@ function setup() {
     config,
     fetch: ibmFetch as never,
     staticDir: '/nonexistent',
-    chatByModel: { claude: claude as never, openrouter: claude as never, bob: claude as never },
+    chatByModel: { claude: claude as never, openrouter: claude as never, bob: claude as never, ibm: vi.fn() as never },
     runAudit: vi.fn() as never,
     runTidy: vi.fn() as never,
     service: stubService(),

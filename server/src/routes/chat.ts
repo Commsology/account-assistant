@@ -32,7 +32,7 @@ const GENERIC_ERROR = 'Something went wrong. Please try again.';
 export interface ChatDeps {
   store: Store;
   secret: Buffer;
-  chatByModel: { claude: typeof claudeChat; openrouter: typeof openrouterChat; bob: typeof bobChat };
+  chatByModel: { claude: typeof claudeChat; openrouter: typeof openrouterChat; bob: typeof bobChat; ibm: typeof claudeChat };
   runAudit: RunAudit;
   runTidy: RunTidy;
   fetch: typeof fetch;
@@ -61,8 +61,9 @@ const KEY_ENV: Record<ModelId, { name: string; env: string }> = {
   claude: { name: 'Claude', env: 'ANTHROPIC_API_KEY' },
   openrouter: { name: 'OpenRouter', env: 'OPENROUTER_API_KEY' },
   bob: { name: 'Bob', env: 'BOB_API_KEY' },
+  ibm: { name: 'IBM Cloud inference', env: 'AA_IBM_INFERENCE_KEY' },
 };
-const LOCAL_KEY: Record<ModelId, keyof LocalKeys> = { claude: 'anthropic', openrouter: 'openrouter', bob: 'bob' };
+const LOCAL_KEY: Record<ModelId, keyof LocalKeys> = { claude: 'anthropic', openrouter: 'openrouter', bob: 'bob', ibm: 'ibmInference' };
 
 /** The laptop route takes both keys from the app's own configuration and ignores any key the caller sends. */
 export function localChatRouter(deps: ChatDeps, keys: LocalKeys): Router {

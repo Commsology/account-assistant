@@ -372,7 +372,7 @@ The local service keeps these folders under `~/.aa/service/` (or `service` under
 
 ## Corpus behaviour
 
-The corpus is refreshed once a day. The live parts are fetched on first start. After that, any part whose copy is more than 24 hours old is refreshed in the background. If a refresh fails, the last good copy stays in use, and `/api/corpus/status` and each search result say so. `aa` starts with the corpus that ships in the package, so search works offline, and refreshes the live parts in the background. A snapshot of the refreshed parts is kept in `corpus/snapshot.json` in the data folder, so a restart is fast. The server fetches only from a fixed list of hosts: the IBM Cloud catalog, the IBM Cloud API docs and the IBM Architecture Center. It never sends your IBM Cloud key to any of them. See [plan 3](superpowers/plans/2026-10-30-plan-3-corpus.md) for detail.
+The corpus is refreshed once a day. The live parts are fetched on first start. After that, any part whose copy is more than 24 hours old is refreshed in the background. If a refresh fails, the last good copy stays in use, and `/api/corpus/status` and each search result say so. `aa` starts with the corpus that ships in the package, so search works offline, and refreshes the live parts in the background. A snapshot of the refreshed parts is kept in `corpus/snapshot.json` in the data folder, so a restart is fast. The server fetches only from a fixed list of hosts: the IBM Cloud catalog, the IBM Cloud API docs and the IBM Architecture Center. It never sends your IBM Cloud key to any of them.
 
 ## Limits
 

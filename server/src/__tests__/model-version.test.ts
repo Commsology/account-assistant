@@ -82,7 +82,7 @@ describe('the chat route gives the model run its version', () => {
       config,
       fetch: ibmFetch as never,
       staticDir: '/nonexistent',
-      chatByModel: { claude: fake('claude') as never, openrouter: fake('openrouter') as never, bob: fake('bob') as never },
+      chatByModel: { claude: fake('claude') as never, openrouter: fake('openrouter') as never, bob: fake('bob') as never, ibm: vi.fn() as never },
       runAudit: vi.fn() as never,
       runTidy: vi.fn() as never,
       service: stubService(),

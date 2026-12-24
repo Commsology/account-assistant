@@ -124,7 +124,7 @@ export function stopTask(task: Task): Task {
 
 export const CUT_OFF_MESSAGE = 'The answer was cut off. Please try again.';
 
-const MODEL_NAME: Record<ModelId, string> = { claude: 'Claude', openrouter: 'OpenRouter', bob: 'IBM Bob' };
+const MODEL_NAME: Record<ModelId, string> = { claude: 'Claude', openrouter: 'OpenRouter', bob: 'IBM Bob', ibm: 'IBM Cloud inference' };
 function plainModelError(model: ModelId, message: string): string {
   // The server's message when a model refuses the key; the fix names where to make a new one (issue 206).
   const k = REJECTED_KEY_PAGE[message];
@@ -204,10 +204,10 @@ export function applyEvent(task: Task, e: SSEEvent, opts: { retry?: boolean } = 
     case 'usage':
       return {
         ...task,
-        costUsd: task.costUsd + e.data.cost_usd,
+        costUsd: task.costUsd + (e.data.cost_usd ?? 0),
         bobcoins: task.bobcoins + (e.data.bobcoins ?? 0),
         answeredBy: e.data.model ?? task.answeredBy,
-        items: [...task.items, { kind: 'cost', ...(e.data.bobcoins !== undefined ? { bobcoins: e.data.bobcoins } : { costUsd: e.data.cost_usd }) }],
+        items: [...task.items, { kind: 'cost', ...(e.data.bobcoins !== undefined ? { bobcoins: e.data.bobcoins } : (e.data.cost_usd !== null ? { costUsd: e.data.cost_usd } : {})) }],
       };
     case 'history_append':
       return { ...task, history: [...task.history, ...e.data.messages] };

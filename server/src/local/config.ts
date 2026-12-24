@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { parseEnv } from 'node:util';
 import type { ModelId } from '../model/sse-types.js';
+import { parseInferenceSettings, type InferenceSettings } from '../model/ibmSettings.js';
 import { WRITE_SESSIONS, sweepWriteSessions } from '../command/writeSession.js';
 
 /**
@@ -14,9 +15,12 @@ import { WRITE_SESSIONS, sweepWriteSessions } from '../command/writeSession.js';
  * read-only token would fail. `ibmRead` is the read-only key: every command the model writes, the oc sign-in, curl and
  * the audit, tidy and bucket tools use it.
  */
-export type LocalKeys = { ibm: string; ibmRead: string; anthropic?: string; openrouter?: string; bob?: string };
+export type LocalKeys = { ibm: string; ibmRead: string; anthropic?: string; openrouter?: string; bob?: string; ibmInference?: string };
 /** `serviceUrl` is set only by AA_SERVICE_URL, a test override: `aa` otherwise starts its own service. */
-export type LocalConfig = { home: string; keys: LocalKeys; serviceUrl?: string };
+export type LocalConfig = { home: string; keys: LocalKeys; serviceUrl?: string; inference?: InferenceSettings };
+
+/** The key for the test-only `ibm` model. It has no keychain entry and no other names: it is a project key for IBM Cloud inference. */
+export const IBM_INFERENCE_KEY_NAME = 'AA_IBM_INFERENCE_KEY';
 
 export class ConfigError extends Error {
   constructor(message: string) {
@@ -100,9 +104,19 @@ export function loadLocalConfig(
   if (anthropic) keys.anthropic = anthropic;
   if (openrouter) keys.openrouter = openrouter;
   if (bob) keys.bob = bob;
+  const inferenceKey = merged[IBM_INFERENCE_KEY_NAME];
+  if (inferenceKey) keys.ibmInference = inferenceKey;
+  // The project and model are checked when set: the address the key goes to is built from them.
+  let inference: InferenceSettings | undefined;
+  if (merged.AA_IBM_INFERENCE_PROJECT) {
+    const parsed = parseInferenceSettings(merged.AA_IBM_INFERENCE_PROJECT, merged.AA_IBM_INFERENCE_MODEL);
+    if (!parsed.ok) throw new ConfigError(parsed.error);
+    inference = parsed.settings;
+  }
   const config = {
     home: path.resolve(opts.home || merged.AA_HOME || path.join(os.homedir(), '.aa')),
     ...(merged.AA_SERVICE_URL ? { serviceUrl: merged.AA_SERVICE_URL } : {}),
+    ...(inference ? { inference } : {}),
   } as LocalConfig;
   // Non-enumerable, so JSON.stringify, util.inspect and spreads never show the keys.
   Object.defineProperty(config, 'keys', { value: keys, enumerable: false });
@@ -110,7 +124,7 @@ export function loadLocalConfig(
 }
 
 export function scrubKeys(env: NodeJS.ProcessEnv): void {
-  for (const n of ALL_KEY_NAMES) delete env[n];
+  for (const n of [...ALL_KEY_NAMES, IBM_INFERENCE_KEY_NAME]) delete env[n];
 }
 
 export function ensureHome(home: string): void {
@@ -155,6 +169,7 @@ function dropOldSignIns(home: string): void {
   fs.writeFileSync(mark, CLEAN_UP_VERSION, { mode: 0o600 });
 }
 
+/** The models the app offers in its picker. The test-only `ibm` model is left out on purpose. */
 export function modelsWithKeys(keys: LocalKeys): ModelId[] {
   const out: ModelId[] = [];
   if (keys.anthropic) out.push('claude');

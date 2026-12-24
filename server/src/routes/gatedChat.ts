@@ -34,7 +34,7 @@ async function* attempt(events: AsyncIterable<SSEEvent>): AsyncGenerator<SSEEven
 const sum = (a?: Usage, b?: Usage): Usage | undefined => {
   if (!a || !b) return a ?? b;
   const add = (x?: number, y?: number): number | undefined => (x === undefined && y === undefined ? undefined : (x ?? 0) + (y ?? 0));
-  return { ...b, input_tokens: a.input_tokens + b.input_tokens, output_tokens: a.output_tokens + b.output_tokens, cost_usd: a.cost_usd + b.cost_usd, cache_read_tokens: add(a.cache_read_tokens, b.cache_read_tokens), cache_write_tokens: add(a.cache_write_tokens, b.cache_write_tokens), bobcoins: add(a.bobcoins, b.bobcoins) };
+  return { ...b, input_tokens: a.input_tokens + b.input_tokens, output_tokens: a.output_tokens + b.output_tokens, cost_usd: a.cost_usd === null || b.cost_usd === null ? null : a.cost_usd + b.cost_usd, cache_read_tokens: add(a.cache_read_tokens, b.cache_read_tokens), cache_write_tokens: add(a.cache_write_tokens, b.cache_write_tokens), bobcoins: add(a.bobcoins, b.bobcoins) };
 };
 
 /** The messages with the note added to the end of the last assistant message. */

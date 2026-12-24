@@ -88,7 +88,7 @@ export function approvalRows(records: RecordEvent[]): ApprovalRow[] {
   return rows.sort((a, b) => b.time.localeCompare(a.time));
 }
 
-/** What one question cost. Bob has `bobcoins` and never `cost_usd`; the other models have `cost_usd` and never `bobcoins`. */
+/** What one question cost. Bob has `bobcoins` and never `cost_usd`; IBM Cloud inference has neither (its cost is not known); the other models have `cost_usd` and never `bobcoins`. */
 export type CostQuestion = {
   time: string;
   conversation_id: string;
@@ -103,7 +103,7 @@ export type CostMonth = { month: string; model: RecordEvent['model']; questions:
 
 export type CostSummary = { months: CostMonth[]; questions: CostQuestion[]; bob_cap_bobcoins: number };
 
-const MODEL_ORDER = ['claude', 'openrouter', 'bob'];
+const MODEL_ORDER = ['claude', 'openrouter', 'bob', 'ibm'];
 const round = (n: number): number => Math.round(n * 1e6) / 1e6;
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
@@ -117,14 +117,14 @@ export function costSummary(records: RecordEvent[]): CostSummary {
       conversation_id: r.conversation_id ?? UNKNOWN,
       model: r.model,
       model_version: r.model_version ?? UNKNOWN,
-      ...(r.model === 'bob' ? { bobcoins: num(r.detail.bobcoins) } : { cost_usd: num(r.detail.cost_usd) }),
+      ...(r.model === 'bob' ? { bobcoins: num(r.detail.bobcoins) } : r.model === 'ibm' ? {} : { cost_usd: num(r.detail.cost_usd) }),
       cap_hit: r.detail.cap_hit === true,
     }));
   const byKey = new Map<string, CostMonth>();
   for (const q of questions) {
     const month = q.time.slice(0, 7);
     const key = `${month} ${q.model}`;
-    const row = byKey.get(key) ?? { month, model: q.model, questions: 0, ...(q.model === 'bob' ? { bobcoins: 0 } : { cost_usd: 0 }), cap_hits: 0 };
+    const row = byKey.get(key) ?? { month, model: q.model, questions: 0, ...(q.model === 'bob' ? { bobcoins: 0 } : q.model === 'ibm' ? {} : { cost_usd: 0 }), cap_hits: 0 };
     row.questions += 1;
     if (row.bobcoins !== undefined) row.bobcoins = round(row.bobcoins + (q.bobcoins ?? 0));
     if (row.cost_usd !== undefined) row.cost_usd = round(row.cost_usd + (q.cost_usd ?? 0));

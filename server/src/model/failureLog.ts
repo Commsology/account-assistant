@@ -6,7 +6,7 @@ const KEY_SHAPED = /\b(?:sk|bob|key)-[A-Za-z0-9_-]{8,}/gi;
 const JWT = /eyJ[\w-]+\.[\w-]+\.[\w-]+/g;
 const BEARER = /Bearer\s+[A-Za-z0-9._~+/=-]+/gi;
 
-export type ModelFailure = { provider: 'anthropic' | 'openrouter' | 'bob'; status?: number; type?: string; message?: string };
+export type ModelFailure = { provider: 'anthropic' | 'openrouter' | 'bob' | 'ibm'; status?: number; type?: string; message?: string };
 
 /**
  * Logs why a model request failed: the upstream status, error type and message. The text goes through

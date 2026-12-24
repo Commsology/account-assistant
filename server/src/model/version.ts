@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { UNKNOWN } from '../changes/recorder.js';
 import type { ModelName } from '../store/types.js';
 import { claudeModel } from './claude.js';
+import { ibmModel } from './ibmInference.js';
 import { openrouterModel } from './openrouter.js';
 
 const BOB_VERSION_TIMEOUT_MS = 10_000;
@@ -38,5 +39,6 @@ export function modelVersionOf(model: ModelName, claudeChosen?: string, bobVersi
   if (model === 'claude') return Promise.resolve(claudeModel(claudeChosen));
   if (model === 'openrouter') return Promise.resolve(openrouterModel());
   if (model === 'bob') return bobVersion();
+  if (model === 'ibm') return Promise.resolve(ibmModel());
   return Promise.resolve(UNKNOWN);
 }

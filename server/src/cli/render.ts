@@ -85,7 +85,8 @@ export function createTurn(opts: { json: boolean; stdout: Out; stderr: Out }) {
           if (e.data.bobcoins !== undefined) {
             r.bobcoins = (r.bobcoins ?? 0) + e.data.bobcoins;
             r.cost_usd = null;
-          } else if (r.cost_usd !== null) r.cost_usd += e.data.cost_usd;
+          } else if (e.data.cost_usd === null) r.cost_usd = null;
+          else if (r.cost_usd !== null) r.cost_usd += e.data.cost_usd;
           break;
         case 'history_append':
           r.history.push(...e.data.messages);
@@ -112,7 +113,7 @@ export function createTurn(opts: { json: boolean; stdout: Out; stderr: Out }) {
         if (r.error) opts.stderr.write(`error: ${r.error}\n`);
         const fix = r.error ? keyRejectedFix(r.error) : undefined;
         if (fix) opts.stderr.write(`${fix}\n`);
-        opts.stderr.write(r.bobcoins !== null ? `estimated cost: ${r.bobcoins.toFixed(3)} Bobcoins\n` : `estimated cost: $${(r.cost_usd ?? 0).toFixed(4)}\n`);
+        opts.stderr.write(r.bobcoins !== null ? `estimated cost: ${r.bobcoins.toFixed(3)} Bobcoins\n` : r.cost_usd === null ? 'estimated cost: unknown\n' : `estimated cost: $${r.cost_usd.toFixed(4)}\n`);
       }
       return r.error ? 1 : 0;
     },

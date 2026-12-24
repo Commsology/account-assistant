@@ -14,7 +14,7 @@ export const keyFieldProps = {
   'data-form-type': 'other',
 };
 
-export const MODEL_NAMES = { claude: 'Claude', openrouter: 'OpenRouter', bob: 'Bob' } as const;
+export const MODEL_NAMES = { claude: 'Claude', openrouter: 'OpenRouter', bob: 'Bob', ibm: 'IBM Cloud inference' } as const;
 
 export const KEY_LABELS = {
   claude: 'Anthropic API key',

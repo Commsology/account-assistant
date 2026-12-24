@@ -6,6 +6,7 @@ import type { ChangeContext, ReadTool, ToolContext } from '../tools/types.js';
 import { modelEventSink } from '../changes/modelEvent.js';
 import { lazyRecorder } from '../changes/recorder.js';
 import { logModelFailure, type ModelFailure } from './failureLog.js';
+import type { InferenceSettings } from './ibmSettings.js';
 import { allowedClaudeModel, DEFAULT_CLAUDE_MODEL } from './claudeModels.js';
 import { Sources } from './sources.js';
 import { ANTHROPIC_KEY_REJECTED } from './keyMessages.js';
@@ -21,6 +22,7 @@ type ToolUseBlock = Anthropic.Beta.BetaToolUseBlock;
 type ToolResultBlock = Anthropic.Beta.BetaToolResultBlockParam;
 
 const MAX_TURNS = 50;
+const IBM_MAX_TOKENS = 8192;
 
 /**
  * The model for one question. `chosen` is what the request asked for: it counts only when it is exactly on the
@@ -60,6 +62,8 @@ const KEY_REJECTED = ANTHROPIC_KEY_REJECTED;
 const OUT_OF_CREDIT = 'Your Anthropic account has run out of credit. Add credit, then try again.';
 const RATE_LIMITED = 'Anthropic is busy right now. Wait a minute and try again.';
 const OVERLOADED = 'Claude is overloaded; try again in a minute.';
+const IBM_KEY_REJECTED = 'IBM Cloud inference did not accept the key. Check AA_IBM_INFERENCE_KEY and AA_IBM_INFERENCE_PROJECT.';
+const IBM_RATE_LIMITED = 'IBM Cloud inference is busy right now. Wait a minute and try again.';
 const MODEL_FAILED = 'The model could not answer. Try again.';
 const REFUSED = 'The model declined to answer this request.';
 const TRUNCATED = 'The answer was cut off before a tool call was complete. Ask a narrower question.';
@@ -86,6 +90,8 @@ export type ClaudeChatArgs = {
   skills?: SkillSummary[];
   /** The model the request asked for. Used only when it is on the allow-list (see claudeModel). */
   claudeModel?: string;
+  /** Set by the `ibm` model: the request goes to IBM Cloud inference, with only the fields IBM supports, and its cost is unknown. */
+  inference?: InferenceSettings;
 };
 
 /**
@@ -117,25 +123,25 @@ function isOutOfCredit(err: unknown): boolean {
   );
 }
 
-function failureOf(err: unknown): ModelFailure {
+function failureOf(err: unknown, provider: ModelFailure['provider']): ModelFailure {
   if (err instanceof Anthropic.APIError) {
     const inner = (err.error as { error?: { type?: unknown; message?: unknown } } | undefined)?.error;
     return {
-      provider: 'anthropic',
+      provider,
       status: err.status,
       type: typeof inner?.type === 'string' ? inner.type : undefined,
       message: typeof inner?.message === 'string' ? inner.message : err.message,
     };
   }
-  return { provider: 'anthropic', message: err instanceof Error ? err.message : String(err) };
+  return { provider, message: err instanceof Error ? err.message : String(err) };
 }
 
-function apiErrorEvent(err: unknown): SSEEvent {
+function apiErrorEvent(err: unknown, ibmInference: boolean): SSEEvent {
   if (err instanceof Anthropic.AuthenticationError) {
-    return { event: 'error', data: { message: KEY_REJECTED, recoverable: false } };
+    return { event: 'error', data: { message: ibmInference ? IBM_KEY_REJECTED : KEY_REJECTED, recoverable: false } };
   }
   if (err instanceof Anthropic.RateLimitError) {
-    return { event: 'error', data: { message: RATE_LIMITED, recoverable: true } };
+    return { event: 'error', data: { message: ibmInference ? IBM_RATE_LIMITED : RATE_LIMITED, recoverable: true } };
   }
   if (err instanceof Anthropic.APIError && err.status === 529) {
     return { event: 'error', data: { message: OVERLOADED, recoverable: true } };
@@ -156,6 +162,7 @@ export async function* claudeChat(args: ClaudeChatArgs): AsyncGenerator<SSEEvent
   const redact = redactor([modelKey, ibmKey, ...(args.secrets ?? [])]);
   const safe = (e: SSEEvent): SSEEvent => JSON.parse(redact(JSON.stringify(e))) as SSEEvent;
 
+  const inference = args.inference;
   const client = (args.makeClient ?? ((key) => new Anthropic({ apiKey: key, maxRetries: 1 })))(modelKey);
   const apiTools = toAnthropicTools(tools);
   const channel = new EventChannel();
@@ -177,9 +184,10 @@ export async function* claudeChat(args: ClaudeChatArgs): AsyncGenerator<SSEEvent
   let cacheReadTokens = 0;
   let cacheWriteTokens = 0;
   let outputTokens = 0;
-  let costUsd = 0;
+  // Null for IBM Cloud inference: Claude's prices do not apply and IBM's prices are not known.
+  let costUsd: number | null = inference ? null : 0;
   let turns = 0;
-  const model = claudeModel(args.claudeModel);
+  const model = inference ? inference.model : claudeModel(args.claudeModel);
   // Haiku 5.5 has no server-side fallback: sending `fallbacks` to it would do nothing.
   const fallback = model === 'claude-haiku-5-5' ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const };
 
@@ -212,7 +220,10 @@ export async function* claudeChat(args: ClaudeChatArgs): AsyncGenerator<SSEEvent
     while (turns < MAX_TURNS) {
       if (signal.aborted) return;
       turns++;
-      const params: Parameters<typeof client.beta.messages.stream>[0] = {
+      const params: Parameters<typeof client.beta.messages.stream>[0] = inference
+        ? // IBM Cloud inference takes the Messages API with client tools only: none of the Claude-only fields.
+          { model, max_tokens: IBM_MAX_TOKENS, system: sysPrompt, tools: apiTools, messages: [...history, ...appended] }
+        : {
           model,
           max_tokens: 64000,
           thinking: { type: 'adaptive' },
@@ -237,8 +248,8 @@ export async function* claudeChat(args: ClaudeChatArgs): AsyncGenerator<SSEEvent
         // Still report the tokens already spent and end with done. History keeps what this
         // request has appended so far: the user message, plus any completed tool turns (each
         // tool_use already has its tool_result). Only a refusal appends nothing.
-        logModelFailure(failureOf(err), redact);
-        yield* finish(apiErrorEvent(err));
+        logModelFailure(failureOf(err, inference ? 'ibm' : 'anthropic'), redact);
+        yield* finish(apiErrorEvent(err, inference !== undefined));
         return;
       }
 
@@ -249,7 +260,7 @@ export async function* claudeChat(args: ClaudeChatArgs): AsyncGenerator<SSEEvent
       cacheReadTokens += cacheRead;
       cacheWriteTokens += cacheWrite;
       outputTokens += u.output_tokens;
-      costUsd += requestCostUsd(model, { input: u.input_tokens, cacheRead, cacheWrite, output: u.output_tokens });
+      if (costUsd !== null) costUsd += requestCostUsd(model, { input: u.input_tokens, cacheRead, cacheWrite, output: u.output_tokens });
 
       // A refusal can cut a tool_use off mid-input: never run that turn's tools. Append
       // nothing: resending the refused question would get every later question refused.

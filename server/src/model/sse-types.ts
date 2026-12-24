@@ -8,7 +8,7 @@ import type { LicenceCard } from '../bob/licenceCard.js';
 import type { OpenAIMessage } from './openrouter.js';
 
 /** The model a conversation runs on. */
-export type ModelId = 'claude' | 'openrouter' | 'bob';
+export type ModelId = 'claude' | 'openrouter' | 'bob' | 'ibm';
 
 /** One history message: Anthropic format for Claude, OpenAI format for OpenRouter. */
 export type HistoryMessage = Anthropic.Beta.BetaMessageParam | OpenAIMessage;
@@ -35,7 +35,7 @@ export type SSEEvent =
   | { event: 'local_document'; data: { kind: 'as-is' | 'design'; title: string; files: { html: string; docx: string; drawio: string } } }
   | { event: 'progress'; data: { text: string } }
   | { event: 'text_delta'; data: { delta: string; trim?: number } }
-  | { event: 'usage'; data: { input_tokens: number; output_tokens: number; cost_usd: number; model?: string; bobcoins?: number; cap_hit?: boolean; cache_read_tokens?: number; cache_write_tokens?: number } }
+  | { event: 'usage'; data: { input_tokens: number; output_tokens: number; cost_usd: number | null; model?: string; bobcoins?: number; cap_hit?: boolean; cache_read_tokens?: number; cache_write_tokens?: number } }
   | { event: 'history_append'; data: { messages: HistoryMessage[] } }
   | { event: 'error'; data: { message: string; recoverable: boolean } }
   | { event: 'done'; data: { turn_count: number } };

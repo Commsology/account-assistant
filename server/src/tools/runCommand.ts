@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { z } from 'zod';
 import { CARD_TOKEN_MAX, CARD_TTL_MS, signCard, type CommandCard } from '../command/card.js';
-import { classifyAll, goName, type Classified } from '../command/classify.js';
+import { classifyAll, goName, type Classified, type ClassifiedList } from '../command/classify.js';
 import { IBMCLOUD_ALIASES } from '../command/table.js';
 import type { CliSession } from '../command/cliSession.js';
 import { capForModel, checkOutput, maskForRecord } from '../command/output.js';
@@ -20,6 +20,7 @@ import type { SkillReads } from './skills.js';
 import type { CorpusReads } from './remote.js';
 import { linkRaceReason, runClassified } from '../command/runner.js';
 import { UNREAD, type Place } from '../command/target.js';
+import { createTargetLocks } from '../command/targetLock.js';
 import { WorkFolderLinkOutside, WorkFolderTooLarge, workFolderDigest } from '../command/workHash.js';
 import type { DoneGate } from '../command/doneGate.js';
 import { effectOf, MAX_FAILURES, REFUSED_DECLINED, REFUSED_FAILING, STOP_NOTE, type LoopGuard } from '../command/loopGuard.js';
@@ -189,6 +190,8 @@ type ReadResult = { command: string; exit_code: number | null; output: string; t
 const refusedResult = (reason: string): ToolResult => ({ data: { status: 'refused', refused: [], reason }, unchecked: [], calls: [] });
 
 export function runCommandTool(deps: RunCommandDeps): ReadTool {
+  // Issue 359: a call that changes where the conversation's CLI is pointed runs alone in that conversation.
+  const targetLocks = createTargetLocks();
   return {
     name: 'run_command',
     description: DESCRIPTION,
@@ -204,36 +207,40 @@ export function runCommandTool(deps: RunCommandDeps): ReadTool {
       }
       const named = deps.named();
       const sorted = classifyAll(commands, contextFor(session, named, deps.home));
-
-      if (sorted.verdict.kind === 'refused') {
-        const refused = sorted.items.filter((i) => i.verdict.kind === 'refused').map((i) => ({ command: i.line, reason: (i.verdict as { reason: string }).reason }));
-        return { data: { status: 'refused', refused }, unchecked: [], calls: [] };
-      }
-      const stopped = loopRefusals(deps.guard, ctx.conversationId, sorted.items, contextFor(session, named, deps.home));
-      if (stopped) {
-        deps.guard?.markStopped(ctx.conversationId as string);
-        return { data: stopped, unchecked: [], calls: [] };
-      }
-      if (sorted.verdict.kind === 'read') return { data: { results: await reads(ctx, deps, session, sorted.items) }, unchecked: [], calls: [] };
-
-      // Some lines need approval. The card is made first, so a card that could never be approved stops the call before
-      // any read runs. Then the reads run, and only the other lines go on the card. The card's place is read after
-      // the reads, so a read that sets the region or cluster in the same call is what the card names.
-      const cardItems = sorted.items.filter((i) => i.verdict.kind === 'card');
-      const readFirst = markRead(linksForLines(cardItems.map((i) => i.line)), { skills: deps.skillReads?.names(ctx.conversationId) ?? [], corpus: deps.corpusReads?.entries(ctx.conversationId) ?? [] });
-      const signed = await signLines(ctx, cardItems, why, named, readFirst);
-      if (!('c' in signed)) return { data: signed, unchecked: [], calls: [] };
-      const readItems = sorted.items.filter((i) => i.verdict.kind === 'read');
-      const ran = readItems.length > 0 ? await reads(ctx, deps, session, readItems) : [];
-      const outcome = await placeAndPublish(ctx, deps.exact, session, contextFor(session, named, deps.home), cardItems, signed);
-      const carded = outcome.status === 'awaiting_approval';
-      const note = `${batchNote(ran.length, signed.c.lines.length, carded)}${carded ? readFirstNote(readFirst) : ''}`;
-      // "refused" always means nothing ran, so a refused card after reads that ran is "partly_refused".
-      const status = !carded && ran.length > 0 ? { status: 'partly_refused' } : {};
-      const pointers = carded && readFirst.length > 0 ? { read_this_first: readFirst } : {};
-      return { data: { ...(ran.length > 0 ? { results: ran } : {}), ...outcome, ...status, ...pointers, note }, unchecked: [], calls: [] };
+      const exclusive = sorted.items.some((i) => i.stages.some((st) => movesSession(st.argv)));
+      return targetLocks.hold(ctx.conversationId, exclusive, () => runSorted(ctx, deps, session, named, sorted, why));
     },
   };
+}
+
+async function runSorted(ctx: ToolContext, deps: RunCommandDeps, session: CliSession, named: string[], sorted: ClassifiedList, why: string): Promise<ToolResult> {
+  if (sorted.verdict.kind === 'refused') {
+    const refused = sorted.items.filter((i) => i.verdict.kind === 'refused').map((i) => ({ command: i.line, reason: (i.verdict as { reason: string }).reason }));
+    return { data: { status: 'refused', refused }, unchecked: [], calls: [] };
+  }
+  const stopped = loopRefusals(deps.guard, ctx.conversationId, sorted.items, contextFor(session, named, deps.home));
+  if (stopped) {
+    deps.guard?.markStopped(ctx.conversationId as string);
+    return { data: stopped, unchecked: [], calls: [] };
+  }
+  if (sorted.verdict.kind === 'read') return { data: { results: await reads(ctx, deps, session, sorted.items) }, unchecked: [], calls: [] };
+
+  // Some lines need approval. The card is made first, so a card that could never be approved stops the call before
+  // any read runs. Then the reads run, and only the other lines go on the card. The card's place is read after
+  // the reads, so a read that sets the region or cluster in the same call is what the card names.
+  const cardItems = sorted.items.filter((i) => i.verdict.kind === 'card');
+  const readFirst = markRead(linksForLines(cardItems.map((i) => i.line)), { skills: deps.skillReads?.names(ctx.conversationId) ?? [], corpus: deps.corpusReads?.entries(ctx.conversationId) ?? [] });
+  const signed = await signLines(ctx, cardItems, why, named, readFirst);
+  if (!('c' in signed)) return { data: signed, unchecked: [], calls: [] };
+  const readItems = sorted.items.filter((i) => i.verdict.kind === 'read');
+  const ran = readItems.length > 0 ? await reads(ctx, deps, session, readItems) : [];
+  const outcome = await placeAndPublish(ctx, deps.exact, session, contextFor(session, named, deps.home), cardItems, signed);
+  const carded = outcome.status === 'awaiting_approval';
+  const note = `${batchNote(ran.length, signed.c.lines.length, carded)}${carded ? readFirstNote(readFirst) : ''}`;
+  // "refused" always means nothing ran, so a refused card after reads that ran is "partly_refused".
+  const status = !carded && ran.length > 0 ? { status: 'partly_refused' } : {};
+  const pointers = carded && readFirst.length > 0 ? { read_this_first: readFirst } : {};
+  return { data: { ...(ran.length > 0 ? { results: ran } : {}), ...outcome, ...status, ...pointers, note }, unchecked: [], calls: [] };
 }
 
 /**

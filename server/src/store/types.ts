@@ -2,7 +2,7 @@ import type { Entry } from '../corpus/types.js';
 import type { Deployment } from '../deploy/types.js';
 
 /** 'settings page' is kept only so that records stored before plan 8 still read; nothing writes it now. */
-export type ModelName = 'claude' | 'openrouter' | 'bob' | 'settings page';
+export type ModelName = 'claude' | 'openrouter' | 'bob' | 'ibm' | 'settings page';
 
 /** How long a tidy-up delete took to check before and to read back after, in milliseconds. */
 export type DeleteTimings = { recheck_ms: number; verify_ms: number };
@@ -13,7 +13,7 @@ export type RecordEvent = {
   /** 'verify' and 'setting' are kept only so that records stored before plan 8 (kept 90 days) still read. */
   /** 'autonomy' is a move of one action up or down the autonomy ladder; only the service writes it, never the laptop. */
   type: 'tool_call' | 'command' | 'proposal' | 'decision' | 'apply' | 'readback' | 'model_event' | 'cost' | 'autonomy' | 'verify' | 'setting';
-  /** Which model ran: claude, openrouter or bob. 'app' on a record the app wrote with no model (an autonomy move). */
+  /** Which model ran: claude, openrouter, bob or ibm. 'app' on a record the app wrote with no model (an autonomy move). */
   model: ModelName | 'app';
   /** The conversation the record belongs to, or "unknown". Absent only on a record stored before issue 225. */
   conversation_id?: string;

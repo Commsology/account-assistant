@@ -24,7 +24,7 @@ const READBACK: Record<ApprovalRow['readback'], { label: string; kind: Kind }> =
 const modelName = (m: string): string => MODEL_NAMES[m as keyof typeof MODEL_NAMES] ?? m;
 const withVersion = (m: string, v: string): string => (v && v !== 'unknown' ? `${modelName(m)} ${v}` : modelName(m));
 const money = (c: { cost_usd?: number; bobcoins?: number }): string =>
-  c.bobcoins !== undefined ? `${c.bobcoins.toFixed(3)} Bobcoins` : `$${(c.cost_usd ?? 0).toFixed(2)}`;
+  c.bobcoins !== undefined ? `${c.bobcoins.toFixed(3)} Bobcoins` : c.cost_usd === undefined ? 'Not known' : `$${c.cost_usd.toFixed(2)}`;
 
 /** Where a card pinned its change, in one line; empty when the card's record is not stored. */
 function placeText(place: unknown): string {

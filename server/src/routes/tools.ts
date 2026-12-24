@@ -19,7 +19,7 @@ export const SERVICE_TOOLS = ['search_corpus', 'read_corpus_entry', 'search_ibm_
 /** A tool's input larger than this is turned away before it is read. */
 const MAX_INPUT_BYTES = 1024 * 1024;
 
-const body = z.object({ model: z.enum(['claude', 'openrouter', 'bob']), conversation_id: z.string().max(200).optional(), model_version: z.string().max(200).optional() }).passthrough();
+const body = z.object({ model: z.enum(['claude', 'openrouter', 'bob', 'ibm']), conversation_id: z.string().max(200).optional(), model_version: z.string().max(200).optional() }).passthrough();
 
 /** The service's tools, built from its own corpus, deployments and store. */
 export function serviceTools(deps: { corpus: Corpus; deploy: DeployService; store: Store }): ReadTool[] {

@@ -9,6 +9,7 @@ import { runAudit } from '../audit/runAudit.js';
 import { runTidy } from '../audit/runTidy.js';
 import { bobChat } from '../model/bob.js';
 import { claudeChat } from '../model/claude.js';
+import { ibmChatFor, setInferenceSettings } from '../model/ibmInference.js';
 import { openrouterChat } from '../model/openrouter.js';
 import { createLocalApp } from './app.js';
 import { ConfigError, ensureHome, foreignOwnerHelp, type LocalConfig } from './config.js';
@@ -69,6 +70,7 @@ export async function startLocal(config: LocalConfig, opts: { open: boolean; por
   const keys = await inspectKeys(config, fetch);
   if ('refused' in keys) throw new ConfigError(keys.refused);
   ensureHome(config.home);
+  setInferenceSettings(config.inference);
   const runToken = randomBytes(32).toString('hex');
   // The service is this process's own, with a new signing secret each run, so a card from an earlier run is refused.
   // With the AA_SERVICE_URL test override there is no local service to start or close.
@@ -86,7 +88,7 @@ export async function startLocal(config: LocalConfig, opts: { open: boolean; por
       config,
       fetch,
       staticDir,
-      chatByModel: { claude: claudeChat, openrouter: openrouterChat, bob: bobChat },
+      chatByModel: { claude: claudeChat, openrouter: openrouterChat, bob: bobChat, ibm: ibmChatFor(() => config.inference) },
       runAudit,
       runTidy,
       service: createServiceClient({ baseUrl: service.url, ibmKey: config.keys.ibm, ...(service.token === undefined ? {} : { serviceToken: service.token }), fetch }),

@@ -64,7 +64,7 @@ const shape = z.object({
   conversation_id: z.string(),
   iam_id: z.string(),
   account_id: z.string(),
-  model: z.enum(['claude', 'openrouter', 'bob']),
+  model: z.enum(['claude', 'openrouter', 'bob', 'ibm']),
   model_version: z.string().optional(),
   named: z.array(z.string()),
   exp: z.number(),

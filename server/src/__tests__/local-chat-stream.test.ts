@@ -51,7 +51,7 @@ function localApp(chat: Chat, openrouter: Chat = chat, bob: Chat = chat, secret 
     config: loadLocalConfig(ENV, { home }),
     fetch: ibmFetch as never,
     staticDir: '/nonexistent',
-    chatByModel: { claude: chat as never, openrouter: openrouter as never, bob: bob as never },
+    chatByModel: { claude: chat as never, openrouter: openrouter as never, bob: bob as never, ibm: vi.fn() as never },
     runAudit: vi.fn() as never,
     runTidy: vi.fn() as never,
     service: stubService(),

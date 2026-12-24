@@ -71,7 +71,7 @@ async function stubStartLocal(config: Parameters<NonNullable<Parameters<typeof m
     config,
     fetch: ibmFetch as never,
     staticDir: '/nonexistent',
-    chatByModel: { claude: via('claude') as never, openrouter: via('openrouter') as never, bob: via('bob') as never },
+    chatByModel: { claude: via('claude') as never, openrouter: via('openrouter') as never, bob: via('bob') as never, ibm: via('ibm') as never },
     runAudit: vi.fn() as never,
     runTidy: vi.fn() as never,
     service: stubService(serviceForward ? { forward: serviceForward } : {}),
@@ -281,6 +281,26 @@ describe('aa', () => {
     const fallback = await run(['ask', 'q', '--model', 'bob'], { IC_API_KEY: IBM, IC_API_KEY_READ: 'fake-read-key-0001', BOB_API_KEY: 'bob-key-2' });
     expect(fallback.code).toBe(0);
     expect(seenCalls[1]).toEqual({ via: 'bob', modelKey: 'bob-key-2' });
+  });
+
+  it('ask --model ibm needs the inference key and project, and sends the key; cost shows as unknown', async () => {
+    const P = '0b8f6a52-1c3d-4e7a-9f21-3a5c7d9e1b44';
+    const env = { IC_API_KEY: IBM, IC_API_KEY_READ: 'fake-read-key-0001' };
+    const none = await run(['ask', 'q', '--model', 'ibm'], { ...env, ANTHROPIC_API_KEY: MODEL });
+    expect(none.code).toBe(2);
+    expect(none.err).toContain('AA_IBM_INFERENCE_KEY');
+    expect(none.err).toContain('AA_IBM_INFERENCE_PROJECT');
+    const keyOnly = await run(['ask', 'q', '--model', 'ibm'], { ...env, AA_IBM_INFERENCE_KEY: 'inf-key-12345' });
+    expect(keyOnly.code).toBe(2);
+    events = happy.map((e) => (e.event === 'usage' ? { event: 'usage', data: { input_tokens: 5, output_tokens: 6, cost_usd: null } } : e)) as SSEEvent[];
+    const ok = await run(['ask', 'q', '--model', 'ibm'], { ...env, AA_IBM_INFERENCE_KEY: 'inf-key-12345', AA_IBM_INFERENCE_PROJECT: P });
+    expect(ok.code).toBe(0);
+    expect(seenCalls).toEqual([{ via: 'ibm', modelKey: 'inf-key-12345' }]);
+    expect(ok.err).toContain('estimated cost: unknown');
+    const j = JSON.parse((await run(['ask', 'q', '--model', 'ibm', '--json'], { ...env, AA_IBM_INFERENCE_KEY: 'inf-key-12345', AA_IBM_INFERENCE_PROJECT: P })).out);
+    expect(j.cost_usd).toBeNull();
+    expect(j.bobcoins).toBeNull();
+    events = happy;
   });
 
   it('--model bob with no Bob key exits 2 naming its variables', async () => {
