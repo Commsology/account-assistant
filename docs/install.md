@@ -6,7 +6,7 @@ Install Account Assistant on macOS or Linux from one downloaded file, store its 
 
 ## Quick start
 
-You need Node 22 or later, the IBM Cloud command line (`ibmcloud`) and your keys. Nothing else: no `git`, no clone, no build.
+You need Node 22 or later, Python 3, the IBM Cloud command line (`ibmcloud`) and your keys. To install the app you need nothing else: no `git`, no clone, no build.
 
 1. Open https://github.com/commsology/account-assistant/releases and download `account-assistant-<version>.tgz` from the newest release.
 2. In the folder where you saved it, run `npm install -g ./account-assistant-<version>.tgz`.
@@ -39,6 +39,7 @@ By the end of this tutorial you will have:
   `curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash`, then open a new terminal and run
   `nvm install 22`. With nvm, Node lives in your home folder, so Step 1's global `npm install -g` needs no `sudo`. A Node
   installed for the whole system (for example in `/usr/lib`) needs `sudo` for a global install; use nvm to avoid that.
+- **Python 3.** The audit and the tidy-up finder run on it. `aa doctor` says if it is missing.
 - **`ibmcloud` (the IBM Cloud command line).** `aa doctor` cannot pass without it. Install it with IBM's one-line
   installer, from the [IBM Cloud CLI install page](https://cloud.ibm.com/docs/cli?topic=cli-install-ibmcloud-cli):
   `curl -fsSL https://clis.cloud.ibm.com/install/osx | sh` on macOS, or
@@ -331,7 +332,7 @@ use it before it expires.
   the exit code.
 - `aa help keys` prints the steps in Step 3 for every key. `aa doctor` prints them for a key that is missing or that IBM Cloud
   did not accept.
-- `aa health` asks the running app for its status and prints one line: the app's version number (for example `0.2.0`).
+- `aa health` asks the running app for its status and prints one line: the app's version number (for example `0.3.0`).
   It prints nothing else.
 - `aa whoami` shows your account, your own identity, and the identity of the read key. It shows a "Key name" line only
   when IBM Cloud returns a name for the key; for a service ID's key it does not, so the line is left out.

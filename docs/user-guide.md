@@ -87,7 +87,7 @@ Then ask "what can we tidy up?". The first check takes several minutes. The answ
 
 ## Step 4: Choose a model
 
-All models are tested on the same eleven questions, five runs each. The table gives the results.
+The models were tested on the same eleven questions, five runs each, on 29 and 30 October 2026. The table gives those results.
 
 | Model | Correct answers of 55 | Cost per answer | Worst failure |
 | --- | --- | --- | --- |
@@ -101,7 +101,7 @@ Table: Model results on the account questions.
 
 Claude starts on Sonnet 5.5. The page names the Claude model that is answering and shows its Use buttons for the other two; pressing one starts a new task on it. The `AA_CLAUDE_MODEL` setting changes which one a new task starts on.
 
-For every model, check any answer that says what a deletion would break. In the tests no Claude, DeepSeek or Bob run said that a real resource does not exist. The free model Cohere North Mini Code did, and NVIDIA Nemotron changed resource names.
+For every model, check any answer that says what a deletion would break, or that something does not exist. In the October tests no Claude, DeepSeek or Bob run said that a real resource does not exist. The free model Cohere North Mini Code did, and NVIDIA Nemotron changed resource names. In a rerun on 9 December 2026, one Claude Sonnet 5.5 run said the account had no clusters when it had one.
 
 OpenRouter is set to refuse providers that keep prompts for training.
 

@@ -30,8 +30,11 @@ function fakeInner() {
   return { inner, state };
 }
 
+/** When `rec` records are written. A test of held records sets its clock to this: they expire after 7 days. */
+const WRITTEN = '2026-12-04T10:00:00.000Z';
+
 const rec = (type: RecordEvent['type'], detail: Record<string, unknown> = {}, iam = 'IBMid-A'): RecordEvent => ({
-  time: '2026-12-04T10:00:00.000Z',
+  time: WRITTEN,
   iam_id: iam,
   type,
   model: 'claude',
@@ -207,7 +210,7 @@ describe('spooledStore', () => {
     const { inner, state } = fakeInner();
     state.down = true;
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const s = spooledStore(inner, base(home, { identity: async () => ({ iamId: 'IBMid-B' }) }));
+    const s = spooledStore(inner, base(home, { identity: async () => ({ iamId: 'IBMid-B' }), now: () => Date.parse(WRITTEN) }));
     await s.appendRecord(rec('command', {}, 'IBMid-A')).catch(() => undefined);
     state.down = false;
     await s.replay();
@@ -341,7 +344,7 @@ describe('spooledStore, failure cases', () => {
     const { inner, state } = fakeInner();
     state.down = true;
     const err = quiet();
-    const s = spooledStore(inner, base(home, { identity: async () => ({ iamId: 'IBMid-B' }), maxBytes: 4000 }));
+    const s = spooledStore(inner, base(home, { identity: async () => ({ iamId: 'IBMid-B' }), maxBytes: 4000, now: () => Date.parse(WRITTEN) }));
     for (let i = 0; i < 6; i++) await s.appendRecord(rec('command', { i, pad: 'x'.repeat(300) }, 'IBMid-A')).catch(() => undefined);
     state.down = false;
     await s.replay();
