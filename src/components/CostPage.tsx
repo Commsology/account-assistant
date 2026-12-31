@@ -80,7 +80,7 @@ export default function CostPage() {
 
   return (
     <section className="page" aria-label="Approvals and cost">
-      <PageHeading title="Approvals and cost" description="The changes you approved and how each one ended, and what each question cost. Kept for 90 days. Only you can see it." />
+      <PageHeading title="Approvals and cost" description="The changes you approved and how each one ended, and what each question cost. Records are kept on this computer until you delete them. Only you can see them." />
       {error && <InlineNotification kind="error" title="Approvals and cost" subtitle={error} hideCloseButton lowContrast />}
       {!error && (
         <Tabs>

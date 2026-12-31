@@ -1,6 +1,5 @@
 # Use Account Assistant to audit and tidy IBM Cloud
 
-<!-- evidence: none -->
 
 Account Assistant answers questions about one IBM Cloud account, audits it and tidies it up. These pages explain what it is, install it, and show how to use it.
 

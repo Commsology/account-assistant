@@ -1,7 +1,7 @@
 """The only way the audit reaches the network: IBM Cloud hosts over https, no redirects.
 
 install() replaces urllib's global opener, so every urllib.request.urlopen call in the
-adapter AND in the vendored scripts (which stay byte-identical) goes through it:
+adapter AND in the vendored scripts (logic unchanged, see audit/vendor/SOURCE.md) goes through it:
 
 - check_url runs before every request. It allows https only, no port, no userinfo, and a
   host that ends in .cloud.ibm.com or .appdomain.cloud, or is exactly api.softlayer.com.

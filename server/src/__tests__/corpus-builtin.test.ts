@@ -36,7 +36,7 @@ describe('built-in entries: schema', () => {
     expect(ok(builtIn({ references: [] }))).toBe(false);
     expect(ok(builtIn({ references: Array(6).fill(ref) }))).toBe(true);
     expect(ok(builtIn({ references: Array(7).fill(ref) }))).toBe(false);
-    expect(ok(builtIn({ references: [{ title: 'x', url: 'https://github.com/neil1taylor/vsa/blob/main/a.md' }] }))).toBe(false);
+    expect(ok(builtIn({ references: [{ title: 'x', url: 'https://github.com/example-user/vsa/blob/main/a.md' }] }))).toBe(false);
     expect(ok(builtIn({ references: [{ title: 'x', url: 'https://example.com/docs/' }] }))).toBe(false);
     expect(ok(builtIn({ references: [{ title: 'x', url: 'http://cloud.ibm.com/docs/vpc' }] }))).toBe(false);
   });
@@ -81,7 +81,7 @@ describe('referenceAllowed', () => {
   ])('allows %s', (u) => expect(referenceAllowed(u)).toBe(true));
 
   it.each([
-    'https://github.com/neil1taylor/vsa/blob/main/a.md',
+    'https://github.com/example-user/vsa/blob/main/a.md',
     'https://github.com/IBMx/x',
     'https://github.ibm.com/a/b',
     'https://cloud.ibm.com/login',

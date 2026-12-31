@@ -9,14 +9,14 @@ of the four corrections that day came from that single habit.
 A Claim can only be rendered with its confidence visible. There is no way to print one
 that hides it.
 
-    Claim.verified("rovs-aug-2026-v2 was deployed by Alex Smith",
+    Claim.verified("example-cluster was deployed by Alex Smith",
                    source="resource controller created_by",
                    evidence="IBMid-270002FW2C")
 
     Claim.inferred("dal-all is Alex's",
                    basis="its only target is Alex's Cloud Monitoring instance")
 
-    Claim.inherited("rovs-aug-2026-v2 is a live project",
+    Claim.inherited("example-cluster is a live project",
                     origin="handoff-acct2-unattributed-2026-08-07.md")
 """
 from __future__ import annotations
@@ -130,7 +130,7 @@ def summarise(claims) -> str:
 
 
 if __name__ == "__main__":
-    cs = ClaimSet("cluster rovs-aug-2026-v2")
+    cs = ClaimSet("cluster example-cluster")
     cs.add(Claim.verified("deployed by Alex Smith",
                           "resource controller created_by", "IBMid-270002FW2C"))
     cs.add(Claim.inherited("is one of Sam's live projects",

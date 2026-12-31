@@ -1,6 +1,5 @@
 # Design a cloud account agent harness: what the guidance says
 
-<!-- evidence: cited -->
 
 What published guidance says about building an agent harness for a cloud account: tools, context, safety, testing, weaker models and logging.
 

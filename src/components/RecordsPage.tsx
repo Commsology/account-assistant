@@ -42,7 +42,7 @@ export default function RecordsPage() {
 
   return (
     <section className="page" aria-label="Records">
-      <PageHeading title="Records" description="Everything the assistant did for you, kept for 90 days. Only you can see it." />
+      <PageHeading title="Records" description="Everything the assistant did for you, kept on this computer until you delete it. Only you can see it." />
       {error && <InlineNotification kind="error" title="Records" subtitle={error} hideCloseButton lowContrast />}
       {!error && <DataTableView title="Record list" columns={COLUMNS} rows={table} searchLabel="Search records" emptyText="Nothing recorded yet." />}
     </section>

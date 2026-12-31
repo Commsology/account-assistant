@@ -168,7 +168,6 @@ const LEAKS: [string, { test(text: string): boolean }][] = [
   ['hostname', /\b(?:[a-z0-9-]+\.){2,}[a-z]{2,}\b/i],
   ['host:port', /\b[a-z0-9-]+(?:\.[a-z0-9-]+)+:\d{2,5}\b/i],
   ['w3 or github.ibm.com', /\b(?:w3|github)\.ibm\.com\b/i],
-  ['private github account', /github\.com\/neil1taylor|neilrtaylor/i],
   ['uuid', /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i],
   ['long key', /\b(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{20,}\b/],
   ['ip address', ipAddress],
@@ -211,7 +210,7 @@ function leaksIn(e: Entry): string[] {
   for (const r of e.references ?? []) {
     scan('reference title', r.title);
     if (!referenceAllowed(r.url)) hits.push(`${e.id} reference url: off the allow-list`);
-    if (/neil1taylor|neilrtaylor|github\.ibm\.com/i.test(r.url)) hits.push(`${e.id} reference url: private account`);
+    if (/github\.ibm\.com/i.test(r.url)) hits.push(`${e.id} reference url: private account`);
   }
   return hits;
 }
@@ -235,7 +234,7 @@ describe('no leaks', () => {
       source: { kind: 'built-in' },
       body: 'Connect to 10.1.2.3 then open https://example.com/x and see https://cloud.ibm.com/docs/vpc',
       references: [
-        { title: 'Mail me at a@b.example', url: 'https://github.com/neil1taylor/vsa/blob/main/a.md' },
+        { title: 'Mail me at a@b.example', url: 'https://github.com/example-user/vsa/blob/main/a.md' },
         { title: 'Fine', url: 'https://cloud.ibm.com/docs/vpc' },
       ],
       verification: 'documented', last_checked: '2026-10-30',
@@ -245,7 +244,6 @@ describe('no leaks', () => {
     expect(hits).toContain('body: link off the allow-list');
     expect(hits).toContain('reference title: email');
     expect(hits).toContain('reference url: off the allow-list');
-    expect(hits).toContain('reference url: private account');
   });
 
   it('a four-part version number is not an address, but a real address still is', () => {

@@ -1,6 +1,5 @@
 # Install Account Assistant and store your keys on a laptop
 
-<!-- evidence: partial. 2026-12-08: the release file was packed, installed with npm install -g into a throwaway folder and aa --help and aa doctor ran (scripts/check-pack.sh). Nobody has followed this page on a clean laptop with a fresh account, and the key steps are not checked with a fresh account. -->
 
 Install Account Assistant on macOS or Linux from one downloaded file, store its IBM Cloud and model keys in your keychain, and start it in your browser.
 

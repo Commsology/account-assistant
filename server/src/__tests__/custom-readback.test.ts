@@ -4,8 +4,8 @@ import { DeployService } from '../deploy/service.js';
 import type { AsBuilt, Deployment } from '../deploy/types.js';
 import { createMemoryStore } from '../store/memory.js';
 
-const VPC_A = 'crn:v1:bluemix:public:is:eu-de:a/3cf0f1c2d3e44a5b8c9d0e1f2a3b4c5d::vpc:r010-1111aaaa-2222-3333-4444-555566667777';
-const VPC_B = 'crn:v1:bluemix:public:is:eu-de:a/3cf0f1c2d3e44a5b8c9d0e1f2a3b4c5d::vpc:r010-8888bbbb-9999-0000-1111-222233334444';
+const VPC_A = 'crn:v1:bluemix:public:is:eu-de:a/<account-id>::vpc:r010-1111aaaa-2222-3333-4444-555566667777';
+const VPC_B = 'crn:v1:bluemix:public:is:eu-de:a/<account-id>::vpc:r010-8888bbbb-9999-0000-1111-222233334444';
 const T0 = new Date('2026-11-04T10:00:00.000Z');
 
 const v1: AsBuilt = { written: '2026-11-04T09:00:00.000Z', state_when_written: 'deployed', resources: [{ type: 'ibm_tg_gateway', name: 'aa-dep1', id: 'gw1', crn: 'crn:gw1', region: 'eu-de', resource_group: 'aa-deploy', tags: ['aa-deployment:d1'] }], missing_from_plan: [], not_in_plan: [], access: [], day2: [] };

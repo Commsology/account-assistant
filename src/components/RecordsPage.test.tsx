@@ -17,6 +17,13 @@ afterEach(() => {
 });
 
 describe('Records page table', () => {
+  it('says records stay on this computer until they are deleted, with no 90-day limit', async () => {
+    render(<RecordsPage />);
+    await screen.findByText('apply');
+    expect(screen.getByText(/kept on this computer until you delete it/)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/90 days/);
+  });
+
   it('is one Carbon table with the same four columns', async () => {
     render(<RecordsPage />);
     await screen.findByText('Delete volume old-data (r010-x) in eu-de');

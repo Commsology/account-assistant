@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { KEY_SETTINGS, readPlan, samePlan } from '../deploy/custom/planread.js';
 import type { LedgerItem, PlanSummary } from '../deploy/types.js';
 
-const V1 = 'crn:v1:bluemix:public:is:eu-de:a/3cf0f1c2d3e44a5b8c9d0e1f2a3b4c5d::vpc:r010-1111aaaa-2222-3333-4444-555566667777';
-const V2 = 'crn:v1:bluemix:public:is:eu-de:a/3cf0f1c2d3e44a5b8c9d0e1f2a3b4c5d::vpc:r010-8888bbbb-9999-0000-1111-222233334444';
-const V3 = 'crn:v1:bluemix:public:is:eu-de:a/3cf0f1c2d3e44a5b8c9d0e1f2a3b4c5d::vpc:r010-cccc5555-6666-7777-8888-999900001111';
+const V1 = 'crn:v1:bluemix:public:is:eu-de:a/<account-id>::vpc:r010-1111aaaa-2222-3333-4444-555566667777';
+const V2 = 'crn:v1:bluemix:public:is:eu-de:a/<account-id>::vpc:r010-8888bbbb-9999-0000-1111-222233334444';
+const V3 = 'crn:v1:bluemix:public:is:eu-de:a/<account-id>::vpc:r010-cccc5555-6666-7777-8888-999900001111';
 const NOW = '2026-11-04T10:12:33Z';
 const read = (file: string, job = 'job1'): PlanSummary => readPlan(readFileSync(join(__dirname, 'fixtures/schematics', file), 'utf8'), job, NOW);
 const gwBuilt: LedgerItem = { type: 'ibm_tg_gateway', id: 'gw-1', crn: 'crn:gw', name: 'aa-dep1', seen_at: NOW };
@@ -30,7 +30,7 @@ describe('readPlan', () => {
       [conn(V1), 'ibm_tg_connection', 'create'],
       [conn(V2), 'ibm_tg_connection', 'create'],
     ]);
-    expect(p.resources[0].settings).toEqual({ name: 'aa-dep1', location: 'eu-de', global: 'false', resource_group: '0123456789abcdef0123456789abcdef' });
+    expect(p.resources[0].settings).toEqual({ name: 'aa-dep1', location: 'eu-de', global: 'false', resource_group: '<resource-group-id>' });
     expect(p.resources[1].settings).toEqual({ name: 'aa-dep1-0', network_type: 'vpc', network_id: V1 });
   });
 

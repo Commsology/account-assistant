@@ -4,7 +4,7 @@ Patch updates and minor version upgrades (4.21 to 4.22) of the master, the bare 
 and the add-ons.
 
 **Scope.** The worker steps were measured on `example-prod-eude`, `example-dr-eude` and
-`rovs-aug-2026-v2` in September 2026, at 4.21, with **patch** reloads only (same version, or
+`example-test-eude` in September 2026, at 4.21, with **patch** reloads only (same version, or
 `4.21.31_1530` to `4.21.33_1532`). **A minor version upgrade has not been run on ROVS yet.**
 Where a step below comes only from IBM's documentation, it says so. Times are given where they were measured.
 

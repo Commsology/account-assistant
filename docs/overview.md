@@ -1,6 +1,5 @@
 # Account Assistant: ask about and tidy an IBM Cloud account
 
-<!-- evidence: none -->
 
 Account Assistant answers plain-English questions about one IBM Cloud account, audits it and tidies it up. It changes the account only after you approve.
 

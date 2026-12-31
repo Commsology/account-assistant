@@ -6,8 +6,9 @@
 The key is read from the environment variable IC_API_KEY_AA only, and is never written
 to disk. Progress goes to stderr as "PROGRESS <text>" lines.
 
-This is a thin adapter over the vendored attribution scripts in audit/vendor (copied
-unchanged; see audit/vendor/SOURCE.md). Their traps, and how this file avoids them:
+This is a thin adapter over the vendored attribution scripts in audit/vendor (copied from
+claude-skills; audit/vendor/SOURCE.md records the differences). Their traps, and how this
+file avoids them:
 
 - build_inventory loads data/current/accounts.json from the working directory at
   import. The adapter writes that file in a temp dir, holding the NAME of the key

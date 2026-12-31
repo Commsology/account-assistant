@@ -1,7 +1,7 @@
 {
   "id": "abcdefghij0123456789",
   "name": "example-dr-eude",
-  "crn": "crn:v1:bluemix:public:containers-kubernetes:eu-de:a/0123456789abcdef0123456789abcdef:abcdefghij0123456789::",
+  "crn": "crn:v1:bluemix:public:containers-kubernetes:eu-de:a/<account-id>:abcdefghij0123456789::",
   "state": "normal",
   "status": "All Workers Normal",
   "type": "openshift",
@@ -22,7 +22,7 @@
     "r010-1b2c3d4e-5f6a-4b7c-8d9e-0f1a2b3c4d5e"
   ],
   "region": "eu-de",
-  "resourceGroup": "543210fedcba9876543210fedcba9876",
+  "resourceGroup": "<resource-group-id>",
   "resourceGroupName": "example-dr-eude-rg",
   "networkPlugin": "OVNKubernetes",
   "outboundTrafficProtection": "disabled",

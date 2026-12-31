@@ -30,6 +30,13 @@ afterEach(() => {
 });
 
 describe('Approvals and cost page', () => {
+  it('says records stay on this computer until they are deleted, with no 90-day limit', async () => {
+    render(<CostPage />);
+    await screen.findAllByRole('tab');
+    expect(screen.getByText(/Records are kept on this computer until you delete them/)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/90 days/);
+  });
+
   it('has three tabs, with cost per month first', async () => {
     render(<CostPage />);
     const tabs = await screen.findAllByRole('tab');

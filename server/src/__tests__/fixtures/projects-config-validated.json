@@ -7,7 +7,7 @@
   },
   "last_validated": {
     "job": {
-      "id": "fedcba9876543210fedcba9876543210",
+      "id": "<job-id>",
       "summary": {
         "version": "1.1.0",
         "log_generated_on": "2026-11-02T06:56:11.492Z",
@@ -43,11 +43,11 @@
           "add_resources_extended": [
             {
               "resource_address": "ibm_is_network_acl.network_acl",
-              "resource_block": "  + resource \"ibm_is_network_acl\" \"network_acl\" {\n      + access_tags             = (known after apply)\n      + crn                     = (known after apply)\n      + id                      = (known after apply)\n      + incremental_rule_update = false\n      + name                    = \"aa-prove-aa-prove-acl\"\n      + resource_controller_url = (known after apply)\n      + resource_crn            = (known after apply)\n      + resource_group          = \"a9876543210fedcba9876543210fedcb\"\n      + resource_group_name     = (known after apply)\n      + resource_name           = (known after apply)\n      + tags                    = [\n          + \"aa-deployment:prove\",\n        ]\n      + vpc                     = (known after apply)\n\n      + rules (known after apply)\n    }"
+              "resource_block": "  + resource \"ibm_is_network_acl\" \"network_acl\" {\n      + access_tags             = (known after apply)\n      + crn                     = (known after apply)\n      + id                      = (known after apply)\n      + incremental_rule_update = false\n      + name                    = \"aa-prove-aa-prove-acl\"\n      + resource_controller_url = (known after apply)\n      + resource_crn            = (known after apply)\n      + resource_group          = \"<resource-group-id>\"\n      + resource_group_name     = (known after apply)\n      + resource_name           = (known after apply)\n      + tags                    = [\n          + \"aa-deployment:prove\",\n        ]\n      + vpc                     = (known after apply)\n\n      + rules (known after apply)\n    }"
             },
             {
               "resource_address": "ibm_is_public_gateway.gateway",
-              "resource_block": "  + resource \"ibm_is_public_gateway\" \"gateway\" {\n      + access_tags             = (known after apply)\n      + crn                     = (known after apply)\n      + floating_ip             = (known after apply)\n      + id                      = (known after apply)\n      + name                    = \"aa-prove-aa-prove-vpc-public-gateway-zone-3\"\n      + resource_controller_url = (known after apply)\n      + resource_crn            = (known after apply)\n      + resource_group          = \"a9876543210fedcba9876543210fedcb\"\n      + resource_group_name     = (known after apply)\n      + resource_name           = (known after apply)\n      + resource_status         = (known after apply)\n      + status                  = (known after apply)\n      + tags                    = [\n          + \"aa-deployment:prove\",\n        ]\n      + vpc                     = (known after apply)\n      + zone                    = \"eu-de-3\"\n    }"
+              "resource_block": "  + resource \"ibm_is_public_gateway\" \"gateway\" {\n      + access_tags             = (known after apply)\n      + crn                     = (known after apply)\n      + floating_ip             = (known after apply)\n      + id                      = (known after apply)\n      + name                    = \"aa-prove-aa-prove-vpc-public-gateway-zone-3\"\n      + resource_controller_url = (known after apply)\n      + resource_crn            = (known after apply)\n      + resource_group          = \"<resource-group-id>\"\n      + resource_group_name     = (known after apply)\n      + resource_name           = (known after apply)\n      + resource_status         = (known after apply)\n      + status                  = (known after apply)\n      + tags                    = [\n          + \"aa-deployment:prove\",\n        ]\n      + vpc                     = (known after apply)\n      + zone                    = \"eu-de-3\"\n    }"
             }
           ],
           "updated_resources_extended": [],
@@ -89,7 +89,7 @@
         "destroy_messages": {},
         "action_to_resolve_issue": [],
         "user_id": "iam-ServiceId-REDACTED",
-        "job_id": "fedcba9876543210fedcba9876543210"
+        "job_id": "<job-id>"
       },
       "result": "succeeded"
     },
@@ -332,7 +332,7 @@
         }
       },
       "user_id": "iam-ServiceId-REDACTED",
-      "job_id": "fedcba9876543210fedcba9876543210",
+      "job_id": "<job-id>",
       "result": "succeeded"
     },
     "cra_logs": {
@@ -349,7 +349,7 @@
       },
       "config": "",
       "user_id": "iam-ServiceId-REDACTED",
-      "job_id": "fedcba9876543210fedcba9876543210",
+      "job_id": "<job-id>",
       "failed_list": [],
       "passed_list": [],
       "result": "succeeded"

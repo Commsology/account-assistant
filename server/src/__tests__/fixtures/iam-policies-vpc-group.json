@@ -1,7 +1,7 @@
 {
  "policies": [
   {
-   "id": "d30aca03-37b8-44ea-8bbd-002a1b608ce0",
+   "id": "<policy-id-5>",
    "type": "access",
    "roles": [
     {
@@ -18,7 +18,7 @@
       },
       {
        "name": "accountId",
-       "value": "0123456789abcdef0123456789abcdef",
+       "value": "<account-id>",
        "operator": "stringEquals"
       }
      ]

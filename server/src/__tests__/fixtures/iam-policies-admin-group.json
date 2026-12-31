@@ -1,7 +1,7 @@
 {
  "policies": [
   {
-   "id": "8c8895d2-5989-4b5a-a809-33113f3518fe",
+   "id": "<policy-id-1>",
    "type": "access",
    "roles": [
     {
@@ -28,7 +28,7 @@
      "attributes": [
       {
        "name": "accountId",
-       "value": "0123456789abcdef0123456789abcdef",
+       "value": "<account-id>",
        "operator": "stringEquals"
       },
       {
@@ -41,7 +41,7 @@
    ]
   },
   {
-   "id": "96838f1c-3a69-433e-b72b-e71b8267cd47",
+   "id": "<policy-id-2>",
    "type": "access",
    "roles": [
     {
@@ -71,7 +71,7 @@
      "attributes": [
       {
        "name": "accountId",
-       "value": "0123456789abcdef0123456789abcdef",
+       "value": "<account-id>",
        "operator": "stringEquals"
       },
       {
@@ -84,7 +84,7 @@
    ]
   },
   {
-   "id": "b4aa1735-f805-4826-b031-7abc47f2331f",
+   "id": "<policy-id-3>",
    "type": "access",
    "roles": [
     {
@@ -114,7 +114,7 @@
      "attributes": [
       {
        "name": "accountId",
-       "value": "0123456789abcdef0123456789abcdef",
+       "value": "<account-id>",
        "operator": "stringEquals"
       },
       {
@@ -127,7 +127,7 @@
    ]
   },
   {
-   "id": "b73819b5-3636-44de-8897-6ef85810af17",
+   "id": "<policy-id-4>",
    "type": "access",
    "roles": [
     {
@@ -139,7 +139,7 @@
      "attributes": [
       {
        "name": "accountId",
-       "value": "0123456789abcdef0123456789abcdef",
+       "value": "<account-id>",
        "operator": "stringEquals"
       },
       {
